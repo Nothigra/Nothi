@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Menu, X, Sun, Moon, ShoppingCart, Heart, Gift, Palette, MessageSquare, Tag, Search } from 'lucide-react';
+import { Menu, X, ShoppingCart, Heart, Gift, Palette, MessageSquare, Tag, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../context/ThemeContext';
 import { useGamification } from '../../context/GamificationContext';
@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import AvatarFrame from '../common/AvatarFrame';
 import MobileMenu from './MobileMenu';
+import CapyMark from '../ice/CapyMark';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -62,7 +63,7 @@ export default function Navbar() {
           {/* Left: Logo */}
           <div className="navbar-left">
             <Link to="/" className="navbar-logo-wrapper">
-              <img src="/logo.png" alt="Nothi Logo" className="navbar-logo-img" />
+              <CapyMark className="navbar-capy" />
               <span className="navbar-logo">Nothi</span>
             </Link>
           </div>
@@ -92,14 +93,26 @@ export default function Navbar() {
 
           {/* Right: Actions */}
           <div className="navbar-right">
-            {/* Theme Toggle */}
-            <button 
-              className="action-btn hidden-mobile flex items-center gap-1"
-              onClick={() => toggleTheme()}
-              aria-label="Toggle theme"
-            >
-              {theme === 'light' ? <Sun size={18} /> : theme === 'custom' ? <Palette size={18} className="text-accent" /> : <Moon size={18} />}
-            </button>
+            {/* Theme switch: two paint swatches (Nothi Labs style) */}
+            <div className="ice-tog" role="radiogroup" aria-label="Theme" data-t={theme === 'light' ? 'light' : 'dark'}>
+              <i className="ice-tog-k" />
+              <button type="button" role="radio" aria-checked={theme === 'light'} aria-label="Light" title="Light" onClick={() => toggleTheme('light')}>
+                <i className="tsw tsw-l" aria-hidden="true" />
+              </button>
+              <button type="button" role="radio" aria-checked={theme !== 'light'} aria-label="Dark" title="Dark" onClick={() => toggleTheme('dark')}>
+                <i className="tsw tsw-d" aria-hidden="true" />
+              </button>
+            </div>
+            {profile?.custom_theme && (
+              <button
+                className={`action-btn hidden-mobile ${theme === 'custom' ? 'is-on' : ''}`}
+                onClick={() => toggleTheme(theme === 'custom' ? 'dark' : 'custom')}
+                aria-label="Custom theme"
+                title="Custom theme"
+              >
+                <Palette size={16} />
+              </button>
+            )}
 
             {/* Language Selector */}
             <div className="lang-dropdown-wrapper hidden-mobile">
@@ -167,7 +180,7 @@ export default function Navbar() {
 
             {/* Sign In / Profile */}
             {!isAuthenticated ? (
-              <Link to="/login" className="btn btn-outline btn-sm hidden-mobile">
+              <Link to="/login" className="btn btn-primary btn-sm navbar-cta hidden-mobile">
                 {t('nav.signIn', 'Sign In')}
               </Link>
             ) : (
@@ -203,14 +216,6 @@ export default function Navbar() {
             )}
 
             {/* Mobile-only compact actions (≤768px): simple theme toggle, Pricing, Search */}
-            <button
-              className="action-btn mobile-header-only"
-              onClick={() => toggleTheme()}
-              aria-label="Toggle theme"
-            >
-              {theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-
             <Link to="/pricing" className="action-btn mobile-header-only" aria-label="Pricing" title="Pricing">
               <Tag size={18} />
             </Link>

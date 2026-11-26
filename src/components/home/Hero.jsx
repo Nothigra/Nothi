@@ -1,12 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal, Star } from 'lucide-react';
-import TrustBar from './TestimonialsSection';
+import { Search, SlidersHorizontal, ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUnifiedSearch } from '../../hooks/useUnifiedSearch';
 import SearchDropdown from '../common/SearchDropdown';
-import { SOFTWARE_LIST } from '../../lib/seed';
 import './Hero.css';
 
 const searchTerms = [
@@ -90,124 +88,13 @@ function AnimatedSearch() {
   );
 }
 
-/* ─────────────── Mouse Light Effect ─────────────── */
-function MouseLight() {
-  const lightRef = useRef(null);
-  const rafRef = useRef(null);
-  const target = useRef({ x: 0, y: 0 });
-  const current = useRef({ x: 0, y: 0 });
-  const visible = useRef(false);
-
-  const loop = useCallback(function loopFn() {
-    current.current.x += (target.current.x - current.current.x) * 0.06;
-    current.current.y += (target.current.y - current.current.y) * 0.06;
-
-    if (lightRef.current) {
-      lightRef.current.style.transform =
-        `translate3d(${current.current.x - 350}px, ${current.current.y - 350}px, 0)`;
-      lightRef.current.style.opacity = visible.current ? '1' : '0';
-    }
-    rafRef.current = requestAnimationFrame(loopFn);
-  }, []);
-
-  useEffect(() => {
-    const hero = document.querySelector('.hero-section');
-    if (!hero) return;
-
-    const onMove = (e) => {
-      const rect = hero.getBoundingClientRect();
-      target.current.x = e.clientX - rect.left;
-      target.current.y = e.clientY - rect.top;
-    };
-    const onEnter = () => { visible.current = true; };
-    const onLeave = () => { visible.current = false; };
-
-    hero.addEventListener('mousemove', onMove, { passive: true });
-    hero.addEventListener('mouseenter', onEnter);
-    hero.addEventListener('mouseleave', onLeave);
-    rafRef.current = requestAnimationFrame(loop);
-
-    return () => {
-      hero.removeEventListener('mousemove', onMove);
-      hero.removeEventListener('mouseenter', onEnter);
-      hero.removeEventListener('mouseleave', onLeave);
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [loop]);
-
-  return <div ref={lightRef} className="hero-mouse-light" style={{ opacity: 0 }} />;
-}
-
-/* ─────────────── Social Proof ─────────────── */
-function SocialProof() {
+/* ─────────────── Proof line (under the buttons) ─────────────── */
+function Proof() {
   return (
-    <div className="hero-social-proof">
-      <div className="social-avatars">
-        {['#3B3B3B', '#565656', '#717171', '#8C8C8C', '#A6A6A6'].map((color, i) => (
-          <div
-            key={i}
-            className="social-avatar"
-            style={{ background: color, zIndex: 5 - i }}
-          >
-            <span>{String.fromCharCode(65 + i)}</span>
-          </div>
-        ))}
-      </div>
-      <div className="social-info">
-        <div className="social-stars">
-          {[...Array(5)].map((_, i) => (
-            <Star key={i} size={14} fill="currentColor" />
-          ))}
-          <span className="social-rating">4.9/5</span>
-        </div>
-        <span className="social-text">Loved by editors worldwide</span>
-      </div>
-    </div>
-  );
-}
-
-/* ─────────────── Typewriter Animation ─────────────── */
-const typewriterContainer = {
-  hidden: { opacity: 1 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.02,
-      delayChildren: 0.1
-    }
-  }
-};
-
-const typewriterLetter = {
-  hidden: { opacity: 0, y: 6, filter: 'blur(4px)' },
-  visible: { 
-    opacity: 1, 
-    y: 0, 
-    filter: 'blur(0px)', 
-    transition: { duration: 0.3, ease: 'easeOut' }
-  }
-};
-
-function TypewriterText({ text, className }) {
-  return (
-    <span className={className}>
-      {text.split(' ').map((word, wi, arr) => (
-        <span key={wi}>
-          <span style={{ display: 'inline-block', whiteSpace: 'pre' }}>
-            {word.split('').map((char, i) => (
-              <motion.span
-                key={i}
-                variants={typewriterLetter}
-                style={{ display: 'inline-block' }}
-              >
-                {char}
-              </motion.span>
-            ))}
-          </span>
-          {wi < arr.length - 1 ? ' ' : ''}
-        </span>
-      ))}
-    </span>
+    <p className="hero-proof ice-fade" style={{ animationDelay: '1.05s' }}>
+      <span><em className="hero-proof-star">★</em><b>4.9/5</b></span>
+      <span><i className="hero-proof-live" />Loved by editors worldwide</span>
+    </p>
   );
 }
 
@@ -215,73 +102,33 @@ function TypewriterText({ text, className }) {
 export default function Hero() {
   return (
     <section className="hero-section">
-
-      {/* Background motion visual */}
-      <video 
-        className="hero-bg-visual" 
-        autoPlay 
-        loop 
-        muted 
-        playsInline 
-        aria-hidden="true" 
-      >
-        <source src="/VideoSiteweb.mp4" type="video/mp4" />
-      </video>
-      <div className="hero-bg-fade" aria-hidden="true" />
-
-      {/* Mouse-following light */}
-      <MouseLight />
-
-      {/* Static ambient glow */}
-      <div className="hero-glow-radial" />
-
       <div className="hero-inner">
         <div className="hero-content">
-          {/* Headline */}
-          <motion.h1 
-            className="hero-headline"
-            variants={typewriterContainer}
-            initial="visible"
-            animate="visible"
-          >
-            <TypewriterText text="The N°1 Marketplace" />
-            <br />
-            <TypewriterText text="for Editors." className="headline-italic" />
-          </motion.h1>
+          <h1 className="hero-headline">
+            <span className="ln"><span>The N°1 Marketplace</span></span>
+            <span className="ln"><span className="ice-t"><span className="fx">for Editors.</span></span></span>
+          </h1>
 
-          {/* Subtitle */}
-          <motion.p 
-            className="hero-subheadline"
-            variants={typewriterContainer}
-            initial="visible"
-            animate="visible"
-            style={{ display: 'flex', justifyContent: 'center' }}
-          >
-            <TypewriterText text="Buy and sell premium editing assets from the best in the craft." />
-          </motion.p>
+          <p className="hero-subheadline ice-fade" style={{ animationDelay: '.7s' }}>
+            Buy and sell premium editing assets from the best in the craft.
+          </p>
 
-          {/* Search */}
-          <AnimatedSearch />
+          <div className="hero-search-row ice-fade" style={{ animationDelay: '.8s' }}>
+            <AnimatedSearch />
+          </div>
 
-
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-md mt-lg mb-xl">
-            <Link to="/marketplace" className="btn btn-primary btn-lg btn-pill w-full sm:w-auto text-center justify-center">
+          <div className="hero-ctas ice-fade" style={{ animationDelay: '.9s' }}>
+            <Link to="/marketplace" className="btn btn-primary btn-lg hero-cta-solid">
               Browse Marketplace
+              <span className="ice-sq" aria-hidden="true"><ArrowRight size={16} strokeWidth={2.2} /></span>
             </Link>
-            <Link to="/login" className="btn btn-outline btn-lg btn-pill w-full sm:w-auto text-center justify-center">
+            <Link to="/login" className="btn btn-outline btn-lg hero-cta-ghost">
               Start Selling
             </Link>
           </div>
 
-          {/* Social Proof — replaces CTA buttons */}
-          <SocialProof />
+          <Proof />
         </div>
-      </div>
-
-      <div className="hero-software-banner-wrapper">
-        <TrustBar />
       </div>
     </section>
   );

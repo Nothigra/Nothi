@@ -10,6 +10,7 @@ import { CurrencyProvider } from './context/CurrencyContext.jsx';
 import { GamificationProvider } from './context/GamificationContext.jsx';
 import './config/i18n.js';
 import './index.css';
+import './styles/ice.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

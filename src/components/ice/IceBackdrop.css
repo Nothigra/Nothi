@@ -1,0 +1,16 @@
+.ice-smoke,
+.ice-blobs {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  display: block;
+}
+.ice-smoke {
+  z-index: -3;
+  transform: translateZ(0);
+}
+.ice-blobs {
+  z-index: -1;
+}

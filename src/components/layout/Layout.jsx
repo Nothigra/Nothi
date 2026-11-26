@@ -4,6 +4,7 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import MobileBottomNav from './MobileBottomNav';
 import CartDrawer from '../cart/CartDrawer';
+import IceBackdrop from '../ice/IceBackdrop';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
@@ -30,6 +31,7 @@ export default function Layout() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <IceBackdrop />
       <Navbar />
       <main className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>
         <AnimatePresence 

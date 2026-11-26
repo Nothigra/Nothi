@@ -1,0 +1,446 @@
+/* ============================================================
+   ICE — the Nothi Labs design (UI/UX by Simon Bellery), applied to the marketplace.
+   Light = "light ice", Dark = "black ice". Loaded after index.css: it only re-maps
+   the design tokens and restyles the shared pieces (type, buttons, cards, inputs).
+   ============================================================ */
+
+@font-face {
+  font-family: "ArchivoV";
+  src: url("/fonts/ArchivoV.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ArchivoVI";
+  src: url("/fonts/ArchivoVI.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JBMonoV";
+  src: url("/fonts/JBMonoV.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/* ── Light ice (tokens of the original light theme) ── */
+:root {
+  --ice: #2A78B8;
+  --ice2: #3F8CC8;
+  --ice-fg: #0D1B26;
+  --ice-lead: #263A4A;
+  --ice-line: rgba(16, 52, 82, 0.1);
+  --ice-line2: rgba(16, 52, 82, 0.18);
+  --ice-P: 16, 52, 82;
+  --ice-A: 42, 120, 184;
+  --ice-K: 236, 243, 247;
+  --ice-grad: linear-gradient(112deg, #0A2F52 0%, #1B5E9E 34%, #2F86D6 62%, #6FC0F0 100%);
+  --ice-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --color-bg: #E6EEF4;
+  --color-bg-card: rgba(246, 250, 252, 0.74);
+  --color-bg-secondary: #EDF3F7;
+  --color-bg-tertiary: #DCE7EF;
+  --color-border: rgba(16, 52, 82, 0.1);
+  --color-border-strong: rgba(16, 52, 82, 0.18);
+
+  --color-text-primary: #0D1B26;
+  --color-text-secondary: #3F5464;
+  --color-text-tertiary: #6E8290;
+
+  --color-accent: #0C2233;
+  --color-accent-hover: #183A52;
+  --color-accent-subtle: rgba(16, 52, 82, 0.06);
+  --color-accent-text: #FFFFFF;
+  --color-accent-rgb: 42, 120, 184;
+
+  --focus-ring: 0 0 0 3px rgba(42, 120, 184, 0.22);
+
+  --font-display: "ArchivoV", "Archivo", system-ui, sans-serif;
+  --font-sans: "ArchivoV", "Archivo", system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-sans);
+  --font-italic: "ArchivoVI", "ArchivoV", system-ui, sans-serif;
+  --font-mono: "JBMonoV", ui-monospace, monospace;
+
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-md: 0 14px 40px -24px rgba(16, 52, 82, 0.35);
+  --shadow-lg: 0 20px 50px -24px rgba(16, 52, 82, 0.35);
+}
+
+/* ── Black ice (tokens of the original dark theme) ── */
+[data-theme="dark"],
+.dark {
+  --ice: #5FE6FF;
+  --ice2: #BFF8FF;
+  --ice-fg: #E6F6FA;
+  --ice-lead: #B7CDD4;
+  --ice-line: rgba(150, 230, 255, 0.08);
+  --ice-line2: rgba(150, 230, 255, 0.16);
+  --ice-P: 170, 240, 255;
+  --ice-A: 95, 230, 255;
+  --ice-K: 4, 12, 16;
+  --ice-grad: linear-gradient(118deg, #F2FEFF 0%, #BFF8FF 30%, #5FE6FF 62%, #2A9FC4 100%);
+
+  --color-bg: #030709;
+  --color-bg-card: rgba(9, 22, 29, 0.72);
+  --color-bg-secondary: #07131A;
+  --color-bg-tertiary: #0C2029;
+  --color-border: rgba(150, 230, 255, 0.08);
+  --color-border-strong: rgba(150, 230, 255, 0.16);
+
+  --color-text-primary: #E6F6FA;
+  --color-text-secondary: #8BA6B0;
+  --color-text-tertiary: #5C7883;
+
+  --color-accent: #FFFFFF;
+  --color-accent-hover: #E3EEF2;
+  --color-accent-subtle: rgba(170, 240, 255, 0.07);
+  --color-accent-text: #061016;
+  --color-accent-rgb: 95, 230, 255;
+
+  --focus-ring: 0 0 0 3px rgba(95, 230, 255, 0.22);
+
+  --shadow-md: 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Base ── */
+html {
+  background: var(--color-bg);
+}
+body {
+  background: transparent;
+  font-family: var(--font-sans);
+  font-stretch: 100%;
+  line-height: 1.55;
+}
+body::before {
+  display: none;
+}
+::selection {
+  background: var(--ice);
+  color: #02141A;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-stretch: 108%;
+  letter-spacing: -0.035em;
+}
+
+/* italic gradient words, like "but faster." */
+.ice-t {
+  background: var(--ice-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ice-it {
+  font-family: var(--font-italic);
+  font-style: italic;
+  font-weight: 760;
+  font-stretch: 122%;
+}
+
+/* section titles: wide and light */
+.section-header h2 {
+  font-weight: 400;
+  font-stretch: 112%;
+  font-size: clamp(30px, 3.4vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.section-header p {
+  font-stretch: 100%;
+  font-size: 15px;
+}
+
+/* ── Buttons: navy solid / ghost (light), white solid / glass ghost (dark) ── */
+.btn {
+  border-radius: 10px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  font-stretch: 100%;
+  transition: background 0.4s var(--ice-ease), border-color 0.4s, box-shadow 0.4s, color 0.3s, transform 0.2s;
+}
+.btn:hover {
+  opacity: 1;
+}
+.btn-pill {
+  border-radius: 10px;
+}
+.btn-lg {
+  height: 50px;
+  padding: 0 22px;
+  font-size: 14.5px;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #183A52, #0C2233);
+  color: #FFFFFF;
+  border: 1px solid #0C2233;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 26px -14px rgba(12, 34, 51, 0.55);
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, #1F4A68, #12314A);
+  border-color: #12314A;
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 16px 30px -14px rgba(12, 34, 51, 0.6);
+}
+.dark .btn-primary,
+[data-theme="dark"] .btn-primary {
+  background: linear-gradient(180deg, #FFFFFF, #E3EEF2);
+  color: #061016;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 -2px 0 rgba(0, 40, 60, 0.12), 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 24px -12px rgba(95, 230, 255, 0.45);
+}
+.dark .btn-primary:hover,
+[data-theme="dark"] .btn-primary:hover {
+  background: linear-gradient(180deg, #FFFFFF, #E9FDFF);
+  color: #061016;
+  box-shadow: inset 0 -2px 0 rgba(0, 40, 60, 0.12), 0 1px 0 rgba(255, 255, 255, 0.4), 0 14px 30px -10px rgba(95, 230, 255, 0.6);
+}
+
+.btn-outline,
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--ice-line2);
+  color: var(--color-text-primary);
+}
+.btn-outline:hover,
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: var(--ice);
+  color: var(--color-text-primary);
+}
+.dark .btn-outline,
+.dark .btn-secondary,
+[data-theme="dark"] .btn-outline,
+[data-theme="dark"] .btn-secondary {
+  background: linear-gradient(180deg, rgba(170, 240, 255, 0.07), rgba(170, 240, 255, 0.02));
+  border-color: rgba(170, 240, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.dark .btn-outline:hover,
+.dark .btn-secondary:hover,
+[data-theme="dark"] .btn-outline:hover,
+[data-theme="dark"] .btn-secondary:hover {
+  background: linear-gradient(180deg, rgba(170, 240, 255, 0.12), rgba(170, 240, 255, 0.04));
+  border-color: var(--ice);
+}
+
+/* the white / navy square that holds an icon at the end of a solid button */
+.btn .ice-sq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-right: -14px;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #0C2233;
+  transition: transform 0.5s var(--ice-ease);
+}
+.btn.btn-lg .ice-sq {
+  width: 36px;
+  height: 36px;
+  margin-right: -15px;
+}
+.btn:hover .ice-sq svg {
+  transform: translateX(2px);
+  transition: transform 0.5s var(--ice-ease);
+}
+.dark .btn-primary .ice-sq,
+[data-theme="dark"] .btn-primary .ice-sq {
+  background: #0A141A;
+  color: #FFFFFF;
+}
+
+/* ── Surfaces ── */
+.glass-card,
+.card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.input {
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+}
+.dark .input,
+[data-theme="dark"] .input {
+  background: rgba(170, 240, 255, 0.04);
+}
+.input:focus {
+  border-color: var(--ice);
+}
+
+.tag {
+  border-radius: 99px;
+}
+.tag.active {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  border-color: var(--color-accent);
+}
+
+.modal {
+  border-radius: 20px;
+  background: var(--color-bg-secondary);
+}
+
+.skeleton {
+  border-radius: 12px;
+}
+
+/* the old grid / glow under the page is replaced by the smoke canvas */
+.site-main {
+  position: relative;
+}
+
+/* ============================================================
+   Home sections, cards and footer in the ice look
+   ============================================================ */
+.categories-section .section-header,
+.featured-products .section-header {
+  display: block;
+}
+.categories-section .section-header h2,
+.featured-products .section-header h2 {
+  margin-bottom: 14px;
+}
+.categories-section .section-header p,
+.featured-products .section-header p {
+  margin: 0 auto;
+  color: var(--color-text-secondary);
+}
+
+.categories-grid {
+  gap: 12px;
+  max-width: 1080px;
+}
+.category-card {
+  height: 76px;
+  padding: 8px 18px 8px 10px;
+  gap: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--ice-line2);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  transition: transform 0.5s var(--ice-ease), border-color 0.4s, box-shadow 0.5s, background 0.4s;
+}
+.dark .category-card {
+  background: rgba(170, 240, 255, 0.06);
+  border-color: rgba(150, 230, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.category-card::before {
+  background: radial-gradient(80% 120% at 0% 50%, rgba(var(--ice-A), 0.35), transparent 70%);
+}
+.category-card:hover,
+.dark .category-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--ice);
+  box-shadow: 0 20px 40px -24px rgba(var(--ice-A), 0.6);
+}
+.category-card:hover::before {
+  opacity: 0.35;
+}
+/* the icon sits in a small glass tile, like the app tiles of the hero */
+.category-icon-wrapper {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  color: var(--ice);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(219, 233, 243, 0.7));
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(16, 52, 82, 0.08), 0 6px 14px -8px rgba(16, 52, 82, 0.4);
+}
+.dark .category-icon-wrapper {
+  background: linear-gradient(180deg, rgba(95, 230, 255, 0.16), rgba(10, 58, 72, 0.35));
+  box-shadow: inset 0 1px 0 rgba(191, 248, 255, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 0 18px -6px rgba(95, 230, 255, 0.45);
+}
+.category-card:hover .category-icon-wrapper {
+  color: var(--ice);
+}
+.category-name {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.category-desc {
+  font-size: 12.5px;
+}
+
+/* product cards: glass panels with an ice edge on hover */
+.product-card {
+  border-radius: 18px;
+  border-color: var(--ice-line2);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  transition: transform 0.5s var(--ice-ease), border-color 0.4s, box-shadow 0.5s;
+}
+.product-card:hover,
+.dark .product-card:hover {
+  border-color: var(--ice);
+  transform: translateY(-6px);
+  box-shadow: 0 26px 50px -26px rgba(var(--ice-A), 0.55);
+}
+.product-thumbnail {
+  background-color: rgba(var(--ice-P), 0.06);
+  border-bottom-color: var(--ice-line);
+}
+
+/* footer sits on the smoke too */
+.footer {
+  background: transparent;
+  border-top: 1px solid var(--ice-line);
+}
+.footer-logo {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+}
+.social-links a {
+  border-radius: 10px;
+  background: rgba(var(--ice-P), 0.05);
+  border-color: var(--ice-line2);
+}
+.social-links a:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  border-color: var(--color-accent);
+}
+
+/* cookie banner and other floating panels */
+.cookie-banner-content {
+  border-radius: 18px;
+  border-color: var(--ice-line2);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* small mono eyebrows (footer headings, labels) */
+.footer-heading {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--color-text-secondary);
+}
+.footer-heading::first-letter {
+  color: var(--ice);
+}
