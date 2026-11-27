@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Home, Compass, Trophy, Gift, Tag, ShoppingBag, Heart, MessageSquare, Bell, Users, Shield,
   LayoutDashboard, Plus, Package, Wallet, Store, Settings, LogOut, ShoppingCart, Search,
-  Menu, X, ChevronsUpDown, Palette, Globe,
+  X, ChevronsUpDown, Palette, Globe,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useGamification } from '../../context/GamificationContext';
@@ -15,6 +15,9 @@ import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import { languages } from '../../config/i18n';
 import CapyMark from '../ice/CapyMark';
 import { useUiPrefs } from '../../lib/uiPrefs';
+import MobileTabBar from './MobileTabBar';
+import InstallApp, { IosInstallSheet } from './InstallApp';
+import { useInstallApp } from '../../lib/installApp';
 import './SideNav.css';
 
 
@@ -78,6 +81,8 @@ export default function SideNav() {
   const pinned = !!prefs.pinned;
   const right = prefs.side === 'right';
   const [hover, setHover] = useState(false);
+  const app = useInstallApp();
+  const [iosSheet, setIosSheet] = useState(false);
   const hoverT = useRef(null);
   const [open, setOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
@@ -245,6 +250,16 @@ export default function SideNav() {
         </nav>
 
         <div className="sb-foot">
+          {app.canInstall && (
+            <button
+              type="button"
+              className="sb-install"
+              onClick={async () => { const r = await app.install(); if (r === 'ios') { setOpen(false); setIosSheet(true); } }}
+            >
+              <img src="/app/icon-192.png" alt="" />
+              {t('app.installTitle', 'Install the Nothi app')}
+            </button>
+          )}
           {/* one small card: sell (guests) or the Creator plan (free accounts) */}
           {!isAuthenticated ? (
             <div className="team-card">
@@ -354,9 +369,11 @@ export default function SideNav() {
 
       {/* top bar: menu button (phones), then cart and the main action on the right */}
       <div className="top">
-        <button type="button" className="menu glass" onClick={() => setOpen(true)} aria-label={t('sb.open', 'Open menu')} aria-expanded={open}>
-          <Menu size={19} />
-        </button>
+        {/* phones: the app's brand on the left (the menu is in the tab bar) */}
+        <Link to="/" className="top-brand glass" aria-label="Nothi">
+          <CapyMark className="mark" />
+          <span>Nothi</span>
+        </Link>
         <span className="sp" />
         <div className="tgrp glass">
           <Link to="/marketplace" state={{ focusSearch: true }} className="tbtn" aria-label={t('sb.search', 'Search')} title={t('sb.search', 'Search')}>
@@ -372,7 +389,7 @@ export default function SideNav() {
             </Link>
           )}
           {isAuthenticated ? (
-            <Link to="/dashboard/upload" className="btn btn-primary btn-sm tcta">
+            <Link to="/dashboard/upload" className="btn btn-primary btn-sm tcta tcta-pub">
               <Plus size={15} strokeWidth={2.2} />
               <span>{t('sb.publishShort', 'Publish')}</span>
             </Link>
@@ -383,6 +400,10 @@ export default function SideNav() {
           )}
         </div>
       </div>
+
+      <MobileTabBar onMenu={() => setOpen((o) => !o)} menuOpen={open} />
+      <InstallApp />
+      {iosSheet && <IosInstallSheet onClose={() => setIosSheet(false)} />}
     </>
   );
 }

@@ -157,6 +157,12 @@ export default function MessagesPage() {
     ? (activeChatId ? mockMessagingService.getMessages(activeChatId) : []) 
     : (activeChat ? activeChat.messages : []);
 
+  // phone app: inside a conversation the tab bar steps aside for the message box
+  useEffect(() => {
+    document.body.classList.toggle('mx-chat-open', isMobileView && showChatMobile);
+    return () => document.body.classList.remove('mx-chat-open');
+  }, [isMobileView, showChatMobile]);
+
   // Auto-scroll: to the bottom when the chat opens or a message arrives
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });

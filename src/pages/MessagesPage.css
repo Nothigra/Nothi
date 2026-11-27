@@ -690,8 +690,11 @@
 /* ── phones: one column at a time ── */
 @media (max-width: 768px) {
   .mx {
-    height: calc(100dvh - 68px - 32px);
+    height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - var(--mtb-space, 84px) - 16px);
     min-height: 0;
+  }
+  body.mx-chat-open .mx {
+    height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - 24px);
   }
   .mx-panel {
     grid-template-columns: minmax(0, 1fr);
@@ -731,5 +734,17 @@
   }
   .mx-hint {
     display: none;
+  }
+}
+@media (max-width: 768px) {
+  .mx-locked {
+    flex-wrap: wrap;
+    margin: 10px 12px 12px;
+  }
+  .mx-locked div {
+    flex-basis: calc(100% - 40px);
+  }
+  .mx-locked .btn {
+    width: 100%;
   }
 }

@@ -580,5 +580,6 @@ h3 {
 /* long product lists: cards far below the screen are not painted until they come close */
 .product-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
+  /* only the height is guessed: the width always comes from the grid */
+  contain-intrinsic-block-size: auto 420px;
 }

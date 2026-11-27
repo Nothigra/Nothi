@@ -1,0 +1,185 @@
+/* "Install the app" card (phones) and the iPhone how-to sheet */
+.ia-card {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--mtb-h, 64px) + 22px + env(safe-area-inset-bottom, 0px));
+  z-index: 530;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 10px;
+  border-radius: 18px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--ice-line2);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+  animation: ia-in 0.5s var(--ice-ease);
+}
+@keyframes ia-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.ia-card-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  flex: none;
+}
+.ia-card-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ia-card-t b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ia-card-t small {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.ia-card-go.btn {
+  height: 36px;
+  padding: 0 12px;
+  gap: 6px;
+  flex: none;
+}
+.ia-card-x {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--color-text-tertiary);
+}
+
+.ia-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(2, 8, 12, 0.55);
+  animation: ia-fade 0.3s ease;
+}
+@keyframes ia-fade {
+  from {
+    opacity: 0;
+  }
+}
+.ia-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: 26px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: var(--color-bg-secondary);
+  border-top: 1px solid var(--ice-line2);
+  text-align: center;
+  animation: ia-up 0.45s var(--ice-ease);
+}
+@keyframes ia-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.ia-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-tertiary);
+}
+.ia-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 17px;
+  margin: 0 auto 12px;
+  display: block;
+  box-shadow: 0 12px 30px -12px rgba(var(--ice-A), 0.6);
+}
+.ia-sheet h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.ia-sheet p {
+  margin: 6px auto 18px;
+  max-width: 320px;
+  font-size: 14.5px;
+  color: var(--color-text-secondary);
+}
+.ia-sheet ol {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.ia-sheet li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 15px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+}
+.ia-n {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(var(--ice-A), 0.16);
+  color: var(--ice);
+}
+.ia-ic {
+  margin-left: auto;
+  color: #2F8CFF;
+}
+.ia-ok.btn {
+  width: 100%;
+  height: 48px;
+}
+
+/* "Install the app" line in the menu */
+.sb-install {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ice-line2);
+  background: rgba(var(--ice-A), 0.08);
+  color: var(--color-text-primary);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-align: left;
+}
+.sb-install img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+html.sb-col .sb:not(.peek) .sb-install {
+  display: none;
+}

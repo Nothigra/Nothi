@@ -944,3 +944,54 @@ html.sb-right .top .menu {
 .ice-tog [aria-checked="true"] .tsw {
   transform: scale(1.15);
 }
+
+/* ── phone app: brand on the left of the top bar ── */
+.top-brand {
+  display: none;
+}
+@media (max-width: 899px) {
+  .top {
+    height: auto;
+    min-height: 64px;
+    padding: max(10px, env(safe-area-inset-top)) 14px 0;
+  }
+  .app-col.is-home .top {
+    margin-bottom: calc(-64px - env(safe-area-inset-top, 0px));
+  }
+  .top .menu {
+    display: none;
+  }
+  .top-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 14px 0 10px;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--color-text-primary);
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+  }
+  .top-brand .mark {
+    width: 28px;
+    height: 24px;
+    color: var(--ice);
+    filter: drop-shadow(0 0 6px rgba(var(--ice-A), 0.5));
+  }
+  /* publishing is the "+" of the tab bar */
+  .tcta-pub {
+    display: none !important;
+  }
+  .tgrp {
+    height: 46px;
+    border-radius: 14px;
+  }
+  .tbtn {
+    width: 38px;
+    height: 38px;
+  }
+}

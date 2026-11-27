@@ -519,7 +519,10 @@
     "language": "Idioma",
     "search": "Buscar",
     "pin": "Mantener el menú abierto",
-    "unpin": "Cerrar el menú"
+    "unpin": "Cerrar el menú",
+    "tabs": "Pestañas de la app",
+    "top": "Top",
+    "more": "Menú"
   },
   "appearance": {
     "theme": "Tema",
@@ -554,5 +557,17 @@
     "auto": "Auto",
     "on": "Activado",
     "off": "Fijo"
+  },
+  "app": {
+    "installTitle": "Instalar la app Nothi",
+    "iosIntro": "Dos toques en Safari y Nothi está en tu pantalla de inicio, a pantalla completa como una app.",
+    "ios1": "Toca Compartir",
+    "ios2": "Elige «Añadir a pantalla de inicio»",
+    "ios3": "Toca Añadir",
+    "gotIt": "Entendido",
+    "cardTitle": "Nothi en tu pantalla de inicio",
+    "cardText": "Se abre a pantalla completa, más rápido, como una app.",
+    "how": "¿Cómo?",
+    "install": "Instalar"
   }
 }

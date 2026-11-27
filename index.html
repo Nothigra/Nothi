@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- installed on a phone: full screen, no browser bars -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Nothi" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Nothi — The #1 marketplace for video editors. Buy and sell presets, transitions, LUTs, project files and digital assets." />
     <meta name="theme-color" content="#030709" />
     <meta property="og:title" content="Nothi — Marketplace for Video Editors" />
@@ -15,6 +21,10 @@
     <script>
       // Prevent flash of wrong theme
       (function() {
+        // opened from the home screen icon (installed app)
+        if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) {
+          document.documentElement.classList.add('is-app');
+        }
         var theme = localStorage.getItem('digilab-theme') || 'light';
         document.documentElement.setAttribute('data-theme', theme);
         // RTL support
