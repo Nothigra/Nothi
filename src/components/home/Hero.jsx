@@ -106,7 +106,7 @@ export default function Hero() {
         <div className="hero-content">
           <h1 className="hero-headline">
             <span className="ln"><span>The N°1 Marketplace</span></span>
-            <span className="ln"><span className="ice-t"><span className="fx">for Editors.</span></span></span>
+            <span className="ln"><span className="fx ice-t">for Editors.</span></span>
           </h1>
 
           <p className="hero-subheadline ice-fade" style={{ animationDelay: '.7s' }}>

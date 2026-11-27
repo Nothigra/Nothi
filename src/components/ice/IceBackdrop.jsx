@@ -14,11 +14,11 @@ export default function IceBackdrop() {
   const smokeRef = useRef(null);
   const blobsRef = useRef(null);
   const { pathname } = useLocation();
-  const phone =
+  // no floating tiles on phones / tablets / small windows
+  const small =
     typeof window !== 'undefined' &&
-    matchMedia('(pointer:coarse)').matches &&
-    Math.min(screen.width, screen.height) <= 760;
-  const showTiles = pathname === '/' && !phone;
+    (matchMedia('(pointer:coarse)').matches || innerWidth < 900);
+  const showTiles = pathname === '/' && !small;
 
   // smoke: started once, lives behind every page
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function IceBackdrop() {
     return () => { cancelled = true; if (obs) obs.disconnect(); if (scene) scene.stop(); };
   }, []);
 
-  // glass tiles: home page only (not on phones, like the original design)
+  // glass tiles: home page hero only; they scroll away with it and stop drawing once it is gone
   useEffect(() => {
     if (!showTiles) return undefined;
     let scene = null, obs = null, cancelled = false;
@@ -42,7 +42,7 @@ export default function IceBackdrop() {
         scene = startIce({
           blobs: blobsRef.current,
           hero: '.hero-section',
-          lanes: ['.categories-section', '.featured-products', '.footer'],
+          heroOnly: true,
         });
       } catch { return; }
       obs = watchTheme(scene);

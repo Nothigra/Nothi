@@ -28,7 +28,7 @@ export function startIce(opts) {
     } catch (e) {
       return;
     }
-    R.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
+    R.setPixelRatio(Math.min(1.25, devicePixelRatio || 1));
     var S = new THREE.Scene(),
       C = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
     C.position.z = 6;
@@ -443,14 +443,14 @@ export function startIce(opts) {
         if (aq.n >= 45) {
           var avg = aq.s / aq.n;
           aq.n = aq.s = 0;
-          if (avg > 21 && aq.pr > 1) {
-            aq.pr = Math.max(1, aq.pr * 0.85);
+          if (avg > 19 && aq.pr > 0.7) {
+            aq.pr = Math.max(0.7, aq.pr * 0.85);
             R.setPixelRatio(aq.pr);
             R.setSize(innerWidth, innerHeight, false);
           }
         }
       }
-      if (!document.hidden) {
+      if (!document.hidden && !(opts.heroOnly && scrollY > innerHeight * 1.1)) {
         var t = reduce ? 6 : (now - t0) / 1000;
         mx += (tx - mx) * 0.04;
         my += (ty - my) * 0.04;
@@ -580,11 +580,11 @@ export function startIce(opts) {
       s1: [0.1, 0.1, 0.1],
     },
     light: {
-      a: [0.62, 0.8, 0.93],
-      b: [0.7, 0.82, 0.95],
-      w: [1, 1, 1],
-      s0: [0.925, 0.955, 0.972],
-      s1: [0.74, 0.85, 0.93],
+      a: [0.56, 0.74, 0.89],
+      b: [0.64, 0.77, 0.91],
+      w: [0.97, 0.98, 1],
+      s0: [0.84, 0.885, 0.92],
+      s1: [0.64, 0.76, 0.87],
       n: [0.92, 0.97, 1.02],
       x: [0.55, 0.75, 0.92],
     },
