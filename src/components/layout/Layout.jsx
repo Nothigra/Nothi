@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useOutlet } from 'react-router';
-import Navbar from './Navbar';
+import SideNav from './SideNav';
 import Footer from './Footer';
-import MobileBottomNav from './MobileBottomNav';
 import CartDrawer from '../cart/CartDrawer';
 import IceBackdrop from '../ice/IceBackdrop';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -30,9 +29,9 @@ export default function Layout() {
   const { pathname } = useLocation();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div className={`app-col${pathname === '/' ? ' is-home' : ''}`}>
       <IceBackdrop />
-      <Navbar />
+      <SideNav />
       <main className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>
         <AnimatePresence 
           mode="wait"
@@ -52,7 +51,6 @@ export default function Layout() {
       </main>
       <Footer />
       <CartDrawer />
-      <MobileBottomNav />
     </div>
   );
 }

@@ -449,5 +449,33 @@
     "statsYears": "Más de 6 años editando",
     "statsTutorials": "Tutoriales de TikTok y YouTube",
     "ctaMarketplace": "Explorar el Mercado"
+  },
+  "sb": {
+    "menu": "Menú principal",
+    "expand": "Desplegar el menú",
+    "collapse": "Plegar el menú",
+    "open": "Abrir el menú",
+    "explore": "Explorar",
+    "you": "Mi espacio",
+    "purchases": "Mis compras",
+    "wishlist": "Favoritos",
+    "following": "Siguiendo",
+    "badges": "Insignias",
+    "creator": "Creador",
+    "publish": "Publicar un producto",
+    "publishShort": "Publicar",
+    "products": "Mis productos",
+    "payouts": "Pagos",
+    "shop": "Mi tienda",
+    "sellTitle": "Vender en Nothi",
+    "sellText": "Abre tu tienda en un minuto y vende tus presets, LUTs y plantillas.",
+    "sellLink": "Empezar a vender",
+    "planTitle": "Plan Creator",
+    "planText": "Productos ilimitados, archivos de 500 MB y un mejor puesto en el ranking.",
+    "planLink": "Ver los planes",
+    "planCreator": "Plan Creator",
+    "planFree": "Plan gratuito",
+    "language": "Idioma",
+    "search": "Buscar"
   }
 }

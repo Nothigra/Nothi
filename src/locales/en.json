@@ -451,5 +451,33 @@
     "statsYears": "6+ years editing",
     "statsTutorials": "TikTok & YouTube tutorials",
     "ctaMarketplace": "Explore the Marketplace"
+  },
+  "sb": {
+    "menu": "Main menu",
+    "expand": "Expand menu",
+    "collapse": "Collapse menu",
+    "open": "Open menu",
+    "explore": "Explore",
+    "you": "My space",
+    "purchases": "Purchases",
+    "wishlist": "Wishlist",
+    "following": "Following",
+    "badges": "Badges",
+    "creator": "Creator",
+    "publish": "Publish a product",
+    "publishShort": "Publish",
+    "products": "My products",
+    "payouts": "Payouts",
+    "shop": "My shop",
+    "sellTitle": "Sell on Nothi",
+    "sellText": "Open your shop in a minute and sell your presets, LUTs and templates.",
+    "sellLink": "Start selling",
+    "planTitle": "Creator plan",
+    "planText": "Unlimited products, 500 MB files and a better spot in the ranking.",
+    "planLink": "See the plans",
+    "planCreator": "Creator plan",
+    "planFree": "Free plan",
+    "language": "Language",
+    "search": "Search"
   }
 }

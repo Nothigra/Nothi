@@ -478,9 +478,6 @@ h3 {
   color: #1D6CB4;
   background: linear-gradient(180deg, #F2F7FB, #DCE8F1);
 }
-[data-theme="light"] .navbar.is-scrolled {
-  background: rgba(244, 248, 251, 0.9);
-}
 [data-theme="light"] .trust-bar-mk {
   color: #1D6CB4;
 }

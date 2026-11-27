@@ -375,8 +375,8 @@ export function startIce(opts) {
     });
     var k = 1;
     function size() {
-      var w = innerWidth,
-        h = innerHeight;
+      var w = cv.clientWidth || innerWidth,
+        h = cv.clientHeight || innerHeight;
       R.setSize(w, h, false);
       C.aspect = w / h;
       C.updateProjectionMatrix();
@@ -385,6 +385,11 @@ export function startIce(opts) {
     size();
     addEventListener("resize", size);
     cleanups.push(function () { removeEventListener("resize", size); });
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(size);
+      ro.observe(cv);
+      cleanups.push(function () { ro.disconnect(); });
+    }
     var mx = 0,
       my = 0,
       tx = 0,
@@ -446,7 +451,7 @@ export function startIce(opts) {
           if (avg > 19 && aq.pr > 0.7) {
             aq.pr = Math.max(0.7, aq.pr * 0.85);
             R.setPixelRatio(aq.pr);
-            R.setSize(innerWidth, innerHeight, false);
+            size();
           }
         }
       }
