@@ -541,8 +541,16 @@ h3 {
   border-color: var(--color-border-strong);
 }
 [data-theme="custom"] .sb {
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  border-color: var(--ice-line);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 40%, transparent 100%),
+    color-mix(in srgb, var(--color-bg) 45%, transparent);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.custom-light .sb {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.4) 100%),
+    color-mix(in srgb, var(--color-bg) 30%, transparent);
+  border-color: rgba(255, 255, 255, 0.8);
 }
 [data-theme="custom"] .glass {
   background: color-mix(in srgb, var(--color-bg-card) 85%, transparent);

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { User, CheckCircle, Clock, PlayCircle } from 'lucide-react';
+import { User, Clock, PlayCircle, PenTool, Layers } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import './ContactPage.css'; // Reuse static page layout classes
@@ -80,6 +80,47 @@ export default function AboutPage() {
         <Link to="/marketplace" className="btn btn-primary btn-lg mt-md">
           {t('aboutUs.ctaMarketplace', 'Explore the Marketplace')}
         </Link>
+      </motion.div>
+
+      {/* the people who helped build Nothi */}
+      <motion.h2
+        className="about-team-title"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.2 }}
+      >
+        {t('aboutUs.teamTitle', 'Also behind Nothi')}
+      </motion.h2>
+
+      <motion.div
+        className="about-hero about-hero--small"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.25 }}
+      >
+        <div className="about-avatar-wrapper">
+          <div className="about-avatar-placeholder about-avatar-initials">SB</div>
+        </div>
+
+        <div className="about-profile-info">
+          <h2 className="about-name">Simon Bellery</h2>
+          <div className="about-handle">{t('aboutUs.simonRole', 'UI / UX design')}</div>
+        </div>
+
+        <div className="about-stats">
+          <div className="about-stat-badge">
+            <PenTool size={14} />
+            {t('aboutUs.simonBadge1', 'Interface of the website')}
+          </div>
+          <div className="about-stat-badge">
+            <Layers size={14} />
+            {t('aboutUs.simonBadge2', 'Nothi Labs & the Marketplace')}
+          </div>
+        </div>
+
+        <div className="about-text">
+          <p>{t('aboutUs.simonText', 'Simon designed the look of the website: the ice theme, the glass 3D tiles and the menu. He helped turn Nothi into a place that feels made for editors.')}</p>
+        </div>
       </motion.div>
     </div>
   );

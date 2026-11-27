@@ -143,3 +143,27 @@
   color: var(--color-text-primary);
   font-weight: 600;
 }
+
+/* second person (Simon) */
+.about-team-title {
+  max-width: 800px;
+  margin: 56px auto 18px;
+  text-align: center;
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 400;
+  font-stretch: 112%;
+  letter-spacing: -0.04em;
+}
+.about-hero--small .about-avatar-wrapper {
+  width: 112px;
+  height: 112px;
+}
+.about-avatar-initials {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+  color: var(--color-text-primary);
+  background: linear-gradient(135deg, rgba(var(--ice-A), 0.35), rgba(var(--ice-A), 0.1));
+}
