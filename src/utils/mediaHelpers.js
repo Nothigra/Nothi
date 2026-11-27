@@ -13,6 +13,8 @@ export function getThumbnailUrl(product) {
   if (product.media && product.media.length > 0) {
     // Prefer the first image if available, else use video poster
     const firstMedia = product.media[0];
+    // small copy made at upload (new products); older products use the full image
+    if (firstMedia.thumbUrl) return firstMedia.thumbUrl;
     if (firstMedia.type === 'image') return firstMedia.url;
     if (firstMedia.type === 'video' && firstMedia.posterUrl) return firstMedia.posterUrl;
   }

@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
+import PageLoader from '../common/PageLoader';
 import { Outlet, useLocation } from 'react-router';
 import SideNav from './SideNav';
 import Footer from './Footer';
@@ -8,6 +9,16 @@ import { motion } from 'framer-motion';
 
 export default function Layout() {
   const { pathname } = useLocation();
+
+  // once the first page is shown, quietly fetch the pages people open next
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+    const id = idle(() => {
+      import('../../pages/MarketplacePage');
+      import('../../pages/ProductPage');
+    });
+    return () => (window.cancelIdleCallback || clearTimeout)(id);
+  }, []);
 
   // a new page starts at the top
   useEffect(() => {
@@ -28,7 +39,9 @@ export default function Layout() {
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
         >
-          <Outlet />
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
         </motion.div>
       </main>
       <Footer />

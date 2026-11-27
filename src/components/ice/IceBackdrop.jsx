@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
+import { useUiPrefs } from '../../lib/uiPrefs';
 import './IceBackdrop.css';
 
 function watchTheme(scene) {
@@ -19,18 +20,34 @@ export default function IceBackdrop() {
     typeof window !== 'undefined' &&
     (matchMedia('(pointer:coarse)').matches || innerWidth < 900);
   const showTiles = pathname === '/' && !small;
+  // Settings › Appearance › Animated background: auto (stops by itself on a slow device), on, off
+  const [prefs] = useUiPrefs();
+  const effects = prefs.effects || 'auto';
+  const [slowSeen, setSlowSeen] = useState(() => {
+    try { return sessionStorage.getItem('nothi-slow') === '1'; } catch { return false; }
+  });
+  const motion = {
+    still: effects === 'off' || (effects === 'auto' && slowSeen),
+    auto: effects === 'auto',
+    // the device can't keep up: everything (smoke and tiles) goes still for this visit
+    onSlow: () => {
+      try { sessionStorage.setItem('nothi-slow', '1'); } catch { /* ignore */ }
+      setSlowSeen(true);
+    },
+  };
+  const motionKey = motion.still ? 'still' : effects;
 
   // smoke: started once, lives behind every page
   useEffect(() => {
     let scene = null, obs = null, cancelled = false;
     import('./iceScene').then(({ startIce }) => {
       if (cancelled || !smokeRef.current) return;
-      try { scene = startIce({ smoke: smokeRef.current }); } catch { return; }
+      try { scene = startIce({ smoke: smokeRef.current, ...motion }); } catch { return; }
       obs = watchTheme(scene);
       document.documentElement.classList.add('ice-on');
     });
     return () => { cancelled = true; if (obs) obs.disconnect(); if (scene) scene.stop(); };
-  }, []);
+  }, [motionKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // glass tiles: home page hero only; they scroll away with it and stop drawing once it is gone
   useEffect(() => {
@@ -43,17 +60,18 @@ export default function IceBackdrop() {
           blobs: blobsRef.current,
           hero: '.hero-section',
           heroOnly: true,
+          still: motion.still,
         });
       } catch { return; }
       obs = watchTheme(scene);
     });
     return () => { cancelled = true; if (obs) obs.disconnect(); if (scene) scene.stop(); };
-  }, [showTiles]);
+  }, [showTiles, motionKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
-      <canvas ref={smokeRef} className="ice-smoke" aria-hidden="true" />
-      {showTiles && <canvas ref={blobsRef} className="ice-blobs" aria-hidden="true" />}
+      <canvas key={`s-${motionKey}`} ref={smokeRef} className="ice-smoke" aria-hidden="true" />
+      {showTiles && <canvas key={`t-${motionKey}`} ref={blobsRef} className="ice-blobs" aria-hidden="true" />}
     </>
   );
 }

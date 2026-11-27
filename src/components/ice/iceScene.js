@@ -5,10 +5,17 @@ import * as THREE from "three";
 
 /* opts: { smoke: canvas, blobs: canvas | null, hero: selector, lanes: [selectors] } */
 export function startIce(opts) {
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // still: draw once and stop (setting "Animated background: off", reduced motion,
+  // or a device that can't keep up). The smoke also slows down while the page scrolls.
+  var reduce = !!opts.still || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var lastScroll = -1e9;
+  function onScroll() {
+    lastScroll = performance.now();
+  }
+  addEventListener("scroll", onScroll, { passive: true });
   var alive = true,
     setters = [],
-    cleanups = [];
+    cleanups = [function () { removeEventListener("scroll", onScroll); }];
   function themeName() {
     var t = document.documentElement.getAttribute("data-theme");
     return t === "light" ? "light" : t === "custom" ? "custom" : "ice";
@@ -472,7 +479,8 @@ export function startIce(opts) {
         q = p - 1;
       return 1 + (c + 1) * q * q * q + c * q * q;
     }
-    var aq = { n: 0, s: 0, pr: R.getPixelRatio() };
+    var aq = { n: 0, s: 0, pr: R.getPixelRatio() },
+      tdrawn = 0;
     (function f(now) {
       var raw = now - last;
       var dt = Math.min(0.05, raw / 1000);
@@ -490,7 +498,11 @@ export function startIce(opts) {
           }
         }
       }
-      if (!document.hidden && !(opts.heroOnly && scrollY > innerHeight * 1.1)) {
+      // while the page scrolls the tiles just move with it: no need to redraw them
+      var still = (reduce && tdrawn > 40 && !setters.dirtyT) || (tdrawn > 40 && now - lastScroll < 160);
+      if (!document.hidden && !still && !(opts.heroOnly && scrollY > innerHeight * 1.1)) {
+        tdrawn++;
+        if (reduce && tdrawn > 40) setters.dirtyT = false;
         var t = reduce ? 6 : (now - t0) / 1000;
         mx += (tx - mx) * 0.04;
         my += (ty - my) * 0.04;
@@ -752,10 +764,37 @@ export function startIce(opts) {
     var nfl = 3,
       fst = -9;
     var t0 = performance.now(),
-      lf = 0;
+      lf = 0,
+      drawn = 0,
+      slow = { n: 0, s: 0, prev: 0 };
     (function f(now) {
-      if (!document.hidden && now - lf >= 33) {
+      // a device that stays under ~30 fps for a few seconds gets a still background
+      if (opts.auto && !reduce && slow.prev && now - slow.prev < 500) {
+        slow.n++;
+        slow.s += now - slow.prev;
+        if (slow.n >= 150) {
+          if (slow.s / slow.n > 27) {
+            reduce = true;
+            if (opts.onSlow) opts.onSlow();
+          }
+          slow.n = slow.s = 0;
+        }
+      }
+      slow.prev = now;
+      var gap = now - lastScroll < 250 ? 66 : 33;
+      if (reduce && drawn > 3) {
+        // still: nothing moves, only redraw when the theme / scroll changed
+        if (setters.dirty || Math.abs(U.sy.value - scrollY / innerHeight) > 0.002) {
+          setters.dirty = false;
+          U.sy.value = scrollY / innerHeight;
+          if (now - lf >= 66) {
+            lf = now;
+            R.render(S, C);
+          }
+        }
+      } else if (!document.hidden && now - lf >= gap) {
         lf = now;
+        drawn++;
         U.t.value = reduce ? 10 : (now - t0) / 1000 + 10;
         U.sy.value = scrollY / innerHeight;
         var fe = 0;
@@ -812,6 +851,7 @@ export function startIce(opts) {
       setters.forEach(function (f) {
         f(n);
       });
+      setters.dirty = setters.dirtyT = true;
     },
     stop: function () {
       alive = false;

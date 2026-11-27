@@ -1,6 +1,6 @@
-import { createBrowserRouter, Outlet, useLocation, useNavigate } from 'react-router';
-import { AnimatePresence } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
+import { useEffect, useState, lazy, Suspense } from 'react';
+import PageLoader from './components/common/PageLoader';
 
 // Layouts
 import Layout from './components/layout/Layout';
@@ -8,50 +8,51 @@ import DashboardLayout from './components/layout/DashboardLayout';
 
 // Main Pages
 import HomePage from './pages/HomePage';
-import MarketplacePage from './pages/MarketplacePage';
-import ProductPage from './pages/ProductPage';
-import BestSellersPage from './pages/BestSellersPage';
-import PricingPage from './pages/PricingPage';
-import RewardsPage from './pages/RewardsPage';
-import TermsPage from './pages/TermsPage';
-import PrivacyPage from './pages/PrivacyPage';
-import CreatorProfilePage from './pages/CreatorProfilePage';
-import ContactPage from './pages/ContactPage';
-import AboutPage from './pages/AboutPage';
+// every other page is loaded only when it is opened (smaller first load)
+const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
+const ProductPage = lazy(() => import('./pages/ProductPage'));
+const BestSellersPage = lazy(() => import('./pages/BestSellersPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const RewardsPage = lazy(() => import('./pages/RewardsPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const CreatorProfilePage = lazy(() => import('./pages/CreatorProfilePage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 // Shopping Pages
-import WishlistPage from './pages/WishlistPage';
-import DownloadsPage from './pages/DownloadsPage';
-import CheckoutSuccess from './pages/CheckoutSuccess';
-import CheckoutCancel from './pages/CheckoutCancel';
+const WishlistPage = lazy(() => import('./pages/WishlistPage'));
+const DownloadsPage = lazy(() => import('./pages/DownloadsPage'));
+const CheckoutSuccess = lazy(() => import('./pages/CheckoutSuccess'));
+const CheckoutCancel = lazy(() => import('./pages/CheckoutCancel'));
 
 import CookieBanner from './components/common/CookieBanner';
 import XPGainPopup from './components/common/XPGainPopup';
 import CommandPalette from './components/ui/CommandPalette';
 
 // Auth Pages
-import LoginPage from './pages/LoginPage';
-import OnboardingPage from './pages/OnboardingPage';
-import VerifyEmailPage from './pages/VerifyEmailPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 
 // Dashboard Pages
-import DashboardOverview from './pages/dashboard/DashboardOverview';
-import DashboardProducts from './pages/dashboard/DashboardProducts';
-import DashboardFollowing from './pages/dashboard/DashboardFollowing';
-import DashboardAnalytics from './pages/dashboard/DashboardAnalytics';
-import DashboardPayouts from './pages/dashboard/DashboardPayouts';
-import DashboardSettings from './pages/dashboard/DashboardSettings';
-import DashboardPurchases from './pages/dashboard/DashboardPurchases';
-import UploadProductPage from './pages/dashboard/UploadProductPage';
-import DashboardBadges from './pages/dashboard/DashboardBadges';
+const DashboardOverview = lazy(() => import('./pages/dashboard/DashboardOverview'));
+const DashboardProducts = lazy(() => import('./pages/dashboard/DashboardProducts'));
+const DashboardFollowing = lazy(() => import('./pages/dashboard/DashboardFollowing'));
+const DashboardAnalytics = lazy(() => import('./pages/dashboard/DashboardAnalytics'));
+const DashboardPayouts = lazy(() => import('./pages/dashboard/DashboardPayouts'));
+const DashboardSettings = lazy(() => import('./pages/dashboard/DashboardSettings'));
+const DashboardPurchases = lazy(() => import('./pages/dashboard/DashboardPurchases'));
+const UploadProductPage = lazy(() => import('./pages/dashboard/UploadProductPage'));
+const DashboardBadges = lazy(() => import('./pages/dashboard/DashboardBadges'));
 
 // Community Pages
-import MessagesPage from './pages/MessagesPage';
-import NotificationsPage from './pages/NotificationsPage';
+const MessagesPage = lazy(() => import('./pages/MessagesPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 
 // Fallback
-import NotFoundPage from './pages/NotFoundPage';
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 import { useAuth } from './context/AuthContext';
 
@@ -85,7 +86,9 @@ function AppRoot() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   return (
     <>
-      <Outlet />
+      <Suspense fallback={<PageLoader full />}>
+        <Outlet />
+      </Suspense>
       <CookieBanner />
       <XPGainPopup />
       <CommandPalette isOpen={isCommandPaletteOpen} setIsOpen={setIsCommandPaletteOpen} />

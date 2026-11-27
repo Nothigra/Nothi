@@ -550,6 +550,11 @@
     "left": "Left",
     "right": "Right",
     "pinned": "Keep the menu open",
-    "pinnedText": "Off: only the icons show, and the menu opens when the mouse goes over it."
+    "pinnedText": "Off: only the icons show, and the menu opens when the mouse goes over it.",
+    "effects": "Animated background",
+    "effectsText": "The moving smoke and the 3D tiles. Auto turns them still on a device that slows down.",
+    "auto": "Auto",
+    "on": "On",
+    "off": "Still"
   }
 }

@@ -330,6 +330,7 @@ export default function ProductPage() {
                   <video 
                     src={galleryMedia[activeMedia].url} 
                     controls 
+                    preload="metadata" 
                     poster={galleryMedia[activeMedia].posterUrl} 
                     style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-xl)', backgroundColor: '#000' }} 
                   />
@@ -338,6 +339,8 @@ export default function ProductPage() {
                     src={galleryMedia[activeMedia]?.url} 
                     alt={getLocalizedString(product.title, baseLang)} 
                     className="main-image"
+                    decoding="async"
+                    fetchPriority="high"
                   />
                 )
               ) : (
@@ -354,7 +357,7 @@ export default function ProductPage() {
                   onClick={() => setActiveMedia(idx)}
                 >
                   {item.type === 'video' && <div className="video-indicator"><PlayCircle size={16}/></div>}
-                  <img src={item.posterUrl || item.url} alt={`Media ${idx + 1}`} />
+                  <img src={item.thumbUrl || item.posterUrl || item.url} alt={`Media ${idx + 1}`} loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>

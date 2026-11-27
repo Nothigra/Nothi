@@ -196,6 +196,24 @@ export default function AppearancePanel({ mode, colors, onMode, onColors, onEdit
             <i />
           </button>
         </div>
+
+        <div className="ap-row">
+          <div className="ap-rl">
+            <b>{t('appearance.effects', 'Animated background')}</b>
+            <small>{t('appearance.effectsText', 'The moving smoke and the 3D tiles. Auto turns them still on a device that slows down.')}</small>
+          </div>
+          <div className="ap-seg" role="radiogroup">
+            {[
+              ['auto', t('appearance.auto', 'Auto')],
+              ['on', t('appearance.on', 'On')],
+              ['off', t('appearance.off', 'Still')],
+            ].map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={(prefs.effects || 'auto') === id} onClick={() => setPrefs({ effects: id })}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
     </div>
   );

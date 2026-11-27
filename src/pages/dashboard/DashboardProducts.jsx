@@ -244,7 +244,7 @@ export default function DashboardProducts() {
                 let thumbnailUrl = 'https://via.placeholder.com/150';
                 if (product.media && product.media.length > 0) {
                   const firstMedia = product.media[0];
-                  thumbnailUrl = firstMedia.type === 'video' ? (firstMedia.posterUrl || thumbnailUrl) : firstMedia.url;
+                  thumbnailUrl = firstMedia.thumbUrl || (firstMedia.type === 'video' ? (firstMedia.posterUrl || thumbnailUrl) : firstMedia.url);
                 } else if (product.images && product.images.length > 0) {
                   thumbnailUrl = product.images[0];
                 }

@@ -576,3 +576,9 @@ h3 {
 .custom-light .glass {
   box-shadow: 0 12px 30px -18px rgba(var(--ice-P), 0.4);
 }
+
+/* long product lists: cards far below the screen are not painted until they come close */
+.product-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}

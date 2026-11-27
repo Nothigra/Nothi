@@ -548,6 +548,11 @@
     "left": "Izquierda",
     "right": "Derecha",
     "pinned": "Mantener el menú abierto",
-    "pinnedText": "Desactivado: solo se ven los iconos y el menú se abre al pasar el ratón."
+    "pinnedText": "Desactivado: solo se ven los iconos y el menú se abre al pasar el ratón.",
+    "effects": "Fondo animado",
+    "effectsText": "El humo en movimiento y los cubos 3D. Auto los congela en un dispositivo que se ralentiza.",
+    "auto": "Auto",
+    "on": "Activado",
+    "off": "Fijo"
   }
 }

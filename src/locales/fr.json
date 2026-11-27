@@ -549,6 +549,11 @@
     "left": "Gauche",
     "right": "Droite",
     "pinned": "Garder le menu ouvert",
-    "pinnedText": "Désactivé : seules les icônes s'affichent, et le menu s'ouvre quand la souris passe dessus."
+    "pinnedText": "Désactivé : seules les icônes s'affichent, et le menu s'ouvre quand la souris passe dessus.",
+    "effects": "Fond animé",
+    "effectsText": "La fumée qui bouge et les cubes 3D. Auto les fige tout seul sur un appareil qui ralentit.",
+    "auto": "Auto",
+    "on": "Activé",
+    "off": "Figé"
   }
 }
