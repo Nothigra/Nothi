@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { User, Palette, DollarSign, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Sun, Moon, AlertTriangle, Camera } from 'lucide-react';
-import { applyCustomTheme, clearCustomTheme, getLuminance, hexToRGB, getContrastRatio } from '../../utils/themeUtils';
-import CustomColorPicker from '../../components/common/CustomColorPicker';
+import { User, Palette, DollarSign, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Camera } from 'lucide-react';
+import { resolveCustomTheme, THEME_PRESETS } from '../../utils/themeUtils';
+import AppearancePanel from '../../components/settings/AppearancePanel';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -14,22 +14,19 @@ import './DashboardPages.css';
 
 export default function DashboardSettings() {
   const { profile, updateProfile } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { setTheme, setPreviewCustom } = useTheme();
   const { currency, changeCurrency } = useCurrency();
   
   const [activeTab, setActiveTab] = useState('profile');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null);
 
-  const [customBg, setCustomBg] = useState(profile?.custom_theme?.bg || '#14151F');
-  const [customAccent, setCustomAccent] = useState(profile?.custom_theme?.accent || '#2563EB');
-  const [glowEnabled, setGlowEnabled] = useState(profile?.custom_theme?.heroGlow?.enabled !== false);
-  const [glowColor1, setGlowColor1] = useState(profile?.custom_theme?.heroGlow?.color1 || profile?.custom_theme?.accent || '#2563EB');
-  const [glowColor2, setGlowColor2] = useState(profile?.custom_theme?.heroGlow?.color2 || '#F5A623');
+  // the whole custom palette: page, cards, text, buttons, highlight
+  const savedCustom = profile?.custom_theme ? resolveCustomTheme(profile.custom_theme) : null;
+  const [customColors, setCustomColors] = useState(() => savedCustom || { ...THEME_PRESETS[0].colors });
   const [draftTheme, setDraftTheme] = useState(profile?.custom_theme ? 'custom' : (profile?.theme || 'dark'));
   const [draftCurrency, setDraftCurrency] = useState(profile?.currency || 'USD');
   const hasChangesRef = useRef(false);
-  const [themeWarning, setThemeWarning] = useState(null);
 
   const [username, setUsername] = useState(profile?.username || '');
   const [bio, setBio] = useState(profile?.bio || '');
@@ -53,11 +50,7 @@ export default function DashboardSettings() {
     JSON.stringify(selectedStyle) !== JSON.stringify(profile?.style || []) ||
     draftCurrency !== (profile?.currency || 'USD') ||
     draftTheme !== (profile?.custom_theme ? 'custom' : profile?.theme || 'dark') ||
-    customBg !== (profile?.custom_theme?.bg || '#14151F') ||
-    customAccent !== (profile?.custom_theme?.accent || '#2563EB') ||
-    glowEnabled !== (profile?.custom_theme?.heroGlow?.enabled !== false) ||
-    glowColor1 !== (profile?.custom_theme?.heroGlow?.color1 || profile?.custom_theme?.accent || '#2563EB') ||
-    glowColor2 !== (profile?.custom_theme?.heroGlow?.color2 || '#F5A623');
+    (draftTheme === 'custom' && JSON.stringify(customColors) !== JSON.stringify(savedCustom));
 
   useEffect(() => {
     hasChangesRef.current = hasChanges;
@@ -70,13 +63,7 @@ export default function DashboardSettings() {
       if (!avatarPreview) setAvatarPreview(profile.avatar_url || '');
       setSelectedSoftware(profile.software || []);
       setSelectedStyle(profile.style || []);
-      if (profile.custom_theme) {
-        setCustomBg(profile.custom_theme.bg);
-        setCustomAccent(profile.custom_theme.accent);
-        setGlowEnabled(profile.custom_theme.heroGlow?.enabled !== false);
-        setGlowColor1(profile.custom_theme.heroGlow?.color1 || profile.custom_theme.accent || '#2563EB');
-        setGlowColor2(profile.custom_theme.heroGlow?.color2 || '#F5A623');
-      }
+      if (profile.custom_theme) setCustomColors(resolveCustomTheme(profile.custom_theme));
     }
   }, [profile?.id, profile?.custom_theme]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -91,16 +78,22 @@ export default function DashboardSettings() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
+  // leaving the page without saving puts the saved theme / currency back.
+  // Only on leave: running this on every profile change undid a fresh save.
+  const leaveRef = useRef({});
+  useEffect(() => {
+    leaveRef.current = { profile, setTheme, changeCurrency, setPreviewCustom };
+  });
   useEffect(() => {
     return () => {
-      if (hasChangesRef.current && profile) {
-        setTheme(profile.custom_theme ? 'custom' : (profile.theme || 'dark'));
-        changeCurrency(profile.currency || 'USD');
-        if (profile.custom_theme) applyCustomTheme(profile.custom_theme);
-        else clearCustomTheme();
+      const { profile: p, setTheme: st, changeCurrency: cc, setPreviewCustom: sp } = leaveRef.current;
+      if (hasChangesRef.current && p) {
+        st(p.custom_theme ? 'custom' : (p.theme || 'dark'));
+        cc(p.currency || 'USD');
       }
+      if (sp) sp(null);
     };
-  }, [profile, setTheme, changeCurrency]);
+  }, []);
 
   const checkUsername = useCallback((value) => {
     if (!value || value.length < 3) { setUsernameStatus('idle'); return; }
@@ -202,7 +195,7 @@ export default function DashboardSettings() {
     };
     
     if (draftTheme === 'custom') {
-      updates.custom_theme = { bg: customBg, accent: customAccent, heroGlow: { enabled: glowEnabled, color1: glowColor1, color2: glowColor2 } };
+      updates.custom_theme = { ...customColors };
       updates.theme = 'custom';
     } else {
       updates.custom_theme = null;
@@ -217,6 +210,7 @@ export default function DashboardSettings() {
         setSaveMsg({ type: 'success', text: 'All changes saved successfully!' });
         setTimeout(() => setSaveMsg(null), 3000);
         hasChangesRef.current = false; setIsEditingTheme(false);
+        setPreviewCustom(null);
       }
     } catch (err) {
       console.error(err);
@@ -242,36 +236,19 @@ export default function DashboardSettings() {
       setDraftCurrency(pCurr);
       changeCurrency(pCurr);
       
-      setCustomBg(profile.custom_theme?.bg || '#14151F');
-      setCustomAccent(profile.custom_theme?.accent || '#2563EB');
-      setGlowEnabled(profile.custom_theme?.heroGlow?.enabled !== false);
-      setGlowColor1(profile.custom_theme?.heroGlow?.color1 || profile.custom_theme?.accent || '#2563EB');
-      setGlowColor2(profile.custom_theme?.heroGlow?.color2 || '#F5A623');
-      
-      if (profile.custom_theme) applyCustomTheme(profile.custom_theme);
-      else clearCustomTheme();
+      setCustomColors(savedCustom || { ...THEME_PRESETS[0].colors });
+      setPreviewCustom(null);
       
       hasChangesRef.current = false; setIsEditingTheme(false);
     }
   };
 
+  // light / dark / my colours: tried live on the whole site
   const handleThemeChange = (newTheme) => {
     setDraftTheme(newTheme);
-    setTheme(newTheme); // preview live
-    if (newTheme === 'custom') {
-      if (profile?.custom_theme) {
-        setCustomBg(profile.custom_theme.bg);
-        setCustomAccent(profile.custom_theme.accent);
-        setGlowEnabled(profile.custom_theme.heroGlow?.enabled !== false);
-        setGlowColor1(profile.custom_theme.heroGlow?.color1 || profile.custom_theme.accent || '#2563EB');
-        setGlowColor2(profile.custom_theme.heroGlow?.color2 || '#F5A623');
-        applyCustomTheme(profile.custom_theme);
-      } else {
-        applyCustomTheme({ bg: customBg, accent: customAccent, heroGlow: { enabled: glowEnabled, color1: glowColor1, color2: glowColor2 } });
-      }
-    } else {
-      clearCustomTheme();
-    }
+    if (newTheme === 'custom') setPreviewCustom(customColors);
+    else setPreviewCustom(null);
+    setTheme(newTheme);
   };
 
   const handleCurrencyChange = (code) => {
@@ -279,43 +256,11 @@ export default function DashboardSettings() {
     changeCurrency(code); // preview live
   };
 
-  const handleCustomColorChange = (type, hex) => {
+  const handleCustomColors = (next) => {
+    setCustomColors(next);
     setDraftTheme('custom');
-    
-    const newBg = type === 'bg' ? hex : customBg;
-    const newAccent = type === 'accent' ? hex : customAccent;
-    setCustomBg(newBg);
-    setCustomAccent(newAccent);
-
-    applyCustomTheme({ bg: newBg, accent: newAccent, heroGlow: { enabled: glowEnabled, color1: glowColor1, color2: glowColor2 } });
-
-    const lum = getLuminance(hexToRGB(newBg));
-    const isLight = lum > 0.5;
-    const textColor = isLight ? '#14151F' : '#ECECEA';
-    const contrastWithText = getContrastRatio(getLuminance(hexToRGB(newAccent)), getLuminance(hexToRGB(textColor)));
-    const contrastWithBg = getContrastRatio(getLuminance(hexToRGB(newAccent)), lum);
-
-    if (contrastWithText < 4.5 && contrastWithBg < 4.5) {
-      setThemeWarning("This accent color may be hard to read. Consider adjusting it.");
-    } else {
-      setThemeWarning(null);
-    }
-  };
-
-  const handleGlowToggle = () => {
-    setDraftTheme('custom');
-    const newEnabled = !glowEnabled;
-    setGlowEnabled(newEnabled);
-    applyCustomTheme({ bg: customBg, accent: customAccent, heroGlow: { enabled: newEnabled, color1: glowColor1, color2: glowColor2 } });
-  };
-
-  const handleGlowColorChange = (index, hex) => {
-    setDraftTheme('custom');
-    const newColor1 = index === 1 ? hex : glowColor1;
-    const newColor2 = index === 2 ? hex : glowColor2;
-    if (index === 1) setGlowColor1(hex);
-    if (index === 2) setGlowColor2(hex);
-    applyCustomTheme({ bg: customBg, accent: customAccent, heroGlow: { enabled: glowEnabled, color1: newColor1, color2: newColor2 } });
+    setPreviewCustom(next);
+    setTheme('custom');
   };
 
   const handleTabClick = (tabId) => {
@@ -536,131 +481,13 @@ export default function DashboardSettings() {
           )}
 
           {activeTab === 'theme' && (
-            <div className="settings-card m-0">
-              <div className="card-header pb-md border-b border-border">
-                <h3 className="card-title text-lg">Appearance</h3>
-                <p className="text-sm text-secondary mt-xs">Customize how Nothi looks on this device.</p>
-              </div>
-              <div className="card-body pt-xl">
-                <div className="flex gap-lg max-w-2xl mb-xl">
-                  <button
-                    className={`flex-1 flex flex-col items-center gap-md p-xl border-2 rounded-xl transition-all ${theme === 'light' ? 'border-accent bg-accent-subtle text-accent shadow-md' : 'border-border bg-bg-card text-secondary hover:border-tertiary'}`}
-                    onClick={() => handleThemeChange('light')}
-                  >
-                    <Sun size={32} />
-                    <span className="font-semibold text-lg">Light</span>
-                  </button>
-                  <button
-                    className={`flex-1 flex flex-col items-center gap-md p-xl border-2 rounded-xl transition-all ${theme === 'dark' ? 'border-accent bg-accent-subtle text-accent shadow-md' : 'border-border bg-bg-card text-secondary hover:border-tertiary'}`}
-                    onClick={() => handleThemeChange('dark')}
-                  >
-                    <Moon size={32} />
-                    <span className="font-semibold text-lg">Dark</span>
-                  </button>
-                  {(profile?.custom_theme || draftTheme === 'custom') && (
-                    <button
-                      className={`flex-1 flex flex-col items-center gap-md p-xl border-2 rounded-xl transition-all ${theme === 'custom' ? 'border-accent bg-accent-subtle text-accent shadow-md' : 'border-border bg-bg-card text-secondary hover:border-tertiary'}`}
-                      onClick={() => handleThemeChange('custom')}
-                    >
-                      <Palette size={32} />
-                      <span className="font-semibold text-lg">Custom</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Custom Theme Section */}
-                  <div className="pt-xl border-t border-border">
-                    <div className="mb-md">
-                      <div className="flex items-center gap-md">
-                        <h3 className="card-title text-md">Custom Theme</h3>
-                        {isEditingTheme && (
-                          <span className="text-xs px-2 py-1 rounded bg-warning/10 text-warning border border-warning/30 font-medium">
-                            Editing Custom Theme — unsaved changes
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-secondary mt-xs">Pick a background and accent color. We will automatically calculate perfect text and card colors to ensure readability.</p>
-                    </div>
-
-                  {themeWarning && (
-                    <div className="mb-lg p-md bg-[var(--color-bg-tertiary)] border border-warning rounded-lg flex gap-md items-start">
-                      <AlertTriangle size={18} className="text-warning mt-1" />
-                      <span className="text-sm text-secondary">{themeWarning}</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-xl max-w-3xl mb-xl">
-                    <div className="flex flex-col gap-sm">
-                      <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium">Background Color</label>
-                        <div className="flex items-center gap-xs">
-                          <div className="w-4 h-4 rounded-full shadow-sm" style={{ backgroundColor: customBg }}></div>
-                          <span className="text-xs text-secondary font-mono uppercase">{customBg}</span>
-                        </div>
-                      </div>
-                      <CustomColorPicker color={customBg} onChange={(hex) => handleCustomColorChange('bg', hex)} onDragStart={() => setIsEditingTheme(true)} />
-                    </div>
-                    
-                    <div className="flex flex-col gap-sm">
-                      <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium">Accent Color</label>
-                        <div className="flex items-center gap-xs">
-                          <div className="w-4 h-4 rounded-full shadow-sm" style={{ backgroundColor: customAccent }}></div>
-                          <span className="text-xs text-secondary font-mono uppercase">{customAccent}</span>
-                        </div>
-                      </div>
-                      <CustomColorPicker color={customAccent} onChange={(hex) => handleCustomColorChange('accent', hex)} onDragStart={() => setIsEditingTheme(true)} />
-                    </div>
-                  </div>
-
-                  <div className="pt-xl border-t border-border mb-xl">
-                    <div className="mb-md flex items-center justify-between">
-                      <div>
-                        <h3 className="card-title text-md">Hero Glow</h3>
-                        <p className="text-sm text-secondary mt-xs">Customize the atmospheric radial glows in the hero section.</p>
-                      </div>
-                      <div className="flex items-center gap-sm">
-                        <span className="text-sm text-secondary font-medium">{glowEnabled ? 'Enabled' : 'Disabled'}</span>
-                        <button 
-                          className={`relative w-12 h-6 rounded-full transition-colors ${glowEnabled ? 'bg-accent' : 'bg-bg-tertiary'}`}
-                          onClick={handleGlowToggle}
-                        >
-                          <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${glowEnabled ? 'left-7' : 'left-1'}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    {glowEnabled && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-xl max-w-3xl">
-                        <div className="flex flex-col gap-sm">
-                          <div className="flex items-center justify-between">
-                            <label className="text-sm font-medium">Top Left Glow</label>
-                            <div className="flex items-center gap-xs">
-                              <div className="w-4 h-4 rounded-full shadow-sm" style={{ backgroundColor: glowColor1 }}></div>
-                              <span className="text-xs text-secondary font-mono uppercase">{glowColor1}</span>
-                            </div>
-                          </div>
-                          <CustomColorPicker color={glowColor1} onChange={(hex) => handleGlowColorChange(1, hex)} onDragStart={() => setIsEditingTheme(true)} />
-                        </div>
-                        
-                        <div className="flex flex-col gap-sm">
-                          <div className="flex items-center justify-between">
-                            <label className="text-sm font-medium">Bottom Right Glow</label>
-                            <div className="flex items-center gap-xs">
-                              <div className="w-4 h-4 rounded-full shadow-sm" style={{ backgroundColor: glowColor2 }}></div>
-                              <span className="text-xs text-secondary font-mono uppercase">{glowColor2}</span>
-                            </div>
-                          </div>
-                          <CustomColorPicker color={glowColor2} onChange={(hex) => handleGlowColorChange(2, hex)} onDragStart={() => setIsEditingTheme(true)} />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  
-                </div>
-              </div>
-            </div>
+            <AppearancePanel
+              mode={draftTheme}
+              colors={customColors}
+              onMode={handleThemeChange}
+              onColors={handleCustomColors}
+              onEditing={() => setIsEditingTheme(true)}
+            />
           )}
 
           {activeTab === 'currency' && (

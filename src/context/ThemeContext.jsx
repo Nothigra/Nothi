@@ -10,6 +10,8 @@ const ThemeContext = createContext();
 export function ThemeProvider({ children }) {
   const { profile, isAuthenticated, isMockMode } = useAuth();
   const [themeSaveError, setThemeSaveError] = useState(false);
+  // colours being tried in Settings › Appearance (not saved yet)
+  const [previewCustom, setPreviewCustom] = useState(null);
   const dismissTimer = useRef(null);
 
   const [theme, setThemeState] = useState(() => {
@@ -41,13 +43,13 @@ export function ThemeProvider({ children }) {
       document.documentElement.setAttribute('data-theme', 'dark');
       clearCustomTheme();
     } else if (theme === 'custom') {
-      applyCustomTheme(profile?.custom_theme || { bg: '#14151F', accent: '#2563EB', heroGlow: { enabled: true, color1: '#2563EB', color2: '#F5A623' } });
+      applyCustomTheme(previewCustom || profile?.custom_theme || { bg: '#14151F', accent: '#2563EB' });
       document.documentElement.setAttribute('data-theme', 'custom');
     } else {
       clearCustomTheme();
       document.documentElement.setAttribute('data-theme', theme);
     }
-  }, [theme, profile?.custom_theme]);
+  }, [theme, profile?.custom_theme, previewCustom]);
 
   // When account switches (login/logout), apply that account's theme
   useEffect(() => {
@@ -107,7 +109,7 @@ export function ThemeProvider({ children }) {
   }, [theme, setTheme, profile?.custom_theme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, setPreviewCustom }}>
       {children}
       {/* Theme save failure banner — rendered via portal so it always sits on top */}
       {themeSaveError && createPortal(

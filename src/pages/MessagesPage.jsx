@@ -1,17 +1,25 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Search, Send, MessageSquare, ChevronLeft, Check, CheckCheck, Archive, Filter, Image as ImageIcon, Paperclip, MoreVertical, Loader2, Download, FileText } from 'lucide-react';
+import { Search, Send, MessageSquare, ChevronLeft, Check, CheckCheck, Paperclip, Loader2, Download, FileText, Package, ExternalLink, X } from 'lucide-react';
+import { Link } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { messagingService as mockMessagingService } from '../lib/MessagingService';
 import { getAccount, seedFakeConversationsIfEmpty } from '../lib/accountStore';
 import { MOCK_PRODUCTS } from '../lib/seed';
-import Input from '../components/ui/Input';
 import { getLocalizedString } from '../utils/i18nHelpers';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getUserPurchases } from '../api/productApi';
 import { getUserMessages, groupMessagesIntoConversations, sendMessage as sendRealMessage, markMessagesAsRead as markRealRead, subscribeToMessages, uploadChatAttachment } from '../api/messageApi';
 import './MessagesPage.css';
+
+function Avatar({ who, size = 44, dot }) {
+  return (
+    <span className="mx-av" style={{ width: size, height: size, fontSize: size * 0.38 }}>
+      {who?.avatar_url ? <img src={who.avatar_url} alt="" /> : (who?.username || 'U').charAt(0).toUpperCase()}
+      {dot && <i className="mx-av-dot" aria-hidden="true" />}
+    </span>
+  );
+}
 
 export default function MessagesPage() {
   const { t, i18n } = useTranslation();
@@ -26,10 +34,11 @@ export default function MessagesPage() {
   
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [listFilter, setListFilter] = useState('all'); // all | unread | buyers | sellers
+  const inputRef = useRef(null);
   
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const fileInputRef = useRef(null);
-  const imageInputRef = useRef(null);
 
   const [isMobileView, setIsMobileView] = useState(false);
   const [showChatMobile, setShowChatMobile] = useState(false);
@@ -143,15 +152,23 @@ export default function MessagesPage() {
     }
   }, [activeChatId, user, isMobileView, isMockMode, conversations]);
 
-  // Auto-scroll
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [rawMessages, activeChatId]); // scroll when new messages arrive or chat changes
-
   const activeChat = conversations.find(c => c.id === activeChatId);
   const activeMessages = isMockMode 
     ? (activeChatId ? mockMessagingService.getMessages(activeChatId) : []) 
     : (activeChat ? activeChat.messages : []);
+
+  // Auto-scroll: to the bottom when the chat opens or a message arrives
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [rawMessages, activeChatId, activeMessages.length]);
+
+  // the message box grows with the text (up to 6 lines)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+  }, [inputText, activeChatId]);
 
   const handleAttachmentUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -309,286 +326,325 @@ export default function MessagesPage() {
     verifyPurchase();
   }, [activeChat, activeProduct, user, profile, isMockMode]);
 
+  const unreadOf = (c) => (isMockMode
+    ? (c.buyerId === user.id ? c.unreadCountBuyer : c.unreadCountSeller)
+    : c.unreadCount) || 0;
+  // am I the buyer in this conversation? (the other person is then the seller)
+  const iAmBuyer = (c) => {
+    if (isMockMode) return c.buyerId === user.id;
+    const prod = getProductInfo(c);
+    return prod.seller_id !== profile?.id && prod.creator_id !== profile?.id;
+  };
+  const titleOf = (product) => (typeof product.title === 'string' ? product.title : getLocalizedString(product.title, baseLang));
+
   // Filter conversations
   const filteredConversations = conversations.filter(c => {
+    if (listFilter === 'unread' && !unreadOf(c)) return false;
+    if (listFilter === 'buyers' && iAmBuyer(c)) return false;
+    if (listFilter === 'sellers' && !iAmBuyer(c)) return false;
     if (!searchQuery) return true;
     const partner = getPartnerInfo(c);
     const product = getProductInfo(c);
     const q = searchQuery.toLowerCase();
-    
     const pName = partner.username?.toLowerCase() || '';
-    const prodName = typeof product.title === 'string' ? product.title.toLowerCase() : getLocalizedString(product.title, baseLang).toLowerCase();
+    const prodName = (titleOf(product) || '').toLowerCase();
     const msgText = c.lastMessage?.toLowerCase() || '';
-
     return pName.includes(q) || prodName.includes(q) || msgText.includes(q);
   });
+  const totalUnread = conversations.reduce((n, c) => n + unreadOf(c), 0);
+
+  const locale = i18n.language || undefined;
+  const dayKey = (d) => new Date(d).toDateString();
+  const shortTime = (d) => {
+    if (!d) return '';
+    const date = new Date(d);
+    const now = new Date();
+    const diffDays = Math.floor((new Date(now.toDateString()) - new Date(date.toDateString())) / 86400000);
+    if (diffDays === 0) return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    if (diffDays === 1) return t('messages.yesterday', 'Yesterday');
+    if (diffDays < 7) return date.toLocaleDateString(locale, { weekday: 'short' });
+    return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  };
+  const dayLabel = (d) => {
+    const date = new Date(d);
+    const diffDays = Math.floor((new Date(new Date().toDateString()) - new Date(date.toDateString())) / 86400000);
+    if (diffDays === 0) return t('messages.today', 'Today');
+    if (diffDays === 1) return t('messages.yesterday', 'Yesterday');
+    return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+
+  // ready-made first messages, shown in an empty conversation
+  const starters = activeChat
+    ? (iAmBuyer(activeChat)
+      ? [t('messages.s1', 'Hi! I have a question about this product.'), t('messages.s2', 'Is it compatible with my version?'), t('messages.s3', 'Thanks, it works great!')]
+      : [t('messages.s4', 'Thanks for your purchase!'), t('messages.s5', 'Let me know if you need any help.'), t('messages.s6', 'An update is coming soon.')])
+    : [];
+
+  const FILTERS = [
+    { id: 'all', label: t('messages.fAll', 'All') },
+    { id: 'unread', label: t('messages.fUnread', 'Unread') },
+    { id: 'buyers', label: t('messages.fBuyers', 'Buyers') },
+    { id: 'sellers', label: t('messages.fSellers', 'Sellers') },
+  ];
+
+  const showList = !isMobileView || !showChatMobile;
+  const showChat = !isMobileView || showChatMobile;
 
   return (
-    <div className="messages-container h-full">
-      <div className="messages-layout glass-card h-full">
-        
-        {/* Sidebar (Conversation List) */}
-        <div className={`messages-sidebar ${isMobileView && showChatMobile ? 'hidden' : 'flex'}`}>
-          <div className="messages-header flex-between">
-            <h2 className="section-title">Messages</h2>
-            <button className="btn btn-icon btn-ghost"><Filter size={18} /></button>
-          </div>
-          
-          <div className="messages-search p-md border-b">
-            <Input 
-              iconLeft={Search}
-              placeholder="Search by name, product, or message..."
-              size="sm"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          
-          <div className="conversations-list">
-            {conversations.length === 0 ? (
-              <div className="empty-state p-xl text-center text-muted">
-                <MessageSquare size={48} className="mb-md mx-auto opacity-50 text-accent" />
-                <h3 className="text-lg font-medium text-primary mb-xs">No conversations yet</h3>
-                <p className="text-sm">When customers contact you after purchasing one of your products, they will appear here.</p>
-              </div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="empty-state p-xl text-center text-muted">
-                <p>No results found for "{searchQuery}"</p>
-              </div>
-            ) : (
-              filteredConversations.map(chat => {
-                const partner = getPartnerInfo(chat);
-                const product = getProductInfo(chat);
-                const prodTitle = typeof product.title === 'string' ? product.title : getLocalizedString(product.title, baseLang);
-                
-                const isBuyer = isMockMode 
-                  ? chat.buyerId === user.id 
-                  : (product.seller_id !== profile?.id && product.creator_id !== profile?.id); // approximation for tag
-                
-                const unread = isMockMode 
-                  ? (chat.buyerId === user.id ? chat.unreadCountBuyer : chat.unreadCountSeller) 
-                  : (chat.unreadCount || 0);
-                  
-                const isActive = activeChatId === chat.id;
-                
-                return (
-                  <div 
-                    key={chat.id} 
-                    className={`conversation-item ${isActive ? 'active' : ''}`}
-                    onClick={() => setActiveChatId(chat.id)}
-                  >
-                    <div className="conversation-avatar">
-                      {partner.avatar_url ? (
-                        <img src={partner.avatar_url} alt={partner.username} className="avatar-img object-cover" />
-                      ) : (
-                        (partner.username || 'U').charAt(0).toUpperCase()
-                      )}
-                      {unread > 0 && <span className="unread-dot"></span>}
-                    </div>
-                    <div className="conversation-info">
-                      <div className="conversation-name-row">
-                        <span className="font-medium flex items-center gap-xs">
-                          {partner.username}
-                          {!isBuyer && <span className="badge-buyer text-xs">Buyer</span>}
-                        </span>
-                        <span className="text-xs text-muted">
-                          {chat.updatedAt ? new Date(chat.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                        </span>
-                      </div>
-                      <div className="text-xs text-accent font-medium line-clamp-1 mb-1">
-                        {prodTitle}
-                      </div>
-                      <div className={`conversation-preview line-clamp-1 text-sm ${unread > 0 ? 'font-medium text-primary' : 'text-muted'}`}>
-                        {chat.lastMessage || 'No messages yet.'}
-                      </div>
-                    </div>
-                    {unread > 0 && (
-                      <div className="unread-badge">{unread}</div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+    <div className="mx">
+      <div className="mx-panel">
 
-        {/* Chat Area */}
-        <div className={`chat-area ${isMobileView && !showChatMobile ? 'hidden' : 'flex'}`}>
-          {activeChat ? (
-            <>
-              {/* Header Context (Phase 2 & 3) */}
-              <div className="chat-header">
-                <div className="chat-header-content">
-                  {isMobileView && (
-                    <button className="btn btn-icon btn-ghost mr-sm" onClick={() => setShowChatMobile(false)}>
-                      <ChevronLeft size={24} />
-                    </button>
-                  )}
-                  
-                  <div className="partner-details flex-1 flex items-center gap-md">
-                    <div className="conversation-avatar relative">
-                      {activePartner.avatar_url ? (
-                        <img src={activePartner.avatar_url} alt={activePartner.username} className="avatar-img" />
-                      ) : (
-                        (activePartner.username || 'U').charAt(0).toUpperCase()
-                      )}
-                      <div className="online-indicator active"></div>
-                    </div>
-                    <div>
-                      <h3 className="font-medium text-lg leading-tight flex items-center gap-xs">
-                        {activePartner.username}
-                        {activePartner.plan === 'pro' && <span className="pro-badge text-xs">PRO</span>}
-                      </h3>
-                      <div className="text-xs text-muted flex items-center gap-xs mt-1">
-                        <span className="status-text">Online</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="header-actions">
-                    <button className="btn btn-icon btn-ghost" title="Archive Conversation">
-                      <Archive size={18} />
-                    </button>
-                    <button className="btn btn-icon btn-ghost">
-                      <MoreVertical size={18} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Product Context Banner */}
-                <div className="chat-product-banner">
-                  <div className="msg-product-thumbnail">
-                    {activeProduct.images?.[0] ? (
-                      <img src={activeProduct.images[0]} alt="Product" />
-                    ) : (
-                      <div className="placeholder-thumb" />
-                    )}
-                  </div>
-                  <div className="product-banner-info">
-                    <span className="text-xs text-muted">Regarding purchase</span>
-                    <h4 className="text-sm font-medium line-clamp-1">
-                      {typeof activeProduct.title === 'string' ? activeProduct.title : getLocalizedString(activeProduct.title, baseLang)}
-                    </h4>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="chat-messages p-xl flex flex-col gap-md">
-                {activeMessages.length === 0 ? (
-                  <div className="text-center text-muted my-auto">
-                    <p>This is the beginning of your conversation.</p>
-                  </div>
-                ) : (
-                  activeMessages.map(msg => {
-                    const isMe = isMockMode ? msg.senderId === user.id : msg.sender_id === user.id;
-                    const isSystem = msg.type === 'system';
-                    const content = isMockMode ? msg.text : msg.content;
-                    const timestamp = isMockMode ? msg.createdAt : msg.created_at;
-                    const isRead = isMockMode ? msg.status === 'read' : !!msg.read_at;
-                    
-                    if (isSystem) {
-                      return (
-                        <div key={msg.id} className="system-message text-center my-md">
-                          <span className="bg-secondary text-muted text-xs px-md py-xs rounded-full">
-                            {content}
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div key={msg.id} className={`message ${isMe ? 'sent' : 'received'}`}>
-                        <div className="message-bubble" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {msg.attachment_type === 'image' && msg.attachment_url && (
-                            <img 
-                              src={msg.attachment_url} 
-                              alt="Attachment" 
-                              className="rounded-md"
-                              style={{ maxHeight: '250px', maxWidth: '100%', objectFit: 'contain', backgroundColor: 'var(--color-bg)' }}
-                            />
-                          )}
-                          {msg.attachment_type === 'file' && msg.attachment_url && (
-                            <a 
-                              href={msg.attachment_url} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-sm p-sm rounded-md border border-border hover:border-primary transition-colors text-sm"
-                              style={{ backgroundColor: isMe ? 'rgba(0,0,0,0.1)' : 'var(--color-bg)' }}
-                            >
-                              <FileText size={16} className={isMe ? '' : 'text-primary'} />
-                              <span className="truncate" style={{ maxWidth: '180px' }}>
-                                {content.startsWith('[File] ') ? content.replace('[File] ', '') : 'Download File'}
-                              </span>
-                              <Download size={14} className="ml-auto opacity-70" />
-                            </a>
-                          )}
-                          
-                          {/* Only show text if it's not the generic fallback for the attachment */}
-                          {(!msg.attachment_type || 
-                           (msg.attachment_type === 'image' && content !== '[Image]') || 
-                           (msg.attachment_type === 'file' && !content.startsWith('[File] '))) && (
-                            <span>{content}</span>
-                          )}
-                        </div>
-                        <div className="message-meta flex items-center gap-xs">
-                          <span className="message-time">
-                            {new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                          {isMe && (
-                            <span className="message-status">
-                              {isRead ? <CheckCheck size={14} className="text-accent" /> : <Check size={14} />}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })
+        {/* ── conversation list ── */}
+        {showList && (
+          <aside className="mx-list" aria-label={t('nav.messages', 'Messages')}>
+            <div className="mx-list-h">
+              <h1>{t('nav.messages', 'Messages')}{totalUnread > 0 && <span className="mx-count">{totalUnread}</span>}</h1>
+              <label className="mx-search">
+                <Search size={17} aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder={t('messages.search', 'Search a person, a product, a message')}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                {searchQuery && (
+                  <button type="button" onClick={() => setSearchQuery('')} aria-label={t('common.close', 'Close')}><X size={15} /></button>
                 )}
-                <div ref={messagesEndRef} />
+              </label>
+              <div className="mx-filters" role="tablist">
+                {FILTERS.map((f) => (
+                  <button key={f.id} type="button" role="tab" aria-selected={listFilter === f.id} onClick={() => setListFilter(f.id)}>
+                    {f.label}
+                  </button>
+                ))}
               </div>
-              
-              {!hasPurchased ? (
-                <div className="p-xl text-center bg-secondary" style={{ borderTop: '1px solid var(--color-border)' }}>
-                  <MessageSquare size={32} className="mx-auto mb-sm text-muted opacity-50" />
-                  <h3 className="font-medium text-primary mb-xs">Purchase Required</h3>
-                  <p className="text-muted text-sm">You must purchase this product before messaging the seller.</p>
+            </div>
+
+            <div className="mx-items">
+              {conversations.length === 0 ? (
+                <div className="mx-empty">
+                  <span className="mx-empty-ic"><MessageSquare size={26} /></span>
+                  <b>{t('messages.noneTitle', 'No conversations yet')}</b>
+                  <p>{t('messages.noneText', 'When you write to a creator, or a buyer writes to you, it shows up here.')}</p>
+                </div>
+              ) : filteredConversations.length === 0 ? (
+                <div className="mx-empty small">
+                  <p>{searchQuery ? t('messages.noResults', 'No results for "{{q}}"', { q: searchQuery }) : t('messages.noneHere', 'Nothing here.')}</p>
                 </div>
               ) : (
-                <div className="chat-input-area p-md">
-                  <div className="chat-input-wrapper">
-                    <input type="file" ref={fileInputRef} style={{ display: 'none' }} onChange={handleAttachmentUpload} /><button className="btn btn-icon btn-ghost text-muted" onClick={() => fileInputRef.current?.click()} disabled={isUploadingAttachment}><Paperclip size={20} /></button>
-                    
-                    <input
-                      type="text"
-                      className="form-input flex-1"
-                      placeholder={isUploadingAttachment ? "Uploading..." : "Type a message..."}
-                      value={inputText}
-                      disabled={isUploadingAttachment}
-                      onChange={(e) => setInputText(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                    />
-                    
-                    <button 
-                      className="btn btn-primary send-btn" 
-                      onClick={handleSendMessage}
-                      disabled={!inputText.trim()}
+                filteredConversations.map((chat) => {
+                  const partner = getPartnerInfo(chat);
+                  const product = getProductInfo(chat);
+                  const unread = unreadOf(chat);
+                  const buyer = iAmBuyer(chat);
+                  return (
+                    <button
+                      type="button"
+                      key={chat.id}
+                      className={`mx-item${activeChatId === chat.id ? ' on' : ''}${unread ? ' unread' : ''}`}
+                      onClick={() => { setActiveChatId(chat.id); if (isMobileView) setShowChatMobile(true); }}
                     >
-                      <Send size={18} />
+                      <Avatar who={partner} dot={unread > 0} />
+                      <span className="mx-item-t">
+                        <span className="mx-item-r1">
+                          <b>{partner.username}</b>
+                          <time>{shortTime(chat.updatedAt)}</time>
+                        </span>
+                        <span className="mx-item-r2">
+                          <span className={`mx-role ${buyer ? 'seller' : 'buyer'}`}>{buyer ? t('messages.seller', 'Seller') : t('messages.buyer', 'Buyer')}</span>
+                          <span className="mx-prod"><Package size={12} />{titleOf(product)}</span>
+                        </span>
+                        <span className="mx-item-r3">
+                          <span className="mx-prev">{chat.lastMessage || t('messages.noMessages', 'No messages yet')}</span>
+                          {unread > 0 && <span className="mx-unread">{unread}</span>}
+                        </span>
+                      </span>
                     </button>
-                  </div>
-                </div>
+                  );
+                })
               )}
-            </>
-          ) : (
-            <div className="empty-chat flex flex-col items-center justify-center h-full text-muted">
-              <MessageSquare size={64} className="mb-md opacity-20" />
-              <h3 className="text-xl font-medium text-primary mb-xs">Your Messages</h3>
-              <p>Select a conversation from the sidebar to view details.</p>
             </div>
-          )}
-        </div>
+          </aside>
+        )}
+
+        {/* ── conversation ── */}
+        {showChat && (
+          <section className="mx-chat">
+            {activeChat ? (
+              <>
+                <header className="mx-chat-h">
+                  {isMobileView && (
+                    <button type="button" className="mx-ic" onClick={() => setShowChatMobile(false)} aria-label={t('common.back', 'Back')}>
+                      <ChevronLeft size={22} />
+                    </button>
+                  )}
+                  <Avatar who={activePartner} size={42} />
+                  <div className="mx-chat-who">
+                    <b>{activePartner.username}</b>
+                    <small>{iAmBuyer(activeChat) ? t('messages.sellerOf', 'Creator of this product') : t('messages.buyerOf', 'Bought this product')}</small>
+                  </div>
+                  {activePartner.username && (
+                    <Link to={`/creator/${activePartner.username}`} className="btn btn-outline btn-sm mx-hide-sm">
+                      {t('messages.profile', 'Profile')}
+                    </Link>
+                  )}
+                </header>
+
+                {/* what the conversation is about */}
+                <div className="mx-about">
+                  <span className="mx-thumb">
+                    {activeProduct.images?.[0] ? <img src={activeProduct.images[0]} alt="" /> : <Package size={20} />}
+                  </span>
+                  <span className="mx-about-t">
+                    <small>{t('messages.about', 'About')}</small>
+                    <b>{titleOf(activeProduct)}</b>
+                  </span>
+                  {activeChat.productId && (
+                    <Link to={`/product/${activeChat.productId}`} className="mx-about-l">
+                      <span>{t('messages.viewProduct', 'View product')}</span><ExternalLink size={14} />
+                    </Link>
+                  )}
+                </div>
+
+                <div className="mx-msgs">
+                  {activeMessages.length === 0 ? (
+                    <div className="mx-start">
+                      <Avatar who={activePartner} size={64} />
+                      <b>{activePartner.username}</b>
+                      <p>{t('messages.startText', 'This is the start of your conversation about {{p}}.', { p: titleOf(activeProduct) })}</p>
+                    </div>
+                  ) : (
+                    activeMessages.map((msg, i) => {
+                      const sender = isMockMode ? msg.senderId : msg.sender_id;
+                      const isMe = sender === user.id;
+                      const content = (isMockMode ? msg.text : msg.content) || '';
+                      const timestamp = isMockMode ? msg.createdAt : msg.created_at;
+                      const isRead = isMockMode ? msg.status === 'read' : !!msg.read_at;
+                      const prev = activeMessages[i - 1];
+                      const next = activeMessages[i + 1];
+                      const prevSender = prev && (isMockMode ? prev.senderId : prev.sender_id);
+                      const nextSender = next && (isMockMode ? next.senderId : next.sender_id);
+                      const prevTime = prev && (isMockMode ? prev.createdAt : prev.created_at);
+                      const nextTime = next && (isMockMode ? next.createdAt : next.created_at);
+                      const newDay = !prev || dayKey(prevTime) !== dayKey(timestamp);
+                      const first = newDay || prevSender !== sender || prev?.type === 'system';
+                      const last = !next || nextSender !== sender || dayKey(nextTime) !== dayKey(timestamp) || next?.type === 'system';
+                      const showText = !msg.attachment_type ||
+                        (msg.attachment_type === 'image' && content !== '[Image]') ||
+                        (msg.attachment_type === 'file' && !content.startsWith('[File] '));
+
+                      return (
+                        <div key={msg.id} className="mx-row-wrap">
+                          {newDay && <div className="mx-day"><span>{dayLabel(timestamp)}</span></div>}
+                          {msg.type === 'system' ? (
+                            <div className="mx-sys"><span>{content}</span></div>
+                          ) : (
+                            <div className={`mx-row ${isMe ? 'me' : 'them'}${first ? ' first' : ''}${last ? ' last' : ''}`}>
+                              {!isMe && (last ? <Avatar who={activePartner} size={30} /> : <span className="mx-av-sp" />)}
+                              <div className="mx-bubble-col">
+                                <div className="mx-bubble">
+                                  {msg.attachment_type === 'image' && msg.attachment_url && (
+                                    <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className="mx-img">
+                                      <img src={msg.attachment_url} alt="" />
+                                    </a>
+                                  )}
+                                  {msg.attachment_type === 'file' && msg.attachment_url && (
+                                    <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className="mx-file">
+                                      <FileText size={18} />
+                                      <span>{content.startsWith('[File] ') ? content.replace('[File] ', '') : t('messages.file', 'File')}</span>
+                                      <Download size={15} />
+                                    </a>
+                                  )}
+                                  {showText && <span className="mx-text">{content}</span>}
+                                </div>
+                                {last && (
+                                  <span className="mx-meta">
+                                    {new Date(timestamp).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
+                                    {isMe && (isRead
+                                      ? <CheckCheck size={14} className="mx-read" aria-label={t('messages.read', 'Read')} />
+                                      : <Check size={14} aria-label={t('messages.sent', 'Sent')} />)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={messagesEndRef} />
+                </div>
+
+                {!hasPurchased ? (
+                  <div className="mx-locked">
+                    <MessageSquare size={22} />
+                    <div>
+                      <b>{t('messages.lockedTitle', 'Buy the product to write to the creator')}</b>
+                      <p>{t('messages.lockedText', 'Messages are open once you own this product.')}</p>
+                    </div>
+                    {activeChat.productId && (
+                      <Link to={`/product/${activeChat.productId}`} className="btn btn-primary btn-sm">{t('messages.viewProduct', 'View product')}</Link>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mx-compose">
+                    {activeMessages.length === 0 && (
+                      <div className="mx-starters">
+                        {starters.map((s) => (
+                          <button key={s} type="button" onClick={() => { setInputText(s); inputRef.current?.focus(); }}>{s}</button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mx-box">
+                      <input type="file" ref={fileInputRef} hidden onChange={handleAttachmentUpload} />
+                      <button
+                        type="button"
+                        className="mx-ic"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploadingAttachment}
+                        aria-label={t('messages.attach', 'Add a file')}
+                        title={t('messages.attach', 'Add a file')}
+                      >
+                        {isUploadingAttachment ? <Loader2 size={20} className="spin" /> : <Paperclip size={20} />}
+                      </button>
+                      <textarea
+                        ref={inputRef}
+                        rows={1}
+                        placeholder={isUploadingAttachment ? t('messages.uploading', 'Sending the file…') : t('messages.write', 'Write a message…')}
+                        value={inputText}
+                        disabled={isUploadingAttachment}
+                        onChange={(e) => setInputText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                            e.preventDefault();
+                            handleSendMessage();
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="mx-send"
+                        onClick={handleSendMessage}
+                        disabled={!inputText.trim()}
+                        aria-label={t('messages.send', 'Send')}
+                      >
+                        <Send size={18} />
+                      </button>
+                    </div>
+                    <small className="mx-hint">{t('messages.hint', 'Enter to send · Shift + Enter for a new line')}</small>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="mx-none">
+                <span className="mx-empty-ic big"><MessageSquare size={34} /></span>
+                <b>{t('messages.pickTitle', 'Your messages')}</b>
+                <p>{t('messages.pickText', 'Pick a conversation on the left to read it and answer.')}</p>
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
 }
-

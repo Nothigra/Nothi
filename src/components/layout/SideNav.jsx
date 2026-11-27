@@ -14,13 +14,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import { languages } from '../../config/i18n';
 import CapyMark from '../ice/CapyMark';
+import { useUiPrefs } from '../../lib/uiPrefs';
 import './SideNav.css';
 
-const COL_KEY = 'nothi-sb-collapsed';
-
-function readCollapsed() {
-  try { return localStorage.getItem(COL_KEY) === '1'; } catch { return false; }
-}
 
 /* one menu line */
 function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathname }) {
@@ -76,7 +72,13 @@ export default function SideNav() {
   const { isAuthenticated, profile, logout } = useAuth();
   const unread = useUnreadMessages();
 
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  // closed by default (a rail of icons); it opens over the page while the mouse is on it,
+  // or stays open when pinned. Side (left / right) and pin come from the settings.
+  const [prefs, setPrefs] = useUiPrefs();
+  const pinned = !!prefs.pinned;
+  const right = prefs.side === 'right';
+  const [hover, setHover] = useState(false);
+  const hoverT = useRef(null);
   const [open, setOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -93,10 +95,13 @@ export default function SideNav() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('has-sb');
-    root.classList.toggle('sb-col', collapsed);
-    try { localStorage.setItem(COL_KEY, collapsed ? '1' : '0'); } catch { /* private mode */ }
-  }, [collapsed]);
-  useEffect(() => () => document.documentElement.classList.remove('has-sb', 'sb-col'), []);
+    root.classList.toggle('sb-col', !pinned);
+    root.classList.toggle('sb-right', right);
+  }, [pinned, right]);
+  useEffect(() => () => {
+    document.documentElement.classList.remove('has-sb', 'sb-col', 'sb-right');
+    clearTimeout(hoverT.current);
+  }, []);
 
   // close the phone menu and the little popovers when the page changes
   const [lastPath, setLastPath] = useState(pathname);
@@ -133,11 +138,26 @@ export default function SideNav() {
       if (e.key !== '[' || e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
-      setCollapsed((c) => !c);
+      setPrefs({ pinned: !pinned });
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, []);
+  }, [pinned, setPrefs]);
+
+  const pending = useRef(null);
+  const enter = () => {
+    if (pending.current === 'in') return;
+    clearTimeout(hoverT.current);
+    pending.current = 'in';
+    hoverT.current = setTimeout(() => { pending.current = null; setHover(true); }, 90);
+  };
+  const leave = () => {
+    clearTimeout(hoverT.current);
+    pending.current = 'out';
+    hoverT.current = setTimeout(() => { pending.current = null; setHover(false); }, 220);
+  };
+  // the rail opens while hovered, focused with the keyboard, or while a little menu is open
+  const peek = !pinned && (hover || meOpen || langOpen);
 
   const p = { pathname };
   const avatar =
@@ -156,7 +176,15 @@ export default function SideNav() {
 
   return (
     <>
-      <aside className={`sb${open ? ' open' : ''}`} aria-label={t('sb.menu', 'Main menu')}>
+      <aside
+        className={`sb${open ? ' open' : ''}${peek ? ' peek' : ''}`}
+        aria-label={t('sb.menu', 'Main menu')}
+        onMouseEnter={enter}
+        onMouseMove={hover ? undefined : enter}
+        onMouseLeave={leave}
+        onFocus={() => setHover(true)}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHover(false); }}
+      >
         <div className="sbh">
           <Link to="/" className="brand" aria-label="Nothi Marketplace">
             <CapyMark className="mark" />
@@ -166,10 +194,10 @@ export default function SideNav() {
           <button
             type="button"
             className="colb"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? t('sb.expand', 'Expand menu') : t('sb.collapse', 'Collapse menu')}
-            aria-expanded={!collapsed}
-            title={`${collapsed ? t('sb.expand', 'Expand menu') : t('sb.collapse', 'Collapse menu')}  [`}
+            onClick={() => { setPrefs({ pinned: !pinned }); setHover(false); }}
+            aria-label={pinned ? t('sb.unpin', 'Close the menu') : t('sb.pin', 'Keep the menu open')}
+            aria-pressed={pinned}
+            title={`${pinned ? t('sb.unpin', 'Close the menu') : t('sb.pin', 'Keep the menu open')}  [`}
           >
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />

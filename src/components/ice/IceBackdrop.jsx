@@ -4,7 +4,7 @@ import './IceBackdrop.css';
 
 function watchTheme(scene) {
   const obs = new MutationObserver(() => scene.setTheme());
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
   return obs;
 }
 

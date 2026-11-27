@@ -11,8 +11,32 @@ export function startIce(opts) {
     cleanups = [];
   function themeName() {
     var t = document.documentElement.getAttribute("data-theme");
-    return t === "light" ? "light" : "ice";
+    return t === "light" ? "light" : t === "custom" ? "custom" : "ice";
   }
+  /* custom colours: read them from the page (applyCustomTheme writes them on <html>) */
+  function cssRGB(name, fb) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    var m = /^#([0-9a-f]{6})$/i.exec(v);
+    if (!m) return fb;
+    var n = parseInt(m[1], 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  function mix(a, b, t) {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  function customColors() {
+    var bg = cssRGB("--color-bg", [0.02, 0.03, 0.05]),
+      hl = cssRGB("--ice", [0.37, 0.9, 1]),
+      lum = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2];
+    return { bg: bg, hl: hl, light: lum > 0.45 };
+  }
+  var LIGHT = false;
+  function refreshLight() {
+    var n = themeName();
+    LIGHT = n === "light" || (n === "custom" && customColors().light);
+  }
+  refreshLight();
+  setters.push(refreshLight);
 /* liquid ice blobs floating around the title */
   (function () {
     var cv = opts.blobs;
@@ -294,6 +318,17 @@ export function startIce(opts) {
     };
     function setPal(n) {
       var p = PAL[n] || PAL.ice;
+      if (n === "custom") {
+        var c = customColors(),
+          W = [1, 1, 1];
+        p = c.light
+          ? { cA: mix(c.hl, [0, 0, 0], 0.15), cI: W, cB0: mix(c.bg, c.hl, 0.35), cB1: mix(c.bg, W, 0.65), cX: mix(c.bg, c.hl, 0.55) }
+          : { cA: c.hl, cI: mix(c.hl, W, 0.8), cB0: mix(c.bg, c.hl, 0.06), cB1: mix(c.bg, c.hl, 0.22), cX: mix(c.bg, c.hl, 0.32) };
+        for (var q in TU)
+          if (q !== "lt") TU[q].value.setRGB(p[q][0], p[q][1], p[q][2]);
+        TU.lt.value = c.light ? 1 : 0;
+        return;
+      }
       for (var k in TU)
         if (k !== "lt") TU[k].value.setRGB(p[k][0], p[k][1], p[k][2]);
       TU.lt.value = n === "light" ? 1 : 0;
@@ -468,11 +503,11 @@ export function startIce(opts) {
           pgL = bh;
           pgO.style.opacity = (
             bh *
-            (themeName() === "light" ? 0.32 : 0.5)
+            (LIGHT ? 0.32 : 0.5)
           ).toFixed(3);
           pgU.style.opacity = (
             (1 - bh) *
-            (themeName() === "light" ? 0.32 : 0.5)
+            (LIGHT ? 0.32 : 0.5)
           ).toFixed(3);
         }
         blobs.forEach(function (m, i) {
@@ -528,7 +563,7 @@ export function startIce(opts) {
             m.rotation.z = Math.sin(t * 0.2 + i) * 0.1;
           }
         });
-        var LTs = themeName() === "light";
+        var LTs = LIGHT;
         SH.forEach(function (s, i) {
           var m = blobs[i];
           s.visible = m.visible;
@@ -606,6 +641,28 @@ export function startIce(opts) {
   };
   function gpal(n) {
     var p = GP[n] || GP.ice;
+    if (n === "custom") {
+      var c = customColors(),
+        b = c.light ? GP.light : GP.ice,
+        W = [1, 1, 1];
+      p = {
+        a: c.light ? mix(c.hl, c.bg, 0.45) : c.hl,
+        b: c.light ? mix(c.hl, c.bg, 0.6) : mix(c.hl, c.bg, 0.35),
+        w: mix(c.hl, W, c.light ? 0.9 : 0.85),
+        s0: c.light ? mix(c.bg, [0, 0, 0], 0.04) : mix(c.bg, [0, 0, 0], 0.3),
+        s1: mix(c.bg, c.hl, c.light ? 0.28 : 0.2),
+        n: b.n,
+        x: c.light ? mix(c.hl, c.bg, 0.4) : c.hl,
+      };
+      ["a", "b", "w", "s0", "s1"].forEach(function (k) {
+        var key = k.length > 1 ? k : "c" + k.toUpperCase();
+        GU[key].value.setRGB(p[k][0], p[k][1], p[k][2]);
+      });
+      GU.cN.value.setRGB(p.n[0], p.n[1], p.n[2]);
+      GU.cX.value.setRGB(p.x[0], p.x[1], p.x[2]);
+      GU.lt.value = c.light ? 1 : 0;
+      return;
+    }
     ["a", "b", "w", "s0", "s1"].forEach(function (k) {
       var key = k.length > 1 ? k : "c" + k.toUpperCase();
       GU[key].value.setRGB(p[k][0], p[k][1], p[k][2]);
@@ -702,7 +759,7 @@ export function startIce(opts) {
         U.t.value = reduce ? 10 : (now - t0) / 1000 + 10;
         U.sy.value = scrollY / innerHeight;
         var fe = 0;
-        if (!reduce && themeName() !== "light") {
+        if (!reduce && !LIGHT) {
           var ts = (now - t0) / 1000;
           if (ts > nfl) {
             fst = ts;
