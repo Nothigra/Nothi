@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import * as store from '../lib/accountStore';
 import { supabase, isMockMode, withTimeoutSafety } from '../lib/supabase';
 import { calculateUserTier } from '../api/creatorApi';
+import { isNativePlatform, OAUTH_REDIRECT, WEBSITE_URL, openExternal, disablePush } from '../lib/native';
 
 const AuthContext = createContext();
 
@@ -57,6 +58,17 @@ export function AuthProvider({ children }) {
   // OAuth login (Google or Discord)
   const loginWithOAuth = useCallback(async (provider) => {
     if (!isMockMode) {
+      if (isNativePlatform) {
+        // In the app: open the provider in the in-app browser; it returns to
+        // app.nothi.mobile://auth/callback, handled by startNativeApp().
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: OAUTH_REDIRECT, skipBrowserRedirect: true },
+        });
+        if (error) throw error;
+        if (data?.url) await openExternal(data.url);
+        return;
+      }
       const { error } = await withTimeoutSafety(() =>
         supabase.auth.signInWithOAuth({
           provider,
@@ -152,7 +164,8 @@ export function AuthProvider({ children }) {
     if (!isMockMode) {
       return await withTimeoutSafety(() =>
         supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/auth/reset-password`,
+          // In the app the WebView origin is not a real website: reset on nothi's site.
+          redirectTo: `${isNativePlatform ? WEBSITE_URL : window.location.origin}/auth/reset-password`,
         })
       );
     }
@@ -161,6 +174,7 @@ export function AuthProvider({ children }) {
 
   // Logout
   const logout = useCallback(async () => {
+    if (!isMockMode) await disablePush(supabase); // while still signed in
     store.signOut();
     setUser(null);
     setProfile(null);
@@ -336,6 +350,23 @@ export function AuthProvider({ children }) {
     }
   }, [profile, updateProfile]);
 
+  // Re-read the profile row from the DB (e.g. after Stripe confirms a
+  // subscription via the webhook) without touching auth/session state.
+  const refreshProfile = useCallback(async () => {
+    if (isMockMode || !user?.id) return null;
+    try {
+      const { data, error } = await withTimeoutSafety(() =>
+        supabase.from('profiles').select('*').eq('id', user.id).single()
+      );
+      if (error || !data) return null;
+      setProfile(prev => ({ ...(prev || {}), ...data, following: prev?.following || [] }));
+      return data;
+    } catch (err) {
+      console.error('refreshProfile failed:', err);
+      return null;
+    }
+  }, [user?.id]);
+
   const markCreatorViewed = useCallback(async (creatorId) => {
     if (!profile) return;
     const previousFollowing = [...(profile.following || [])];
@@ -370,6 +401,7 @@ export function AuthProvider({ children }) {
     resetPasswordForEmail,
     logout,
     updateProfile,
+    refreshProfile,
     followCreator,
     unfollowCreator,
     markCreatorViewed,

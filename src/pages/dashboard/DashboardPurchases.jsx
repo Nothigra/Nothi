@@ -9,16 +9,29 @@ import { useTranslation } from 'react-i18next';
 import { getLocalizedString } from '../../utils/i18nHelpers';
 import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import './DashboardPages.css';
+import { downloadFile } from '../../lib/native';
+
+function readLibraryCache(key) {
+  if (!key) return null;
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function writeLibraryCache(key, list) {
+  if (!key) return;
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* storage full / private mode */ }
+}
 
 export default function DashboardPurchases() {
   const { profile, isMockMode } = useAuth();
-  const { formatPrice } = useCurrency();
+  // Earnings and charged amounts are real euros, whatever display currency is picked.
+  const { formatEur: formatPrice } = useCurrency();
   const { i18n } = useTranslation();
   const baseLang = (i18n.language || 'en').split('-')[0];
   const navigate = useNavigate();
 
-  const [purchasedProducts, setPurchasedProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Library shows instantly (and offline) from the last copy saved on this device
+  const cacheKey = profile?.id && !isMockMode ? `nothi-library-${profile.id}` : null;
+  const [purchasedProducts, setPurchasedProducts] = useState(() => readLibraryCache(cacheKey) || []);
+  const [isLoading, setIsLoading] = useState(() => !readLibraryCache(cacheKey));
   const [downloadingId, setDownloadingId] = useState(null);
   const [downloadError, setDownloadError] = useState('');
 
@@ -44,11 +57,13 @@ export default function DashboardPurchases() {
           purchased_at: new Date().toISOString() 
         }));
         setPurchasedProducts(mockPurchased);
-      } else {
-        setPurchasedProducts(purchases || []);
+      } else if (purchases) {
+        setPurchasedProducts(purchases);
+        writeLibraryCache(cacheKey, purchases);
+      } else if (!readLibraryCache(cacheKey)) {
+        setPurchasedProducts([]); // offline and nothing saved yet
       }
       
-      setIsLoading(false);
       setIsLoading(false);
     }
     loadData();
@@ -87,14 +102,7 @@ export default function DashboardPurchases() {
     setDownloadError('');
     try {
       const { downloadUrl } = await requestDownloadUrl(productId);
-      // Trigger browser download via a temporary anchor
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      await downloadFile(downloadUrl); // system browser in the app, <a> on the web
     } catch (err) {
       if (err.error === 'no_file') {
         setDownloadError(`"${purchase.product?.title ? (typeof purchase.product.title === 'string' ? purchase.product.title : Object.values(purchase.product.title)[0]) : 'This product'}" — the seller hasn't uploaded a file yet. Contact them for assistance.`);

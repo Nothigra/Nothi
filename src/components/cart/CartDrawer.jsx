@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ShoppingBag, X, ArrowRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -14,8 +14,8 @@ import './CartDrawer.css';
 
 export default function CartDrawer() {
   const { t, i18n } = useTranslation();
-  const { isCartOpen, closeCart, items, subtotal, removeItem, clearCart } = useCart();
-  const { formatPrice } = useCurrency();
+  const { isCartOpen, closeCart, items, subtotal, removeItem, clearCart, rememberPendingCheckout } = useCart();
+  const { formatPrice, formatEur, isConverted } = useCurrency();
   const { profile, updateProfile } = useAuth();
   const navigate = useNavigate();
   const baseLang = (i18n.language || 'en').split('-')[0];
@@ -34,41 +34,48 @@ export default function CartDrawer() {
     setCheckoutError(null);
     
     try {
-      // Separate free vs paid items
-      const freeItems  = items.filter(item => (item.salePrice ?? item.price ?? 0) === 0);
-      const paidItems  = items.filter(item => (item.salePrice ?? item.price ?? 0) >  0);
-
-      // ── Free items: direct insert (bypasses Stripe, unaffected by RLS change) ──
-      for (const item of freeItems) {
-        const freshProduct = await getProductById(item.id, isMockMode);
+      // Re-read every product: the cart is a snapshot and the price may have
+      // changed since it was added. Free = CURRENT regular price 0 (a promotion
+      // can never make a product free).
+      const freshItems = [];
+      for (const item of items) {
+        // (mock mode: locally created demo products aren't in the seed list)
+        const freshProduct = (await getProductById(item.id, isMockMode)) || (isMockMode ? item : null);
         if (!freshProduct) throw new Error(t('cart.productUnavailable', 'A product in your cart is no longer available.'));
-        await createPurchase({
+        freshItems.push(freshProduct);
+      }
+      const freeItems  = freshItems.filter(p => Number(p.price ?? 0) === 0);
+      const paidItems  = freshItems.filter(p => Number(p.price ?? 0) >  0);
+
+      // ── Free items: direct insert (the DB re-checks that the product is free) ──
+      for (const freshProduct of freeItems) {
+        const claim = await createPurchase({
           buyer_id:   profile.id,
           seller_id:  freshProduct.seller_id || freshProduct.creator_id,
           product_id: freshProduct.id,
           price_paid: 0,
-          currency:   'USD',
+          currency:   'EUR',
           is_free:    true,
           status:     'completed'
         }, isMockMode);
+        if (!claim?.success) {
+          throw new Error(t('cart.claimFailed', 'Could not add a free product to your library. Please try again.'));
+        }
       }
 
-      // ── Paid items: redirect to Stripe Checkout ──────────────────────────────
-      if (paidItems.length > 0 && !isMockMode) {
-        // Hard constraint: Stripe Connect only supports one destination account per
-        // Checkout Session. Block carts with paid items from multiple sellers.
-        const uniqueSellerIds = new Set(paidItems.map(item => item.seller_id).filter(Boolean));
-        if (uniqueSellerIds.size > 1) {
-          throw new Error(
-            'Your cart contains paid products from multiple creators. ' +
-            'Please checkout one creator\'s products at a time.'
-          );
-        }
+      // Free items are in the library now — take them out of the cart right away
+      // (even if the buyer then cancels the payment for the paid ones).
+      if (!isMockMode) freeItems.forEach(p => removeItem(p.id));
 
-        const data = await withTimeoutSafety(() => invokeFunction('create-checkout-session', { productId: paidItems[0].id }));
+      // ── Paid items: ONE Stripe Checkout for all of them (any sellers) ────────
+      if (paidItems.length > 0 && !isMockMode) {
+        const data = await invokeFunction('create-checkout-session', {
+          productIds: paidItems.map(p => p.id),
+        });
         if (data?.error) throw new Error(data.error);
-        // Don't clear cart — buyer may cancel on Stripe's page.
-        // Cart persists in localStorage and will be available if they return.
+        // Don't clear the cart yet — the buyer may cancel on Stripe's page.
+        // CheckoutSuccess removes exactly these products once payment succeeds.
+        rememberPendingCheckout(data.productIds || paidItems.map(p => p.id));
         closeCart();
         window.location.href = data.url;
         return;
@@ -87,7 +94,11 @@ export default function CartDrawer() {
     } catch (err) {
       console.error('Checkout error:', err);
       const msg = err.message || '';
-      if (msg.includes('seller_not_connected')) {
+      if (msg.includes('already_purchased') || msg.includes('nothing_to_pay')) {
+        setCheckoutError(t('cart.alreadyOwned', 'You already own the products in your cart. Remove them to continue.'));
+      } else if (msg.includes('too_many_items')) {
+        setCheckoutError(t('cart.tooManyItems', 'Too many products for one payment (20 max). Remove a few and try again.'));
+      } else if (msg.includes('seller_not_connected')) {
         setCheckoutError('A creator in your cart hasn\'t connected their Stripe account yet.');
       } else if (msg.includes('seller_not_ready')) {
         setCheckoutError('A creator\'s Stripe account isn\'t fully verified yet. Try again later.');
@@ -160,7 +171,12 @@ export default function CartDrawer() {
                         </div>
                       </div>
                       <div className="cart-drawer-item-price">
-                        {formatPrice(item.price)}
+                        {(item.salePrice ?? item.sale_price) != null ? (
+                          <>
+                            <s style={{ opacity: 0.6, marginRight: 6, fontWeight: 400 }}>{formatPrice(item.price)}</s>
+                            {formatPrice(item.salePrice ?? item.sale_price)}
+                          </>
+                        ) : formatPrice(item.price)}
                       </div>
                     </div>
                   </div>
@@ -174,6 +190,12 @@ export default function CartDrawer() {
                   <span>{t('cart.subtotal', 'Subtotal')}</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
+                {isConverted && subtotal > 0 && (
+                  <p className="text-xs text-secondary mb-sm" style={{ textAlign: 'right' }}>
+                    {t('product.chargedInEur', { amount: formatEur(subtotal), defaultValue: 'Charged in EUR: {{amount}}' })}
+                  </p>
+                )}
+                <p className="text-xs text-secondary mb-sm" style={{ textAlign: 'right' }}>Card, PayPal, Apple Pay &amp; more · secured by Stripe</p>
                 {checkoutError && (
                   <div className="text-danger text-sm mb-sm text-center">
                     {checkoutError}

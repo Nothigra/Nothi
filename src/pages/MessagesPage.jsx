@@ -9,6 +9,8 @@ import { getAccount, seedFakeConversationsIfEmpty } from '../lib/accountStore';
 import { MOCK_PRODUCTS } from '../lib/seed';
 import { getLocalizedString } from '../utils/i18nHelpers';
 import { getUserPurchases } from '../api/productApi';
+import { openAttachment, useAttachmentUrl } from '../lib/attachments';
+import { notify } from '../components/common/ConfirmHost';
 import { getUserMessages, groupMessagesIntoConversations, sendMessage as sendRealMessage, markMessagesAsRead as markRealRead, subscribeToMessages, uploadChatAttachment } from '../api/messageApi';
 import './MessagesPage.css';
 
@@ -19,6 +21,12 @@ function Avatar({ who, size = 44, dot }) {
       {dot && <i className="mx-av-dot" aria-hidden="true" />}
     </span>
   );
+}
+
+/* Chat files are private: the picture is shown through a short-lived signed link. */
+function AttachmentImage({ url, ...rest }) {
+  const src = useAttachmentUrl(url);
+  return src ? <img src={src} {...rest} /> : <div className="mx-img-wait" />;
 }
 
 export default function MessagesPage() {
@@ -182,7 +190,7 @@ export default function MessagesPage() {
 
     // Optional: add some frontend validation
     if (file.size > 25 * 1024 * 1024) {
-      alert('File is too large. Maximum size is 25MB.');
+      notify('File is too large. Maximum size is 25MB.');
       return;
     }
 
@@ -229,7 +237,7 @@ export default function MessagesPage() {
       }
     } catch (err) {
       console.error('Attachment upload failed:', err);
-      alert(err.message || 'Failed to upload attachment');
+      notify(err.message || 'Failed to upload attachment');
     } finally {
       setIsUploadingAttachment(false);
       // Reset input
@@ -326,7 +334,7 @@ export default function MessagesPage() {
 
       // If not the seller, verify purchase
       const purchases = await getUserPurchases(user.id, false);
-      const hasBought = purchases.some(p => p.product_id === activeChat.productId);
+      const hasBought = (purchases || []).some(p => p.product_id === activeChat.productId);
       setHasPurchased(hasBought);
     }
     verifyPurchase();
@@ -550,12 +558,12 @@ export default function MessagesPage() {
                               <div className="mx-bubble-col">
                                 <div className="mx-bubble">
                                   {msg.attachment_type === 'image' && msg.attachment_url && (
-                                    <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className="mx-img">
-                                      <img src={msg.attachment_url} alt="" />
+                                    <a href="#" onClick={(e) => { e.preventDefault(); openAttachment(msg.attachment_url); }} className="mx-img">
+                                      <AttachmentImage url={msg.attachment_url} alt="" />
                                     </a>
                                   )}
                                   {msg.attachment_type === 'file' && msg.attachment_url && (
-                                    <a href={msg.attachment_url} target="_blank" rel="noopener noreferrer" className="mx-file">
+                                    <a href="#" onClick={(e) => { e.preventDefault(); openAttachment(msg.attachment_url); }} className="mx-file">
                                       <FileText size={18} />
                                       <span>{content.startsWith('[File] ') ? content.replace('[File] ', '') : t('messages.file', 'File')}</span>
                                       <Download size={15} />

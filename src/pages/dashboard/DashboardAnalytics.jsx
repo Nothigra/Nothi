@@ -4,9 +4,13 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import { getSellerAnalytics } from '../../api/analyticsApi';
+import AdvancedAnalytics from '../../components/dashboard/AdvancedAnalytics';
+import { isPro } from '../../config/plans';
 import './DashboardProducts.css';
 
 const RANGES = ['Today', '7d', '30d', '90d', '12m', 'All'];
+// Advanced analytics works on a rolling window (max 365 days).
+const RANGE_DAYS = { Today: 1, '7d': 7, '30d': 30, '90d': 90, '12m': 365, All: 365 };
 
 const SOURCE_LABELS = {
   direct: 'Direct',
@@ -17,7 +21,8 @@ const SOURCE_LABELS = {
 
 export default function DashboardAnalytics() {
   const { profile, isMockMode } = useAuth();
-  const { formatPrice } = useCurrency();
+  // Earnings and charged amounts are real euros, whatever display currency is picked.
+  const { formatEur: formatPrice } = useCurrency();
   const [timeRange, setTimeRange] = useState('30d');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -77,7 +82,7 @@ export default function DashboardAnalytics() {
       </div>
 
       {/* Main KPI Cards */}
-      <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+      <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         <div className="premium-stat-card">
           <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Revenue</p>
           <h3 className="text-3xl font-bold font-display">{formatPrice(totalRevenue)}</h3>
@@ -218,6 +223,8 @@ export default function DashboardAnalytics() {
           </div>
         )}
       </div>
+
+      {!isMockMode && <AdvancedAnalytics isPro={isPro(profile)} rangeDays={RANGE_DAYS[timeRange]} />}
     </div>
   );
 }

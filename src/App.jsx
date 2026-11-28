@@ -1,5 +1,6 @@
 import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, Suspense } from 'react';
+import { lazyPage, preloadPages } from './lib/lazyPage';
 import PageLoader from './components/common/PageLoader';
 
 // Layouts
@@ -7,54 +8,71 @@ import Layout from './components/layout/Layout';
 import DashboardLayout from './components/layout/DashboardLayout';
 
 // Main Pages
-import HomePage from './pages/HomePage';
-// every other page is loaded only when it is opened (smaller first load)
-const MarketplacePage = lazy(() => import('./pages/MarketplacePage'));
-const ProductPage = lazy(() => import('./pages/ProductPage'));
-const BestSellersPage = lazy(() => import('./pages/BestSellersPage'));
-const PricingPage = lazy(() => import('./pages/PricingPage'));
-const RewardsPage = lazy(() => import('./pages/RewardsPage'));
-const TermsPage = lazy(() => import('./pages/TermsPage'));
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
-const CreatorProfilePage = lazy(() => import('./pages/CreatorProfilePage'));
-const ContactPage = lazy(() => import('./pages/ContactPage'));
-const AboutPage = lazy(() => import('./pages/AboutPage'));
+const HomePage = lazyPage(() => import('./pages/HomePage'));
+const MarketplacePage = lazyPage(() => import('./pages/MarketplacePage'));
+const ProductPage = lazyPage(() => import('./pages/ProductPage'));
+const BestSellersPage = lazyPage(() => import('./pages/BestSellersPage'));
+const PricingPage = lazyPage(() => import('./pages/PricingPage'));
+const RewardsPage = lazyPage(() => import('./pages/RewardsPage'));
+const TermsPage = lazyPage(() => import('./pages/TermsPage'));
+const PrivacyPage = lazyPage(() => import('./pages/PrivacyPage'));
+const CreatorProfilePage = lazyPage(() => import('./pages/CreatorProfilePage'));
+const ContactPage = lazyPage(() => import('./pages/ContactPage'));
+const AboutPage = lazyPage(() => import('./pages/AboutPage'));
 
 // Shopping Pages
-const WishlistPage = lazy(() => import('./pages/WishlistPage'));
-const DownloadsPage = lazy(() => import('./pages/DownloadsPage'));
-const CheckoutSuccess = lazy(() => import('./pages/CheckoutSuccess'));
-const CheckoutCancel = lazy(() => import('./pages/CheckoutCancel'));
+const WishlistPage = lazyPage(() => import('./pages/WishlistPage'));
+const DownloadsPage = lazyPage(() => import('./pages/DownloadsPage'));
+const CheckoutSuccess = lazyPage(() => import('./pages/CheckoutSuccess'));
+const CheckoutCancel = lazyPage(() => import('./pages/CheckoutCancel'));
 
 import CookieBanner from './components/common/CookieBanner';
 import XPGainPopup from './components/common/XPGainPopup';
+import ConfirmHost from './components/common/ConfirmHost';
 import CommandPalette from './components/ui/CommandPalette';
 
 // Auth Pages
-const LoginPage = lazy(() => import('./pages/LoginPage'));
-const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
-const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const LoginPage = lazyPage(() => import('./pages/LoginPage'));
+const OnboardingPage = lazyPage(() => import('./pages/OnboardingPage'));
+const VerifyEmailPage = lazyPage(() => import('./pages/VerifyEmailPage'));
+const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage'));
 
 // Dashboard Pages
-const DashboardOverview = lazy(() => import('./pages/dashboard/DashboardOverview'));
-const DashboardProducts = lazy(() => import('./pages/dashboard/DashboardProducts'));
-const DashboardFollowing = lazy(() => import('./pages/dashboard/DashboardFollowing'));
-const DashboardAnalytics = lazy(() => import('./pages/dashboard/DashboardAnalytics'));
-const DashboardPayouts = lazy(() => import('./pages/dashboard/DashboardPayouts'));
-const DashboardSettings = lazy(() => import('./pages/dashboard/DashboardSettings'));
-const DashboardPurchases = lazy(() => import('./pages/dashboard/DashboardPurchases'));
-const UploadProductPage = lazy(() => import('./pages/dashboard/UploadProductPage'));
-const DashboardBadges = lazy(() => import('./pages/dashboard/DashboardBadges'));
+const DashboardOverview = lazyPage(() => import('./pages/dashboard/DashboardOverview'));
+const DashboardProducts = lazyPage(() => import('./pages/dashboard/DashboardProducts'));
+const DashboardFollowing = lazyPage(() => import('./pages/dashboard/DashboardFollowing'));
+const DashboardAnalytics = lazyPage(() => import('./pages/dashboard/DashboardAnalytics'));
+const DashboardPayouts = lazyPage(() => import('./pages/dashboard/DashboardPayouts'));
+const DashboardSettings = lazyPage(() => import('./pages/dashboard/DashboardSettings'));
+const DashboardPurchases = lazyPage(() => import('./pages/dashboard/DashboardPurchases'));
+const UploadProductPage = lazyPage(() => import('./pages/dashboard/UploadProductPage'));
+const DashboardBadges = lazyPage(() => import('./pages/dashboard/DashboardBadges'));
+const DashboardSubscription = lazyPage(() => import('./pages/dashboard/DashboardSubscription'));
 
 // Community Pages
-const MessagesPage = lazy(() => import('./pages/MessagesPage'));
-const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const MessagesPage = lazyPage(() => import('./pages/MessagesPage'));
+const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'));
 
 // Fallback
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
 
 import { useAuth } from './context/AuthContext';
+
+// Mobile app (Capacitor): its own shell + a few app-only screens
+import { isNativeApp } from './lib/native';
+import { useRouteTitles } from './lib/pageTitle';
+import AppShell from './components/app/AppShell';
+import AppDiscoverPage from './pages/app/AppDiscoverPage';
+import AppProfilePage from './pages/app/AppProfilePage';
+import AppSearchPage from './pages/app/AppSearchPage';
+const AppPublishPage = lazyPage(() => import('./pages/app/AppPublishPage'));
+const AppMenuPage = lazyPage(() => import('./pages/app/AppMenuPage'));
+const AppLibraryPage = lazyPage(() => import('./pages/app/AppLibraryPage'));
+const AppConversationsPage = lazyPage(() => import('./pages/app/AppConversationsPage'));
+const AppChatPage = lazyPage(() => import('./pages/app/AppChatPage'));
+const AppPayoutsPage = lazyPage(() => import('./pages/app/AppPayoutsPage'));
+const AppActivityPage = lazyPage(() => import('./pages/app/AppActivityPage'));
+
 
 function AuthCallback() {
   const navigate = useNavigate();
@@ -84,68 +102,97 @@ function AuthCallback() {
 // AppRoot renders the Outlet so that context providers in main.jsx can wrap everything.
 function AppRoot() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  useRouteTitles();
+  useEffect(() => { preloadPages(); }, []);
   return (
     <>
       <Suspense fallback={<PageLoader full />}>
         <Outlet />
       </Suspense>
-      <CookieBanner />
+      {!isNativeApp && <CookieBanner />}
       <XPGainPopup />
-      <CommandPalette isOpen={isCommandPaletteOpen} setIsOpen={setIsCommandPaletteOpen} />
+      <ConfirmHost />
+      {!isNativeApp && <CommandPalette isOpen={isCommandPaletteOpen} setIsOpen={setIsCommandPaletteOpen} />}
     </>
   );
 }
 
-export const router = createBrowserRouter([
-  {
-    path: "/",
-    element: <AppRoot />,
-    children: [
+const sitePages = [
+  { path: "marketplace", element: <MarketplacePage /> },
+  { path: "product/:id", element: <ProductPage /> },
+  { path: "best-sellers", element: <BestSellersPage /> },
+  { path: "pricing", element: <PricingPage /> },
+  { path: "rewards", element: <RewardsPage /> },
+  { path: "creator/:username", element: <CreatorProfilePage /> },
+  { path: "contact", element: <ContactPage /> },
+  { path: "about", element: <AboutPage /> },
+  { path: "terms", element: <TermsPage /> },
+  { path: "privacy", element: <PrivacyPage /> },
+  { path: "downloads", element: <DownloadsPage /> },
+  { path: "checkout/success", element: <CheckoutSuccess /> },
+  { path: "checkout/cancel", element: <CheckoutCancel /> },
+  { path: "login", element: <LoginPage /> },
+  { path: "onboarding", element: <OnboardingPage /> },
+  { path: "auth/callback", element: <AuthCallback /> },
+  { path: "auth/verify", element: <VerifyEmailPage /> },
+  { path: "auth/reset-password", element: <ResetPasswordPage /> },
+  { path: "notifications", element: <NotificationsPage /> },
+];
+
+const dashboardPages = [
+  { index: true, element: <DashboardOverview /> },
+  { path: "products", element: <DashboardProducts /> },
+  { path: "following", element: <DashboardFollowing /> },
+  { path: "analytics", element: <DashboardAnalytics /> },
+  { path: "payouts", element: <DashboardPayouts /> },
+  { path: "settings", element: <DashboardSettings /> },
+  { path: "purchases", element: <DashboardPurchases /> },
+  { path: "upload", element: <UploadProductPage /> },
+  { path: "wishlist", element: <WishlistPage /> },
+  { path: "badges", element: <DashboardBadges /> },
+  { path: "subscription", element: <DashboardSubscription /> },
+  { path: "messages", element: <MessagesPage /> },
+];
+
+// App versions of account screens (same URL as on the website)
+const APP_SCREENS = isNativeApp ? {
+  messages: <AppConversationsPage />,
+  payouts: <AppPayoutsPage />,
+} : {};
+
+// Website: public layout + dashboard layout.
+// App: ONE persistent shell for every screen, so the tab bar and the kept-alive
+// tabs never unmount when moving between public pages and account pages.
+const layoutRoutes = isNativeApp
+  ? [{
+      element: <AppShell />,
+      children: [
+        { index: true, element: <AppDiscoverPage /> },
+        { path: "library", element: <AppLibraryPage /> },
+        { path: "me", element: <AppProfilePage /> },
+        { path: "search", element: <AppSearchPage /> },
+        { path: "publish", element: <AppPublishPage /> },
+        { path: "menu", element: <AppMenuPage /> },
+        { path: "messages/:id", element: <AppChatPage /> },
+        ...sitePages.map((r) => (r.path === 'notifications' ? { ...r, element: <AppActivityPage /> } : r)),
+        { path: "dashboard", children: dashboardPages.map((r) => (APP_SCREENS[r.path] ? { ...r, element: APP_SCREENS[r.path] } : r)) },
+        { path: "*", element: <NotFoundPage /> },
+      ],
+    }]
+  : [
       {
         element: <Layout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: "marketplace", element: <MarketplacePage /> },
-          { path: "product/:id", element: <ProductPage /> },
-          { path: "best-sellers", element: <BestSellersPage /> },
-          { path: "pricing", element: <PricingPage /> },
-          { path: "rewards", element: <RewardsPage /> },
-          { path: "creator/:username", element: <CreatorProfilePage /> },
-          { path: "contact", element: <ContactPage /> },
-          { path: "about", element: <AboutPage /> },
-          { path: "terms", element: <TermsPage /> },
-          { path: "privacy", element: <PrivacyPage /> },
-          { path: "downloads", element: <DownloadsPage /> },
-          { path: "checkout/success", element: <CheckoutSuccess /> },
-          { path: "checkout/cancel", element: <CheckoutCancel /> },
-          { path: "login", element: <LoginPage /> },
-          { path: "onboarding", element: <OnboardingPage /> },
-          { path: "auth/callback", element: <AuthCallback /> },
-          { path: "auth/verify", element: <VerifyEmailPage /> },
-          { path: "auth/reset-password", element: <ResetPasswordPage /> },
-          { path: "notifications", element: <NotificationsPage /> },
+          ...sitePages,
           { path: "*", element: <NotFoundPage /> },
-        ]
+        ],
       },
-      {
-        path: "dashboard",
-        element: <DashboardLayout />,
-        children: [
-          { index: true, element: <DashboardOverview /> },
-          { path: "products", element: <DashboardProducts /> },
-          { path: "following", element: <DashboardFollowing /> },
-          { path: "analytics", element: <DashboardAnalytics /> },
-          { path: "payouts", element: <DashboardPayouts /> },
-          { path: "settings", element: <DashboardSettings /> },
-          { path: "purchases", element: <DashboardPurchases /> },
-          { path: "upload", element: <UploadProductPage /> },
-          { path: "wishlist", element: <WishlistPage /> },
-          { path: "badges", element: <DashboardBadges /> },
-          { path: "messages", element: <MessagesPage /> },
-        ]
-      }
-    ]
-  }
+      { path: "dashboard", element: <DashboardLayout />, children: dashboardPages },
+    ];
+
+export const router = createBrowserRouter([
+  { path: "/", element: <AppRoot />, children: layoutRoutes },
 ]);
 
 export default AppRoot;

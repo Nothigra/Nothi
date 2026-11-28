@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams, useLocation } from 'react-router';
 import { 
   Plus, Search, Edit, Trash2, CheckSquare, Square, 
   Download, Package, ChevronDown, Rocket, 
@@ -11,13 +11,24 @@ import { useTranslation } from 'react-i18next';
 import { getLocalizedString } from '../../utils/i18nHelpers';
 import Input from '../../components/ui/Input';
 import BoostModal from '../../components/dashboard/BoostModal';
-import { getProductsByCreator } from '../../api/productApi';
-import { isMockMode } from '../../lib/supabase';
+import { PLAN_LIMITS, isPro } from '../../config/plans';
+import { getMyProducts } from '../../api/productApi';
+import { isMockMode, supabase, withTimeoutSafety } from '../../lib/supabase';
 import './DashboardProducts.css';
+import { askConfirm, notify } from '../../components/common/ConfirmHost';
+import { isNativeApp } from '../../lib/native';
+
+// Same rule as the DB function active_sale_price()
+const isSaleActive = (p) =>
+  p.sale_price != null
+  && Number(p.sale_price) >= 0.5
+  && Number(p.sale_price) < Number(p.price)
+  && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date());
 
 export default function DashboardProducts() {
   const { profile, updateProfile, isLoading: isAuthLoading } = useAuth();
-  const { formatPrice } = useCurrency();
+  // Earnings and charged amounts are real euros, whatever display currency is picked.
+  const { formatEur: formatPrice } = useCurrency();
   const { i18n } = useTranslation();
   const baseLang = (i18n.language || 'en').split('-')[0];
   
@@ -28,6 +39,29 @@ export default function DashboardProducts() {
   
   const [myProducts, setMyProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true); // Distinct local loading state
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const [boostNotice, setBoostNotice] = useState(
+    location.state?.boostError ? { type: 'info', text: `Product published, but the boost wasn't applied: ${location.state.boostError}` } : null
+  );
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Back from Stripe Checkout for a paid boost. The webhook applies the boost
+  // a moment after payment, so re-fetch a couple of times.
+  useEffect(() => {
+    const status = searchParams.get('boost');
+    if (!status) return;
+    setBoostNotice(status === 'success'
+      ? { type: 'success', text: 'Payment received — your boost is being activated.' }
+      : { type: 'info', text: 'Boost checkout cancelled. You have not been charged.' });
+    searchParams.delete('boost');
+    setSearchParams(searchParams, { replace: true });
+    if (status === 'success') {
+      const t1 = setTimeout(() => setReloadKey(k => k + 1), 2500);
+      const t2 = setTimeout(() => setReloadKey(k => k + 1), 7000);
+      return () => { clearTimeout(t1); clearTimeout(t2); };
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let isMounted = true;
@@ -38,7 +72,7 @@ export default function DashboardProducts() {
         if (isMockMode) {
           if (isMounted) setMyProducts(profile.products || []);
         } else {
-          const data = await getProductsByCreator(profile.id, false);
+          const data = await getMyProducts(profile.id);
           if (isMounted) {
             setMyProducts(data);
           }
@@ -48,11 +82,12 @@ export default function DashboardProducts() {
     }
     load();
     return () => { isMounted = false; };
-  }, [profile?.id, profile?.products, isAuthLoading]);
+  }, [profile?.id, profile?.products, isAuthLoading, reloadKey]);
   // Calculate quick stats
   const publishedCount = myProducts.filter(p => p.status === 'published' || !p.status).length;
   const draftCount = myProducts.filter(p => p.status === 'draft').length;
-  const totalRevenue = myProducts.reduce((sum, p) => sum + (p.revenue || 0), 0) / 100;
+  // products.revenue is stored in euros (numeric), not cents
+  const totalRevenue = myProducts.reduce((sum, p) => sum + Number(p.revenue || 0), 0);
   const totalDownloads = myProducts.reduce((sum, p) => sum + (p.sales_count || 0), 0);
 
   let filteredProducts = activeTab === 'All' 
@@ -82,16 +117,21 @@ export default function DashboardProducts() {
   };
 
   const handleDelete = async (productId) => {
-    if (!confirm('Are you sure you want to delete this product?')) return;
+    const ok = await askConfirm({
+      title: 'Delete this product?',
+      message: 'It disappears from the marketplace. People who already bought it keep it in their library.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     
     if (isMockMode) {
       const updated = myProducts.filter(p => p.id !== productId);
       await updateProfile({ products: updated });
     } else {
-      const { supabase, withTimeoutSafety } = await import('../../lib/supabase');
       const { error } = await withTimeoutSafety(() => supabase.from('products').delete().eq('id', productId));
       if (error) {
-        alert("Failed to delete product.");
+        notify("Failed to delete product.");
         return;
       }
     }
@@ -99,32 +139,17 @@ export default function DashboardProducts() {
     setSelectedIds(selectedIds.filter(id => id !== productId));
   };
 
+  // Mock mode only — real boosts are applied server-side (RPC / Stripe webhook).
   const handleBoost = async (productId, boostData) => {
-    if (isMockMode) {
-      const updated = myProducts.map(p => p.id === productId ? { ...p, boost: boostData } : p);
-      await updateProfile({ products: updated });
-      return;
-    }
+    if (!isMockMode) return;
+    const updated = myProducts.map(p => p.id === productId ? { ...p, boost: boostData } : p);
+    await updateProfile({ products: updated });
+  };
 
-    try {
-      const { supabase, withTimeoutSafety } = await import('../../lib/supabase');
-      const { error } = await withTimeoutSafety(() =>
-        supabase
-          .from('products')
-          .update({ boosted_until: boostData.endDate })
-          .eq('id', productId)
-      );
-        
-      if (error) {
-        console.error("Boost failed:", error);
-        alert("Failed to activate boost.");
-      } else {
-        // Optimistically update local state
-        setMyProducts(myProducts.map(p => p.id === productId ? { ...p, boosted_until: boostData.endDate } : p));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+  // Real mode: the server already applied the boost; reflect it locally.
+  const handleBoosted = (productId, boostedUntil) => {
+    setMyProducts(prev => prev.map(p => p.id === productId ? { ...p, boosted_until: boostedUntil } : p));
+    setBoostNotice({ type: 'success', text: 'Boost activated.' });
   };
 
   const renderBoostBadge = (product) => {
@@ -162,6 +187,23 @@ export default function DashboardProducts() {
           </Link>
         </div>
       </div>
+
+      {boostNotice && (
+        <div className={`dp-notice dp-notice-${boostNotice.type}`} role="status">
+          <span>{boostNotice.text}</span>
+          <button onClick={() => setBoostNotice(null)} aria-label="Dismiss">×</button>
+        </div>
+      )}
+
+      {!isMockMode && !isPro(profile) && myProducts.length > 0 && (
+        <div className="dp-notice dp-notice-info">
+          <span>
+            {myProducts.length}/{PLAN_LIMITS.free.maxProducts} products on the Free plan.
+            {myProducts.length >= PLAN_LIMITS.free.maxProducts - 5 && ' '}
+            {myProducts.length >= PLAN_LIMITS.free.maxProducts - 5 && !isNativeApp && <Link to="/pricing">Go Pro for unlimited products.</Link>}
+          </span>
+        </div>
+      )}
 
       {/* Quick Stats Header */}
       {myProducts.length > 0 && (
@@ -270,7 +312,16 @@ export default function DashboardProducts() {
                         <span className={`dp-status ${status}`}>
                           {status.charAt(0).toUpperCase() + status.slice(1)}
                         </span>
-                        <span>{formatPrice(product.price)}</span>
+                        {isSaleActive(product) ? (
+                          <span className="dp-sale-price">
+                            <s>{formatPrice(product.price)}</s> {formatPrice(product.sale_price)}
+                            <span className="dp-sale-badge">
+                              Sale{product.sale_ends_at ? ` · until ${new Date(product.sale_ends_at).toLocaleDateString(document.documentElement.lang || 'en')}` : ''}
+                            </span>
+                          </span>
+                        ) : (
+                          <span>{formatPrice(product.price)}</span>
+                        )}
                         <span>{product.category}</span>
                         {renderBoostBadge(product)}
                       </div>
@@ -283,7 +334,7 @@ export default function DashboardProducts() {
                       </div>
                       <div className="dp-stat-group">
                         <span className="label">Revenue</span>
-                        <span className="value text-success">{formatPrice((product.revenue || 0) / 100)}</span>
+                        <span className="value text-success">{formatPrice(Number(product.revenue || 0))}</span>
                       </div>
                     </div>
 
@@ -333,6 +384,7 @@ export default function DashboardProducts() {
           onClose={() => setBoostModalProduct(null)} 
           product={boostModalProduct} 
           onBoost={handleBoost}
+          onBoosted={handleBoosted}
         />
       )}
     </div>

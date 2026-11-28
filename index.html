@@ -11,13 +11,22 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Nothi" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="description" content="Nothi — The #1 marketplace for video editors. Buy and sell presets, transitions, LUTs, project files and digital assets." />
+    <meta name="description" content="Nothi — The marketplace for video editors. Buy and sell presets, transitions, LUTs, project files and digital assets." />
     <meta name="theme-color" content="#030709" />
     <meta property="og:title" content="Nothi — Marketplace for Video Editors" />
     <meta property="og:description" content="Buy and sell premium digital assets for video editing. Presets, transitions, LUTs, overlays, SFX and more." />
     <meta property="og:type" content="website" />
     <title>Nothi — Marketplace for Video Editors</title>
     <link rel="preload" href="/fonts/ArchivoV.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* Three loading dots (in-app loaders). Transform/opacity only. */
+      .nothi-dots { display: inline-flex; gap: 7px; align-items: center; }
+      .nothi-dots i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .25; animation: nothi-dot 1.1s ease-in-out infinite; }
+      .nothi-dots i:nth-child(2) { animation-delay: .16s; }
+      .nothi-dots i:nth-child(3) { animation-delay: .32s; }
+      @keyframes nothi-dot { 0%, 70%, 100% { opacity: .25; transform: translateY(0) scale(1); } 35% { opacity: 1; transform: translateY(-5px) scale(1.15); } }
+      @media (prefers-reduced-motion: reduce) { .nothi-dots i { animation: none !important; } }
+    </style>
     <script>
       // Prevent flash of wrong theme
       (function() {
@@ -40,6 +49,17 @@
           document.documentElement.setAttribute('dir', 'rtl');
         }
       })();
+      // A page opened just before a new release can point at files that no
+      // longer exist: reload once to get the new version instead of a blank screen.
+      window.addEventListener('error', function (e) {
+        var t = e.target, src = t && (t.src || t.href) || '';
+        if (!/\/assets\//.test(src)) return;
+        try {
+          if (sessionStorage.getItem('nothi-chunk-reload')) return;
+          sessionStorage.setItem('nothi-chunk-reload', '1');
+        } catch (err) { return; }
+        location.reload();
+      }, true);
     </script>
   </head>
   <body>

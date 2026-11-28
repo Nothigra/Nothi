@@ -1,8 +1,31 @@
 import { useRef, useState } from 'react';
 import { Upload, X, Video, Image as ImageIcon, Loader2, PlayCircle, ImagePlus, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
 import { supabase, withTimeoutSafety, isMockMode, invokeFunction } from '../../lib/supabase';
-import { shrinkImage } from '../../utils/imageResize';
 import './MediaUploader.css';
+import { notify } from '../common/ConfirmHost';
+
+/**
+ * Small WebP copy of an image for product lists (cards, search, rails).
+ * The original stays untouched for the product page gallery.
+ * Returns null when the browser can't encode WebP — lists then use the original.
+ */
+async function makeThumbnail(source, maxWidth = 720) {
+  try {
+    const bitmap = await createImageBitmap(source);
+    const scale = Math.min(1, maxWidth / bitmap.width);
+    const w = Math.round(bitmap.width * scale), h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+    bitmap.close?.();
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', 0.8));
+    if (!blob || blob.type !== 'image/webp') return null;
+    if (source.size && blob.size >= source.size) return null; // already light: lists use the original
+    return new File([blob], 'thumb.webp', { type: 'image/webp' });
+  } catch {
+    return null;
+  }
+}
 
 export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 10, maxVideos = 5 }) {
   const fileInputRef = useRef(null);
@@ -108,18 +131,10 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
 
       return publicUrl;
     } catch (err) {
-      console.warn("Real upload failed or timed out. Falling back to local preview mode.", err);
-      // Fallback for local development when edge functions aren't deployed
-      if (onProgress) {
-        onProgress(30);
-        await new Promise(r => setTimeout(r, 400));
-        onProgress(70);
-        await new Promise(r => setTimeout(r, 400));
-        onProgress(100);
-      } else {
-        await new Promise(r => setTimeout(r, 800));
-      }
-      return URL.createObjectURL(file);
+      // Never fall back to a local blob: URL here — it would be saved on the
+      // product and nobody else could see the picture.
+      console.error('Media upload failed:', err);
+      throw new Error('Upload failed. Check your connection and try again.');
     }
   };
 
@@ -131,11 +146,11 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
       if (!isVideo && !isImage) continue;
 
       if (isVideo && file.size > 100 * 1024 * 1024) {
-        alert(`${file.name} is larger than 100MB.`);
+        notify(`${file.name} is larger than 100MB.`);
         continue;
       }
       if (isImage && file.size > 15 * 1024 * 1024) {
-        alert(`${file.name} is larger than 15MB.`);
+        notify(`${file.name} is larger than 15MB.`);
         continue;
       }
 
@@ -157,35 +172,30 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
       try {
         let posterUrl = '';
         let thumbUrl = '';
-
+        
         if (isVideo) {
-          // Extract and upload poster first (resized: it is only a preview)
+          // Extract and upload poster first
           try {
-            const frame = await extractVideoFrame(file);
-            const posterFile = new File([frame], frame.name || 'poster.jpg', { type: 'image/jpeg' });
-            posterUrl = await uploadToR2((await shrinkImage(posterFile, 1600)) || posterFile, 'product-images');
-            const thumb = await shrinkImage(posterFile, 720, 0.8);
+            const posterBlob = await extractVideoFrame(file);
+            posterUrl = await uploadToR2(posterBlob, 'product-images');
+            const thumb = await makeThumbnail(posterBlob);
             if (thumb) thumbUrl = await uploadToR2(thumb, 'product-images');
           } catch (posterErr) {
             console.error("Poster extraction failed:", posterErr);
             // Non-fatal, just no poster
           }
-        }
-
-        // Images: a lighter copy for the product page and a small one for the cards
-        let mainFile = file;
-        if (isImage) {
-          mainFile = (await shrinkImage(file, 2048)) || file;
+        } else {
+          // Light copy for lists — non-fatal if it fails
           try {
-            const thumb = await shrinkImage(file, 720, 0.8);
+            const thumb = await makeThumbnail(file);
             if (thumb) thumbUrl = await uploadToR2(thumb, 'product-images');
           } catch (thumbErr) {
-            console.warn('Thumbnail upload failed (the full image is used instead):', thumbErr);
+            console.warn('Thumbnail generation failed:', thumbErr);
           }
         }
 
         // Upload main file
-        const url = await uploadToR2(mainFile, isVideo ? 'product-videos' : 'product-images', (progress) => {
+        const url = await uploadToR2(file, isVideo ? 'product-videos' : 'product-images', (progress) => {
           setMediaItems(prev => prev.map(item => item.id === id ? { ...item, progress } : item));
         });
 
@@ -239,7 +249,7 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
     if (!file || !videoId) return;
 
     if (file.size > 15 * 1024 * 1024) {
-      alert("Poster image must be less than 15MB.");
+      notify("Poster image must be less than 15MB.");
       return;
     }
 
@@ -248,17 +258,20 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
     ));
 
     try {
-      const posterUrl = await uploadToR2((await shrinkImage(file, 1600)) || file, 'product-images', (progress) => {
+      const posterUrl = await uploadToR2(file, 'product-images', (progress) => {
         setMediaItems(prev => prev.map(item => item.id === videoId ? { ...item, progress } : item));
       });
-      const thumb = await shrinkImage(file, 720, 0.8);
-      const thumbUrl = thumb ? await uploadToR2(thumb, 'product-images') : '';
+      let thumbUrl = '';
+      try {
+        const thumb = await makeThumbnail(file);
+        if (thumb) thumbUrl = await uploadToR2(thumb, 'product-images');
+      } catch { /* lists fall back to the poster */ }
       setMediaItems(prev => prev.map(item => 
         item.id === videoId ? { ...item, posterUrl, thumbUrl, isUploading: false } : item
       ));
     } catch (err) {
       console.error("Custom poster upload error:", err);
-      alert("Failed to upload custom poster");
+      notify("Failed to upload custom poster");
       setMediaItems(prev => prev.map(item => 
         item.id === videoId ? { ...item, isUploading: false } : item
       ));

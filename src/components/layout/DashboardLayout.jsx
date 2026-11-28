@@ -6,6 +6,7 @@ import SideNav from './SideNav';
 import CartDrawer from '../cart/CartDrawer';
 import IceBackdrop from '../ice/IceBackdrop';
 import './DashboardLayout.css';
+import '../../pages/dashboard/DashboardPages.css'; // shared by every dashboard page
 
 /* Dashboard pages use the same left menu as the rest of the site. */
 export default function DashboardLayout() {

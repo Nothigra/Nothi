@@ -8,7 +8,7 @@ export async function getUserMessages(userId) {
     supabase
       .from('messages')
       .select(
-        '*, sender:public_profiles!sender_id(username, avatar_url), receiver:public_profiles!receiver_id(username, avatar_url), product:public_products!product_id(title, seller_id)'
+        '*, sender:public_profiles!sender_id(username, avatar_url, is_pro), receiver:public_profiles!receiver_id(username, avatar_url, is_pro), product:public_products!product_id(title, seller_id)'
       )
       .or('sender_id.eq.' + userId + ',receiver_id.eq.' + userId)
       .order('created_at', { ascending: true })
@@ -72,7 +72,8 @@ export function groupMessagesIntoConversations(messages, userId) {
 export async function sendMessage({ senderId, receiverId, productId, content, attachmentUrl, attachmentType }) {
   if (isMockMode) return { success: true };
 
-  const { data, error } = await withTimeoutSafety(() => supabase
+  // No withTimeoutSafety: it retries, and a retried insert sends the message (and its push) twice.
+  const { data, error } = await (supabase
     .from('messages')
     .insert([{
       sender_id: senderId,
@@ -82,7 +83,7 @@ export async function sendMessage({ senderId, receiverId, productId, content, at
       attachment_url: attachmentUrl || null,
       attachment_type: attachmentType || null
     }])
-    .select('*, sender:public_profiles!sender_id(username, avatar_url), receiver:public_profiles!receiver_id(username, avatar_url), product:public_products!product_id(title, seller_id)')
+    .select('*, sender:public_profiles!sender_id(username, avatar_url, is_pro), receiver:public_profiles!receiver_id(username, avatar_url, is_pro), product:public_products!product_id(title, seller_id)')
     .single()
   );
 
@@ -122,7 +123,7 @@ export async function uploadChatAttachment(file) {
     method: 'PUT',
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
     body: file,
-  });
+  }).catch(() => { throw new Error('The file could not be uploaded. Check your connection and try again.'); });
 
   if (!uploadRes.ok) {
     throw new Error(`File upload failed (HTTP ${uploadRes.status})`);

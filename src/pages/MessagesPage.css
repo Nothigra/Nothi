@@ -748,3 +748,4 @@
     width: 100%;
   }
 }
+.mx-img-wait { width: 220px; height: 160px; border-radius: 12px; background: var(--color-bg-tertiary); }

@@ -4,7 +4,13 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 // When credentials are missing, we run in "mock mode"
-export const isMockMode = !supabaseUrl || !supabaseAnonKey;
+// Demo data ("mock mode") only ever runs in local development. A production
+// build without the Supabase settings must fail loudly, never show fake
+// products and reviews to real visitors.
+export const isMockMode = import.meta.env.DEV && (!supabaseUrl || !supabaseAnonKey);
+if (!import.meta.env.DEV && (!supabaseUrl || !supabaseAnonKey)) {
+  console.error('Nothi: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are missing from this build.');
+}
 
 let supabase = null;
 
@@ -67,7 +73,7 @@ const resilientLock = async (name, acquireTimeout, fn) => {
   }
 };
 
-if (!isMockMode) {
+if (supabaseUrl && supabaseAnonKey) {
   const options = {
     auth: { lock: resilientLock },
   };
@@ -139,7 +145,11 @@ export async function withTimeoutSafety(promiseFactory, timeoutMs = 5000, maxRet
  * @returns {Promise<object>}    - Parsed JSON response body
  * @throws {Error}               - On non-OK response, network error, or auth failure
  */
-export async function invokeFunction(functionName, body = null) {
+// NOTE: never wrap invokeFunction in withTimeoutSafety. withTimeoutSafety RETRIES
+// on timeout, and Edge Functions have side effects (payments, transfers, Stripe
+// accounts): a slow-but-successful call would run twice. invokeFunction handles
+// auth-lock recovery itself and aborts (without retrying) after `timeoutMs`.
+export async function invokeFunction(functionName, body = null, { timeoutMs = 45000 } = {}) {
   if (isMockMode || !supabase) {
     throw new Error('Supabase is not configured (mock mode)');
   }
@@ -202,15 +212,28 @@ export async function invokeFunction(functionName, body = null) {
     }
   }
 
-  const res = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${authToken}`,
-      'apikey': supabaseAnonKey,
-    },
-    body: body != null ? JSON.stringify(body) : undefined,
-  });
+  const controller = new AbortController();
+  const abortTimer = setTimeout(() => controller.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(`${supabaseUrl}/functions/v1/${functionName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${authToken}`,
+        'apikey': supabaseAnonKey,
+      },
+      body: body != null ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error('The server is taking too long to respond. Please check again in a moment before retrying.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(abortTimer);
+  }
 
   // Parse response — handle both JSON and non-JSON error bodies gracefully
   let responseData;

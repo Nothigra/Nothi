@@ -1,14 +1,14 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Search, X, ChevronDown, ChevronRight, ArrowLeft, SlidersHorizontal } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import ProductCard from '../components/product/ProductCard';
-import { getLocalizedString } from '../utils/i18nHelpers';
 import { useAuth } from '../context/AuthContext';
-import { getPublicProducts } from '../api/productApi';
-import { MOCK_CREATORS, CATEGORIES as categories, SOFTWARE_LIST as softwareList, STYLE_LIST as styleList } from '../lib/seed';
+import { useScreenFocus } from '../lib/screenFocus';
+import { queryPublicProducts } from '../api/productApi';
+import { CATEGORIES as categories, SOFTWARE_LIST as softwareList, STYLE_LIST as styleList } from '../lib/seed';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import Checkbox from '../components/ui/Checkbox';
@@ -51,6 +51,11 @@ export default function MarketplacePage() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+  // ?q= (from the app's search screen) fills the search box
+  const queryParam = searchParams.get('q');
+  useEffect(() => {
+    if (queryParam != null) setSearchTerm(queryParam);
+  }, [queryParam]);
   const rawCategory = searchParams.get('category');
   const isValidCategory = rawCategory === 'all' || categories.some(c => c.id === rawCategory);
   const selectedCategory = rawCategory && isValidCategory ? rawCategory : 'all';
@@ -67,28 +72,44 @@ export default function MarketplacePage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Products come page by page from the database (filters + sort run there)
+  const PAGE_SIZE = 24;
   const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true); // Distinct local loading state
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [totalCount, setTotalCount] = useState(null);
+  const sentinelRef = useRef(null);
 
   const [selectedPrice, setSelectedPrice] = useState(savedFilters?.selectedPrice || 'all');
   const [selectedRating, setSelectedRating] = useState(savedFilters?.selectedRating || 'all');
   const [selectedSoftware, setSelectedSoftware] = useState(savedFilters?.selectedSoftware || profile?.software || []);
   const [selectedStyle, setSelectedStyle] = useState(savedFilters?.selectedStyle || profile?.style || []);
   const [showPaid, setShowPaid] = useState(savedFilters?.showPaid !== undefined ? savedFilters.showPaid : true);
-  const [showFree, setShowFree] = useState(savedFilters?.showFree !== undefined ? savedFilters.showFree : false);
+  const [showFree, setShowFree] = useState(savedFilters?.showFree !== undefined ? savedFilters.showFree : true);
   // Mobile filter sheet navigation: 'main' shows Paid/Free + the 3 category
   // buttons; drilling into one shows its own checkbox list with a back arrow.
   const [filterView, setFilterView] = useState('main');
   const [sortBy, setSortBy] = useState(savedFilters?.sortBy || 'newest');
   
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const { results: searchResults, debouncedQuery } = useUnifiedSearch(searchTerm, baseLang);
+  const { results: searchResults, debouncedQuery, isSearching: searchPending } = useUnifiedSearch(searchTerm, baseLang);
   
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
   useEffect(() => {
     if (!isFiltersOpen) setFilterView('main');
   }, [isFiltersOpen]);
+  // The filter sheet is portaled: close it when this screen is hidden (app tabs stay mounted)
+  const { active: screenActive } = useScreenFocus();
+  useEffect(() => { if (!screenActive) setIsFiltersOpen(false); }, [screenActive]);
+  // Phone: the page behind the filter sheet doesn't scroll
+  useEffect(() => {
+    if (!(isFiltersOpen && isMobileFilterViewport)) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [isFiltersOpen, isMobileFilterViewport]);
   const [hasInitializedFilters, setHasInitializedFilters] = useState(!!savedFilters || !!profile?.software);
 
   // Coming from the mobile header's search icon: jump straight into the search field
@@ -115,31 +136,74 @@ export default function MarketplacePage() {
     }));
   }, [searchTerm, selectedPrice, selectedRating, selectedSoftware, selectedStyle, showPaid, showFree, sortBy]);
 
-  useEffect(() => {
-    let isMounted = true;
-    async function loadProducts() {
-      if (isAuthLoading) return;
-      setLoading(true);
-      const data = await getPublicProducts(isMockMode, true);
-      if (isMounted) {
-        setProducts(data);
-        setLoading(false);
-      }
-    }
-    loadProducts();
-    return () => { isMounted = false; };
-  }, [isMockMode, isAuthLoading, location.key]);
-
   const priceRanges = [
-    { id: 'all', label: t('marketplace.priceRange') },
+    { id: 'all', label: t('marketplace.anyPrice', 'Any price') },
     { id: 'free', label: t('common.free'), min: 0, max: 0 },
-    { id: 'under25', label: 'Under $25', min: 0, max: 24.99 },
-    { id: '25to50', label: '$25 - $50', min: 25, max: 50 },
-    { id: 'over50', label: '$50+', min: 50.01, max: 9999 }
+    { id: 'under25', label: 'Under €25', min: 0, max: 24.99 },
+    { id: '25to50', label: '€25 - €50', min: 25, max: 50 },
+    { id: 'over50', label: '€50+', min: 50.01, max: 9999 }
   ];
 
+  // What the database is asked for — rebuilt only when a filter really changes
+  const softwareKey = selectedSoftware.join('|');
+  const styleKey = selectedStyle.join('|');
+  const query = useMemo(() => {
+    const range = priceRanges.find(r => r.id === selectedPrice);
+    const rating = { '4': 4, '3': 3 }[selectedRating];
+    return {
+      category: selectedCategory,
+      software: softwareKey ? softwareKey.split('|') : [],
+      style: styleKey ? styleKey.split('|') : [],
+      free: showPaid === showFree ? undefined : showFree,
+      priceMin: range && range.id !== 'all' ? range.min : undefined,
+      priceMax: range && range.id !== 'all' ? range.max : undefined,
+      minRating: rating,
+      search: debouncedQuery || '',
+      sort: sortBy,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCategory, softwareKey, styleKey, showPaid, showFree, selectedPrice, selectedRating, debouncedQuery, sortBy]);
+
+  useEffect(() => {
+    if (isAuthLoading) return;
+    let alive = true;
+    setLoading(true);
+    queryPublicProducts({ ...query, limit: PAGE_SIZE, offset: 0 }, isMockMode).then(({ items, count }) => {
+      if (!alive) return;
+      setProducts(items);
+      setTotalCount(count);
+      setHasMore(items.length === PAGE_SIZE);
+      setLoading(false);
+    });
+    return () => { alive = false; };
+  }, [query, isMockMode, isAuthLoading, location.key]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    const { items } = await queryPublicProducts({ ...query, limit: PAGE_SIZE, offset: products.length }, isMockMode);
+    setProducts(prev => {
+      const seen = new Set(prev.map(p => p.id));
+      return [...prev, ...items.filter(p => !seen.has(p.id))];
+    });
+    setHasMore(items.length === PAGE_SIZE);
+    setLoadingMore(false);
+  }, [loadingMore, hasMore, query, products.length, isMockMode]);
+
+  // Infinite scroll: load the next page a little before the end of the grid
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) loadMore();
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, loadMore]);
+
+
   const ratingRanges = [
-    { id: 'all', label: t('marketplace.rating') },
+    { id: 'all', label: t('marketplace.anyRating', 'Any rating') },
     { id: '4', label: '4+ Stars', min: 4 },
     { id: '3', label: '3+ Stars', min: 3 }
   ];
@@ -151,117 +215,8 @@ export default function MarketplacePage() {
     { id: 'priceHigh', label: t('marketplace.priceHigh') }
   ];
 
-  // Filter and sort products
-  const filteredProducts = useMemo(() => {
-    let result = [...products];
-
-    if (searchTerm) {
-      const lowerSearch = searchTerm.toLowerCase();
-      result = result.filter(p => {
-        const title = getLocalizedString(p.title, baseLang).toLowerCase();
-        const desc = getLocalizedString(p.description, baseLang).toLowerCase();
-        const creatorName = (p.creatorName || '').toLowerCase();
-        
-        const mockCreator = MOCK_CREATORS.find(c => c.id === p.creator_id);
-        const mockCreatorUsername = (mockCreator?.username || '').toLowerCase();
-        
-        let tagsArray = [];
-        if (Array.isArray(p.tags)) {
-          tagsArray = p.tags;
-        } else if (p.tags) {
-          tagsArray = p.tags[baseLang] || p.tags.en || Object.values(p.tags)[0] || [];
-        }
-
-        return (
-          title.includes(lowerSearch) || 
-          desc.includes(lowerSearch) ||
-          creatorName.includes(lowerSearch) ||
-          mockCreatorUsername.includes(lowerSearch) ||
-          tagsArray.some(tag => tag.toLowerCase().includes(lowerSearch))
-        );
-      });
-    }
-
-    if (selectedCategory !== 'all') {
-      result = result.filter(p => p.category === selectedCategory);
-    }
-
-    // Only filter when exactly one of Paid/Free is checked — if both are
-    // checked (show everything) or neither is checked (no filter applied,
-    // also show everything), skip filtering entirely.
-    if (showPaid !== showFree) {
-      result = result.filter(p => {
-        const price = p.salePrice || p.sale_price || p.price || 0;
-        const isFree = price === 0;
-        return isFree ? showFree : showPaid;
-      });
-    }
-
-    if (selectedPrice !== 'all') {
-      const range = priceRanges.find(r => r.id === selectedPrice);
-      if (range) {
-        result = result.filter(p => {
-          const price = p.salePrice || p.sale_price || p.price;
-          return price >= range.min && price <= range.max;
-        });
-      }
-    }
-
-    if (selectedRating !== 'all') {
-      const range = ratingRanges.find(r => r.id === selectedRating);
-      if (range) {
-        result = result.filter(p => p.rating >= range.min);
-      }
-    }
-
-    if (selectedSoftware.length > 0) {
-      result = result.filter(p => 
-        p.software && p.software.some(sw => selectedSoftware.includes(sw))
-      );
-    }
-
-    if (selectedStyle.length > 0) {
-      result = result.filter(p => 
-        p.style && p.style.some(st => selectedStyle.includes(st))
-      );
-    }
-
-    result.sort((a, b) => {
-      // Dedicated ranking score keeping metrics independent
-      const getRankingScore = (p) => {
-        if (!isMockMode) {
-          return p.popular_rank || 0;
-        }
-        const salesWeight = p.sales_count || 0;
-        const boostWeight = p.boost && new Date(p.boost.endDate) > new Date() ? 10000 : 0;
-        return salesWeight + boostWeight;
-      };
-
-      const priceA = a.salePrice || a.sale_price || a.price;
-      const priceB = b.salePrice || b.sale_price || b.price;
-      
-      switch (sortBy) {
-        case 'newest': 
-          if (!isMockMode) {
-            return new Date(b.created_at) - new Date(a.created_at);
-          }
-          const idA = parseInt(a.id.replace(/\D/g, '') || 0) + (a.boost && new Date(a.boost.endDate) > new Date() ? 10000 : 0);
-          const idB = parseInt(b.id.replace(/\D/g, '') || 0) + (b.boost && new Date(b.boost.endDate) > new Date() ? 10000 : 0);
-          return idB - idA;
-        case 'popular': 
-          if (!isMockMode) {
-            // popular_rank is ASCENDING (1 is best)
-            return getRankingScore(a) - getRankingScore(b);
-          }
-          return getRankingScore(b) - getRankingScore(a);
-        case 'priceLow': return priceA - priceB;
-        case 'priceHigh': return priceB - priceA;
-        default: return 0;
-      }
-    });
-
-    return result;
-  }, [products, searchTerm, selectedCategory, selectedPrice, selectedRating, selectedSoftware, selectedStyle, showPaid, showFree, sortBy]);
+  // Filtering and sorting run in the database (queryPublicProducts)
+  const filteredProducts = products;
 
   const toggleSoftware = (sw) => {
     setSelectedSoftware(prev => 
@@ -317,6 +272,7 @@ export default function MarketplacePage() {
               query={searchTerm}
               debouncedQuery={debouncedQuery}
               results={searchResults}
+              isSearching={searchPending}
               isVisible={isSearchFocused}
               onClose={() => setIsSearchFocused(false)}
             />
@@ -325,6 +281,21 @@ export default function MarketplacePage() {
       </div>
 
 
+      {/* Categories, always one tap away */}
+      <div className="marketplace-cats" role="tablist" aria-label="Categories">
+        {[{ id: 'all', name: t('marketplace.allCategories', 'All') }, ...categories].map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={selectedCategory === c.id}
+            className={`marketplace-cat ${selectedCategory === c.id ? 'active' : ''}`}
+            onClick={() => handleCategoryChange(c.id)}
+          >
+            {c.id === 'all' ? c.name : t(`categories.${c.id}`, { defaultValue: c.name })}
+          </button>
+        ))}
+      </div>
 
       <div className="marketplace-toolbar">
         <button 
@@ -336,7 +307,7 @@ export default function MarketplacePage() {
         </button>
 
         <span className="toolbar-results text-muted">
-          {filteredProducts.length} results
+          {totalCount ?? filteredProducts.length} results
         </span>
 
         <div className="toolbar-spacer"></div>
@@ -376,30 +347,9 @@ export default function MarketplacePage() {
           </div>
 
           {/* Desktop/tablet: every section visible at once (plenty of room) */}
+          {/* (categories are already the pills above the grid) */}
           <div className="filter-sections-flat">
           <div className="filter-group">
-            <h4 className="filter-title">{t('upload.category', 'Category')}</h4>
-            <div className="filter-options">
-              <button 
-                className={`filter-btn ${selectedCategory === 'all' ? 'active' : ''}`}
-                onClick={() => handleCategoryChange('all')}
-              >
-                {t('marketplace.allCategories', 'All Categories')}
-              </button>
-              {categories.map(cat => {
-                const count = products.filter(p => p.category === cat.id).length;
-                return (
-                  <button 
-                    key={cat.id}
-                    className={`filter-btn ${selectedCategory === cat.id ? 'active' : ''}`}
-                    onClick={() => handleCategoryChange(cat.id)}
-                  >
-                    {cat.name} <span className="text-muted">({count})</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>          <div className="filter-group">
             <h4 className="filter-title">Software</h4>
             <div className="filter-options">
               {softwareList.map(sw => (
@@ -433,8 +383,9 @@ export default function MarketplacePage() {
           {/* Mobile: Category/Software/Style tucked behind a 3-button menu,
               drilling into one at a time instead of a long single scroll */}
           <div className="filter-sections-drilldown">
+            <AnimatePresence mode="wait" initial={false}>
             {filterView === 'main' && (
-              <div className="filter-group">
+              <motion.div key="main" className="filter-group" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <div className="filter-nav-list">
                   <button className="filter-nav-btn" onClick={() => setFilterView('category')}>
                     <span>Category</span>
@@ -458,11 +409,11 @@ export default function MarketplacePage() {
                     </span>
                   </button>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {filterView === 'category' && (
-              <div className="filter-group">
+              <motion.div key="category" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <button className="filter-back-btn" onClick={() => setFilterView('main')}>
                   <ArrowLeft size={16} /> Category
                 </button>
@@ -486,11 +437,11 @@ export default function MarketplacePage() {
                     );
                   })}
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {filterView === 'software' && (
-              <div className="filter-group">
+              <motion.div key="software" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <button className="filter-back-btn" onClick={() => setFilterView('main')}>
                   <ArrowLeft size={16} /> Software
                 </button>
@@ -505,11 +456,11 @@ export default function MarketplacePage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {filterView === 'style' && (
-              <div className="filter-group">
+              <motion.div key="style" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <button className="filter-back-btn" onClick={() => setFilterView('main')}>
                   <ArrowLeft size={16} /> Style
                 </button>
@@ -524,8 +475,9 @@ export default function MarketplacePage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </motion.div>
             )}
+          </AnimatePresence>
           </div>
 
           <div className="filter-group">
@@ -558,7 +510,7 @@ export default function MarketplacePage() {
             </div>
           </div>
 
-          <button className="btn btn-outline w-full mt-6" onClick={clearFilters}>
+          <button className="btn btn-outline w-full filter-clear-btn" onClick={clearFilters}>
             {t('marketplace.clearFilters')}
           </button>
         </aside>
@@ -569,25 +521,20 @@ export default function MarketplacePage() {
           {loading ? (
             <BrandedLoader />
           ) : filteredProducts.length > 0 ? (
-            <motion.div 
-              className="products-grid-view"
-              layout
-            >
-              <AnimatePresence mode="popLayout">
+            <>
+              <div className="products-grid-view">
                 {filteredProducts.map(product => (
-                  <motion.div
-                    key={product.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.95, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, scale: 0.95, filter: 'blur(4px)' }}
-                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    <ProductCard product={product} />
-                  </motion.div>
+                  <div key={product.id} className="grid-fade-in"><ProductCard product={product} /></div>
                 ))}
-              </AnimatePresence>
-            </motion.div>
+              </div>
+              {hasMore && (
+                <div ref={sentinelRef} className="grid-more">
+                  <button className="btn btn-outline" onClick={loadMore} disabled={loadingMore}>
+                    {loadingMore ? t('common.loading', 'Loading…') : t('marketplace.loadMore', 'Show more')}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
             <div className="empty-state">
               <Search size={40} className="text-muted mb-md" />

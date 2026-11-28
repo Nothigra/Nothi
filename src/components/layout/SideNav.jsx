@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Home, Compass, Trophy, Gift, Tag, ShoppingBag, Heart, MessageSquare, Bell, Users, Shield,
   LayoutDashboard, Plus, Package, Wallet, Store, Settings, LogOut, ShoppingCart, Search,
-  X, ChevronsUpDown, Palette, Globe,
+  X, ChevronsUpDown, Palette, Globe, BarChart3, Crown,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useGamification } from '../../context/GamificationContext';
@@ -246,7 +246,9 @@ export default function SideNav() {
               <Item {...p} to="/dashboard" exact icon={LayoutDashboard} label={t('nav.dashboard', 'Dashboard')} />
               <Item {...p} to="/dashboard/upload" icon={Plus} label={t('sb.publish', 'Publish a product')} />
               <Item {...p} to="/dashboard/products" icon={Package} label={t('sb.products', 'My products')} />
+              <Item {...p} to="/dashboard/analytics" icon={BarChart3} label={t('sb.analytics', 'Analytics')} />
               <Item {...p} to="/dashboard/payouts" icon={Wallet} label={t('sb.payouts', 'Payouts')} />
+              <Item {...p} to="/dashboard/subscription" icon={Crown} label={profile?.plan === 'pro' || profile?.plan === 'premium' ? t('sb.pro', 'Nothi Pro') : t('sb.goPro', 'Go Pro')} />
               {profile?.username && (
                 <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={t('sb.shop', 'My shop')} />
               )}

@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { shrinkImage } from '../../utils/mediaHelpers';
 import { User, Palette, DollarSign, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Camera } from 'lucide-react';
 import { resolveCustomTheme, THEME_PRESETS } from '../../utils/themeUtils';
 import AppearancePanel from '../../components/settings/AppearancePanel';
@@ -11,6 +12,10 @@ import Input from '../../components/ui/Input';
 import Textarea from '../../components/ui/Textarea';
 import { supabase, isMockMode, withTimeoutSafety, invokeFunction } from '../../lib/supabase';
 import './DashboardPages.css';
+import { Link, useSearchParams } from 'react-router';
+import { ChevronRight } from 'lucide-react';
+import { isNativeApp, tap } from '../../lib/native';
+import { useScreenTitle } from '../../lib/screenTitle';
 
 export default function DashboardSettings() {
   const { profile, updateProfile } = useAuth();
@@ -18,6 +23,10 @@ export default function DashboardSettings() {
   const { currency, changeCurrency } = useCurrency();
   
   const [activeTab, setActiveTab] = useState('profile');
+  // App: one section per screen (?section=profile), with a list of sections first
+  const [searchParams] = useSearchParams();
+  const appSection = isNativeApp ? searchParams.get('section') : null;
+  useScreenTitle('/dashboard/settings', appSection ? ({ profile: 'Public profile', software: 'Software', style: 'Style', theme: 'Appearance', currency: 'Currency' }[appSection] || null) : null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState(null);
 
@@ -110,15 +119,16 @@ export default function DashboardSettings() {
   }, [profile?.username, profile?.id]);
 
   const handleAvatarChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      let safeType = file.type || 'image/jpeg';
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(safeType)) {
-        safeType = 'image/jpeg';
-      }
-
+    const picked = e.target.files?.[0];
+    if (picked) {
       const uploadAvatar = async () => {
         try {
+          // A profile photo is never shown larger than ~160px: upload a small copy
+          const file = await shrinkImage(picked, 512);
+          let safeType = file.type || 'image/jpeg';
+          if (!['image/jpeg', 'image/png', 'image/webp'].includes(safeType)) {
+            safeType = 'image/jpeg';
+          }
           if (isMockMode) {
             // No real upload target in mock mode — just preview the local file
             await new Promise(r => setTimeout(r, 400));
@@ -267,15 +277,35 @@ export default function DashboardSettings() {
     setActiveTab(tabId);
   };
   const tabs = [
-    { id: 'profile', label: 'Public Profile', icon: User },
-    { id: 'software', label: 'Software Filters', icon: Monitor },
-    { id: 'style', label: 'Style Preferences', icon: Layers },
-    { id: 'theme', label: 'Appearance', icon: Palette },
-    { id: 'currency', label: 'Currency & Localization', icon: DollarSign },
+    { id: 'profile', label: 'Public Profile', icon: User, hint: 'Photo, name, bio, links' },
+    { id: 'software', label: 'Software Filters', icon: Monitor, hint: 'The tools you edit with' },
+    { id: 'style', label: 'Style Preferences', icon: Layers, hint: 'What you like to see first' },
+    { id: 'theme', label: 'Appearance', icon: Palette, hint: 'Light, dark or your own colours' },
+    { id: 'currency', label: 'Currency & Localization', icon: DollarSign, hint: 'Prices shown in your currency' },
   ];
+  const currentTab = appSection || activeTab;
+
+  if (isNativeApp && !appSection) {
+    return (
+      <div className="app-page">
+        <section className="app-group">
+          <div className="app-group-card">
+            {tabs.map(({ id, label, icon: Icon, hint }) => (
+              <Link key={id} to={`/dashboard/settings?section=${id}`} className="app-row app-row-2l" onClick={() => tap()}>
+                <span className="app-row-icon"><Icon size={18} /></span>
+                <span className="app-row-label">{label}<small>{hint}</small></span>
+                <ChevronRight size={18} className="app-row-chev" />
+              </Link>
+            ))}
+          </div>
+        </section>
+        <p className="app-version">Signed in as {profile?.email || profile?.username}</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="dashboard-page pb-2xl">
+    <div className={`dashboard-page pb-2xl ${appSection ? 'settings-app-section' : ''}`}>
       <div className="dashboard-page-header">
         <div>
           <h1 className="dashboard-title">Settings</h1>
@@ -316,7 +346,7 @@ export default function DashboardSettings() {
         </div>
 
         <div className="settings-content" style={{ flex: 1, minWidth: 0 }}>
-          {activeTab === 'profile' && (
+          {currentTab === 'profile' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
                 <h3 className="card-title text-lg">Public Profile</h3>
@@ -364,7 +394,7 @@ export default function DashboardSettings() {
                 <div className="form-group mb-xl max-w-md">
                   <Input
                     label="Username"
-                    prefix="Nothi.com/"
+                    prefix="@"
                     value={username}
                     onChange={handleUsernameChange}
                     maxLength={20}
@@ -424,7 +454,7 @@ export default function DashboardSettings() {
             </div>
           )}
 
-          {activeTab === 'software' && (
+          {currentTab === 'software' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
                 <h3 className="card-title text-lg">Software Preferences</h3>
@@ -452,7 +482,7 @@ export default function DashboardSettings() {
             </div>
           )}
 
-          {activeTab === 'style' && (
+          {currentTab === 'style' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
                 <h3 className="card-title text-lg">Style Preferences</h3>
@@ -480,7 +510,7 @@ export default function DashboardSettings() {
             </div>
           )}
 
-          {activeTab === 'theme' && (
+          {currentTab === 'theme' && (
             <AppearancePanel
               mode={draftTheme}
               colors={customColors}
@@ -490,7 +520,7 @@ export default function DashboardSettings() {
             />
           )}
 
-          {activeTab === 'currency' && (
+          {currentTab === 'currency' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
                 <h3 className="card-title text-lg">Currency & Localization</h3>
@@ -506,7 +536,7 @@ export default function DashboardSettings() {
                         className={`flex items-center gap-md p-md border rounded-lg transition-all ${isSelected ? 'border-accent bg-accent-subtle shadow-sm' : 'border-border bg-bg-card hover:border-tertiary'}`}
                         onClick={() => handleCurrencyChange(curr.code)}
                       >
-                        <div className={`w-10 h-10 rounded-full flex-center font-bold text-lg ${isSelected ? 'bg-accent text-white' : 'bg-bg-tertiary text-primary'}`}>
+                        <div className={`w-10 h-10 rounded-full flex-center font-bold text-lg ${isSelected ? 'bg-accent text-on-accent' : 'bg-bg-tertiary text-primary'}`}>
                           {curr.symbol}
                         </div>
                         <div className="text-left flex-1">

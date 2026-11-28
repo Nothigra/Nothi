@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Package, Sparkles, FolderArchive, Contrast, Music, MoveRight, LayoutTemplate, TerminalSquare, Layers, ChevronDown } from 'lucide-react';
+
 import { useTranslation } from 'react-i18next';
+import Words from '../ui/Words';
 import './Categories.css';
 
 const categories = [
@@ -19,46 +21,52 @@ const categories = [
 export default function Categories() {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  // Phones show 6 categories; the other 3 sit in a second grid that opens
+  // and closes with a CSS height animation (desktop always shows all).
+  const renderCard = (category) => {
+    const Icon = category.icon;
+    return (
+      <Link key={category.id} to={`/marketplace?category=${category.id}`} className="category-card">
+        <div className="category-icon-wrapper">
+          <Icon size={20} className="cat-icon" />
+        </div>
+        <div className="category-text">
+          <h3 className="category-name">{t(`categories.${category.id}`, category.name)}</h3>
+          <span className="category-desc">{t(`categories.${category.id}Desc`, category.description)}</span>
+        </div>
+      </Link>
+    );
+  };
 
   return (
     <section className="categories-section section">
-      <div className="container">
-        <div className="section-header" style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto var(--space-12) auto' }}>
-          <h2>{t('sections.browseCategories', 'Browse by Categories')}</h2>
-          <p className="text-muted">{t('sections.browseCategoriesDesc', 'Find the perfect assets for your next video project.')}</p>
+      <div className="nl-wrap">
+        <div className="section-header cat-head">
+          <span className="nl-eyebrow" data-reveal>Categories</span>
+          <h2 className="nl-words"><Words text={t('sections.browseCategories', 'Browse by Categories')} /></h2>
+          <p className="text-muted" data-reveal style={{ '--d': '.15s' }}>{t('sections.browseCategoriesDesc', 'Find the perfect assets for your next video project.')}</p>
         </div>
         
-        <div className={`categories-grid ${expanded ? 'expanded' : ''}`}>
-          {categories.map((category, index) => {
-            const Icon = category.icon;
-            return (
-              <Link 
-                key={category.id}
-                to={`/marketplace?category=${category.id}`} 
-                className="category-card"
-                data-index={index}
-              >
-                <div className="category-icon-wrapper">
-                  <Icon size={20} className="cat-icon" />
-                </div>
-                <div className="category-text">
-                  <h3 className="category-name">{t(`categories.${category.id}`, category.name)}</h3>
-                  <span className="category-desc">{t(`categories.${category.id}Desc`, category.description)}</span>
-                </div>
-              </Link>
-            );
-          })}
+        <div className="categories-grid" data-reveal style={{ '--d': '.2s' }}>
+          {categories.slice(0, 6).map(renderCard)}
+        </div>
+        <div className={`categories-extra ${expanded ? 'is-open' : ''}`}>
+          <div className="categories-extra-inner">
+            <div className="categories-grid">
+              {categories.slice(6).map(renderCard)}
+            </div>
+          </div>
         </div>
 
-        {!expanded && (
-          <button
-            type="button"
-            className="categories-show-more"
-            onClick={() => setExpanded(true)}
-          >
-            Show more categories <ChevronDown size={16} />
-          </button>
-        )}
+        <button
+          type="button"
+          className={`categories-show-more ${expanded ? 'is-open' : ''}`}
+          onClick={() => setExpanded(v => !v)}
+          aria-expanded={expanded}
+        >
+          {expanded ? t('sections.showFewerCategories', 'Show fewer categories') : t('sections.showMoreCategories', 'Show more categories')}
+          <ChevronDown size={16} className="categories-show-more-icon" />
+        </button>
       </div>
     </section>
   );

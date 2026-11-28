@@ -24,7 +24,10 @@
 // !! SETUP REQUIRED !!
 // Webhook endpoint registered at:
 //   https://wmnueemuldnhwzukckyi.supabase.co/functions/v1/stripe-webhook
-// Listening for: checkout.session.completed
+// Listening for: checkout.session.completed, checkout.session.async_payment_succeeded,
+//                customer.subscription.created, customer.subscription.updated,
+//                customer.subscription.deleted, charge.refunded,
+//                charge.dispute.created, charge.dispute.closed
 // Signing secret set via: npx supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
@@ -83,9 +86,45 @@ serve(async (req) => {
   }
 
   // ── Route events ──────────────────────────────────────────────────────────
+  // checkout.session.completed is routed on metadata.type:
+  //   'cart'         -> one or more products (create-checkout-session)
+  //   'boost'        -> paid product boost (create-boost-checkout)
+  //   'subscription' -> Nothi Pro subscription (create-subscription-checkout)
+  //   (none)         -> single product purchase (older create-checkout-session sessions)
   try {
-    if (event.type === 'checkout.session.completed') {
-      await handleCheckoutSessionCompleted(event.data.object as Stripe.Checkout.Session, stripe);
+    if (event.type === 'checkout.session.async_payment_succeeded') {
+      // Delayed payment methods (e.g. SEPA): completed arrives 'unpaid', the
+      // money lands later with this event.
+      const session = event.data.object as Stripe.Checkout.Session;
+      const type = session.metadata?.type;
+      if (type === 'boost') await handleBoostPaid(session);
+      else if (type === 'cart') await handleCartPaid(session, stripe);
+      else if (type !== 'subscription') await handleCheckoutSessionCompleted(session, stripe);
+    } else if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const type = session.metadata?.type;
+      if (type === 'boost') {
+        await handleBoostPaid(session);
+      } else if (type === 'cart') {
+        await handleCartPaid(session, stripe);
+      } else if (type === 'subscription') {
+        await handleSubscriptionCheckout(session, stripe);
+      } else {
+        await handleCheckoutSessionCompleted(session, stripe);
+      }
+    } else if (event.type === 'charge.refunded') {
+      await handleChargeRefunded(event.data.object as Stripe.Charge, stripe);
+    } else if (event.type === 'charge.dispute.created') {
+      await handleDispute(event.data.object as Stripe.Dispute, stripe, 'opened');
+    } else if (event.type === 'charge.dispute.closed') {
+      const d = event.data.object as Stripe.Dispute;
+      await handleDispute(d, stripe, d.status === 'won' ? 'won' : 'lost');
+    } else if (
+      event.type === 'customer.subscription.created' ||
+      event.type === 'customer.subscription.updated' ||
+      event.type === 'customer.subscription.deleted'
+    ) {
+      await syncSubscription(event.data.object as Stripe.Subscription, stripe);
     }
     // Other event types are acknowledged but not processed
   } catch (err) {
@@ -109,6 +148,14 @@ async function handleCheckoutSessionCompleted(
   stripe: Stripe  // used for fetching balance_transaction
 ) {
   const { product_id, buyer_id, seller_id, price_paid } = session.metadata ?? {};
+
+  // Delayed payment methods (e.g. SEPA) complete the session BEFORE the money
+  // arrives ('unpaid'). The purchase is only created once it's actually paid —
+  // then checkout.session.async_payment_succeeded brings us back here.
+  if (session.payment_status !== 'paid') {
+    console.log(`Product session ${session.id} not paid yet (${session.payment_status}) — waiting`);
+    return;
+  }
 
   if (!product_id || !buyer_id || !seller_id || !price_paid) {
     console.error('checkout.session.completed missing required metadata:', session.metadata);
@@ -200,7 +247,7 @@ async function handleCheckoutSessionCompleted(
       seller_id,
       product_id,
       price_paid:               pricePaidFloat,
-      currency:                 session.currency?.toUpperCase() ?? 'USD',
+      currency:                 session.currency?.toUpperCase() ?? 'EUR',
       is_free:                  false,
       status:                   'completed',
       stripe_payment_intent_id: paymentIntentId,
@@ -213,7 +260,13 @@ async function handleCheckoutSessionCompleted(
   if (error) {
     if (error.code === '23505') {
       // 23505 is PostgreSQL unique_violation. We hit the unique_buyer_product constraint.
-      console.log(`Duplicate purchase blocked by DB constraint for buyer=${buyer_id} product=${product_id}`);
+      // A buyer re-buying something that was refunded before: reuse that row.
+      const revived = await reviveRefunded(supabaseAdmin, buyer_id, product_id, {
+        seller_id, price_paid: pricePaidFloat, currency: session.currency?.toUpperCase() ?? 'EUR',
+        stripe_payment_intent_id: paymentIntentId, platform_fee_cents: platformFeeCents,
+        stripe_fee_cents: stripeFeeCents, seller_amount_cents: sellerAmountCents,
+      });
+      if (!revived) console.log(`Duplicate purchase blocked by DB constraint for buyer=${buyer_id} product=${product_id}`);
       return; // Acknowledge success to Stripe so it stops retrying this event
     }
     console.error('Failed to insert purchase:', error);
@@ -225,4 +278,344 @@ async function handleCheckoutSessionCompleted(
     `Purchase created: product=${product_id} buyer=${buyer_id} pi=${paymentIntentId} ` +
     `platform_fee=${platformFeeCents}¢ seller_amount=${sellerAmountCents}¢`
   );
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Cart purchases (one Checkout Session, one or more products, any sellers)
+// ─────────────────────────────────────────────────────────────────────────
+// One purchase row per product, each with its own split. The single Stripe
+// processing fee of the charge is shared between the products in proportion
+// to their price (the last item takes the rounding remainder), so the rows
+// always add up exactly to the charge. All rows share the payment intent;
+// settle-pending-payouts makes one transfer per row from that same charge.
+async function handleCartPaid(session: Stripe.Checkout.Session, stripe: Stripe) {
+  if (session.payment_status !== 'paid') {
+    console.log(`Cart session ${session.id} not paid yet (${session.payment_status}) — waiting`);
+    return;
+  }
+  const checkoutId = session.metadata?.checkout_id;
+  if (!checkoutId) {
+    console.error(`Cart session ${session.id} has no checkout_id`);
+    return; // bad metadata: don't make Stripe retry forever
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
+  const { data: cart, error: cartError } = await supabaseAdmin
+    .from('checkout_carts')
+    .select('id, buyer_id, items, total_cents, stripe_session_id, completed_at')
+    .eq('id', checkoutId)
+    .maybeSingle();
+  if (cartError) throw new Error(`Could not load cart ${checkoutId}: ${cartError.message}`);
+  if (!cart) {
+    console.error(`Cart ${checkoutId} not found for session ${session.id} — needs manual review`);
+    return;
+  }
+  if (cart.completed_at) {
+    console.log(`Cart ${checkoutId} already processed — skipping`);
+    return;
+  }
+  if (cart.stripe_session_id && cart.stripe_session_id !== session.id) {
+    console.error(`Cart ${checkoutId} belongs to session ${cart.stripe_session_id}, not ${session.id} — skipping`);
+    return;
+  }
+  if (session.amount_total !== cart.total_cents || (session.currency ?? '').toLowerCase() !== 'eur') {
+    console.error(`Cart ${checkoutId}: session charged ${session.amount_total} ${session.currency}, cart says ${cart.total_cents} eur — needs manual review`);
+    return;
+  }
+
+  const paymentIntentId = typeof session.payment_intent === 'string'
+    ? session.payment_intent
+    : session.payment_intent?.id ?? null;
+  if (!paymentIntentId) throw new Error(`Cart session ${session.id} has no payment intent yet`);
+
+  // Real Stripe processing fee of the whole charge (retry until it exists)
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+    expand: ['latest_charge.balance_transaction'],
+  });
+  const balanceTransaction = (paymentIntent.latest_charge as any)?.balance_transaction;
+  if (!balanceTransaction || typeof balanceTransaction === 'string') {
+    throw new Error('Balance transaction not yet available on the payment intent');
+  }
+  const stripeFeeTotal: number = balanceTransaction.fee ?? 0;
+
+  const items = (cart.items ?? []) as { product_id: string; seller_id: string; price_cents: number }[];
+  let feeLeft = stripeFeeTotal;
+
+  for (let idx = 0; idx < items.length; idx++) {
+    const item = items[idx];
+    const isLast = idx === items.length - 1;
+    const stripeFeeCents = isLast
+      ? feeLeft
+      : Math.round(stripeFeeTotal * item.price_cents / cart.total_cents);
+    feeLeft -= stripeFeeCents;
+
+    const platformFeeCents = Math.round(item.price_cents * PLATFORM_COMMISSION_RATE);
+    const sellerAmountCents = item.price_cents - platformFeeCents - stripeFeeCents;
+
+    const { error } = await supabaseAdmin
+      .from('purchases')
+      .insert([{
+        buyer_id:                 cart.buyer_id,
+        seller_id:                item.seller_id,
+        product_id:               item.product_id,
+        price_paid:               item.price_cents / 100,
+        currency:                 'EUR',
+        is_free:                  false,
+        status:                   'completed',
+        stripe_payment_intent_id: paymentIntentId,
+        platform_fee_cents:       platformFeeCents,
+        stripe_fee_cents:         stripeFeeCents,
+        seller_amount_cents:      sellerAmountCents,
+      }]);
+
+    if (error) {
+      if (error.code === '23505') {
+        const revived = await reviveRefunded(supabaseAdmin, cart.buyer_id, item.product_id, {
+          seller_id: item.seller_id, price_paid: item.price_cents / 100, currency: 'EUR',
+          stripe_payment_intent_id: paymentIntentId, platform_fee_cents: platformFeeCents,
+          stripe_fee_cents: stripeFeeCents, seller_amount_cents: sellerAmountCents,
+        });
+        if (revived) continue;
+        // Already owned: either a webhook retry (row already created) or the
+        // buyer bought it twice in parallel checkouts.
+        const { data: existing } = await supabaseAdmin
+          .from('purchases')
+          .select('stripe_payment_intent_id')
+          .eq('buyer_id', cart.buyer_id)
+          .eq('product_id', item.product_id)
+          .maybeSingle();
+        if (existing?.stripe_payment_intent_id !== paymentIntentId) {
+          console.error(
+            `DOUBLE PAYMENT: buyer ${cart.buyer_id} already owned product ${item.product_id} ` +
+            `but paid ${item.price_cents}¢ again in ${paymentIntentId} — refund manually`
+          );
+        }
+        continue;
+      }
+      throw new Error(`Database insert failed for product ${item.product_id}: ${error.message}`);
+    }
+  }
+
+  await supabaseAdmin
+    .from('checkout_carts')
+    .update({ completed_at: new Date().toISOString(), stripe_session_id: session.id })
+    .eq('id', cart.id);
+
+  console.log(`Cart ${cart.id} paid: ${items.length} product(s), pi=${paymentIntentId}, stripe_fee=${stripeFeeTotal}¢`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Paid boosts
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleBoostPaid(session: Stripe.Checkout.Session) {
+  if (session.payment_status !== 'paid') {
+    console.log(`Boost session ${session.id} not paid (${session.payment_status}) — skipping`);
+    return;
+  }
+  const { seller_id, product_id, days } = session.metadata ?? {};
+  if (!seller_id || !product_id || !days) {
+    console.error('Boost session missing metadata:', session.metadata);
+    return; // bad metadata: don't make Stripe retry forever
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
+  // grant_paid_boost is idempotent on the checkout session id (Stripe retries).
+  const { data, error } = await supabaseAdmin.rpc('grant_paid_boost', {
+    p_seller_id: seller_id,
+    p_product_id: product_id,
+    p_days: parseInt(days, 10),
+    p_session_id: session.id,
+    p_amount_cents: session.amount_total ?? null,
+  });
+
+  if (error) {
+    if (error.message?.includes('PRODUCT_NOT_FOUND')) {
+      // Product deleted between payment and webhook — nothing to boost.
+      // The payment should be refunded manually from the Stripe dashboard.
+      console.error(`Paid boost for missing product ${product_id} (session ${session.id}) — needs manual refund`);
+      return;
+    }
+    throw new Error(`grant_paid_boost failed: ${error.message}`);
+  }
+  console.log(`Boost applied: product=${product_id} days=${days} session=${session.id}`, data);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pro subscription
+// ─────────────────────────────────────────────────────────────────────────────
+// Statuses that keep Pro active. past_due = Stripe is still retrying the card,
+// so we keep the member's benefits during that grace period.
+const PRO_STATUSES = ['active', 'trialing', 'past_due'];
+
+async function handleSubscriptionCheckout(session: Stripe.Checkout.Session, stripe: Stripe) {
+  const subscriptionId = typeof session.subscription === 'string'
+    ? session.subscription
+    : session.subscription?.id;
+  if (!subscriptionId) {
+    console.error(`Subscription checkout ${session.id} has no subscription id`);
+    return;
+  }
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  await syncSubscription(subscription, stripe, session.metadata?.user_id ?? session.client_reference_id ?? undefined);
+}
+
+// Order-independent: Stripe does not deliver events in order, and a retried
+// event carries a STALE copy of the subscription. So we never trust the event
+// payload for the decision — we ask Stripe for ALL of this customer's
+// subscriptions right now and derive the plan from the best one. Replaying any
+// event, in any order, always converges to the same (correct) state.
+async function syncSubscription(eventSub: Stripe.Subscription, stripe: Stripe, userIdHint?: string) {
+  const supabaseAdmin = createClient(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
+  const customerId = typeof eventSub.customer === 'string'
+    ? eventSub.customer
+    : eventSub.customer.id;
+
+  // Resolve the profile: metadata first, then the saved Stripe customer id.
+  let userId = eventSub.metadata?.user_id ?? userIdHint ?? null;
+  if (!userId) {
+    const { data: byCustomer } = await supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .eq('stripe_customer_id', customerId)
+      .maybeSingle();
+    userId = byCustomer?.id ?? null;
+  }
+  if (!userId) {
+    console.error(`No profile found for subscription ${eventSub.id} (customer ${customerId})`);
+    return;
+  }
+
+  const { data: all } = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 20 });
+  const subs = all ?? [];
+  const rank = (s: Stripe.Subscription) =>
+    s.status === 'active' || s.status === 'trialing' ? 2 : s.status === 'past_due' ? 1 : 0;
+  // Best = a Pro-granting one if any (active > past_due), newest first.
+  const best = [...subs].sort((a, b) => rank(b) - rank(a) || b.created - a.created)[0] ?? eventSub;
+  const isActive = PRO_STATUSES.includes(best.status);
+
+  const item = best.items?.data?.[0];
+  const periodEnd = (best as any).current_period_end ?? (item as any)?.current_period_end ?? null;
+
+  const { error } = await supabaseAdmin
+    .from('profiles')
+    .update({
+      plan: isActive ? 'pro' : 'free',
+      stripe_customer_id: customerId,
+      subscription_id: best.id,
+      subscription_status: best.status,
+      subscription_interval: item?.price?.recurring?.interval ?? null,
+      subscription_current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
+      subscription_cancel_at_period_end: best.cancel_at_period_end ?? false,
+    })
+    .eq('id', userId);
+
+  if (error) throw new Error(`Failed to sync subscription: ${error.message}`);
+  console.log(`Subscription synced: user=${userId} best=${best.id} status=${best.status} plan=${isActive ? 'pro' : 'free'} (event sub ${eventSub.id})`);
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Refunds and disputes
+// ─────────────────────────────────────────────────────────────────────────
+// A refunded or disputed sale must not stay in the buyer's library, and the
+// seller must not keep money Nothi gave back. Rows still waiting for payout are
+// simply never paid (settle-pending-payouts only pays 'completed' rows). Rows
+// already paid get their transfer reversed.
+const admin = () => createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+const piOf = (x: string | { id: string } | null | undefined) => (typeof x === 'string' ? x : x?.id ?? null);
+
+async function reverseTransfer(stripe: Stripe, row: { id: string; stripe_transfer_id: string | null; seller_amount_cents: number | null }) {
+  const tr = row.stripe_transfer_id;
+  if (!tr || !tr.startsWith('tr_')) return null;
+  try {
+    const rev = await stripe.transfers.createReversal(tr, {
+      amount: row.seller_amount_cents ?? undefined,
+      metadata: { purchase_id: row.id },
+    }, { idempotencyKey: `reverse-${row.id}` });
+    return rev.id;
+  } catch (err) {
+    // Already reversed, or the seller's balance is empty: Stripe keeps the
+    // negative balance on their account; log it for a manual look.
+    console.error(`Could not reverse transfer ${tr} for purchase ${row.id}: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+async function handleChargeRefunded(charge: Stripe.Charge, stripe: Stripe) {
+  const pi = piOf(charge.payment_intent as any);
+  if (!pi) return;
+  const db = admin();
+  const { data: rows, error } = await db.from('purchases')
+    .select('id, status, price_paid, stripe_transfer_id, seller_amount_cents')
+    .eq('stripe_payment_intent_id', pi);
+  if (error) throw new Error(`refund lookup failed: ${error.message}`);
+  if (!rows?.length) return;
+
+  const full = (charge.amount_refunded ?? 0) >= charge.amount;
+  let targets = rows.filter((r) => r.status === 'completed');
+  if (!full) {
+    // Partial refund of a cart: refund the items whose prices add up to the
+    // refunded amount (largest first). Anything that doesn't match is logged.
+    let left = charge.amount_refunded ?? 0;
+    const already = rows.filter((r) => r.status === 'refunded').reduce((s, r) => s + Math.round(Number(r.price_paid) * 100), 0);
+    left -= already;
+    const picked: typeof targets = [];
+    for (const r of [...targets].sort((a, b) => Number(b.price_paid) - Number(a.price_paid))) {
+      const c = Math.round(Number(r.price_paid) * 100);
+      if (c <= left) { picked.push(r); left -= c; }
+    }
+    if (left !== 0) console.error(`Partial refund on ${pi} does not match item prices (${left}¢ left) — review manually`);
+    targets = picked;
+  }
+  for (const r of targets) {
+    await reverseTransfer(stripe, r);
+    await db.from('purchases').update({ status: 'refunded', refunded_at: new Date().toISOString() }).eq('id', r.id);
+  }
+  console.log(`Refund on ${pi}: ${targets.length} purchase(s) marked refunded`);
+}
+
+async function handleDispute(dispute: Stripe.Dispute, stripe: Stripe, state: 'opened' | 'won' | 'lost') {
+  const db = admin();
+  let pi = piOf(dispute.payment_intent as any);
+  if (!pi && dispute.charge) {
+    const ch = await stripe.charges.retrieve(typeof dispute.charge === 'string' ? dispute.charge : dispute.charge.id);
+    pi = piOf(ch.payment_intent as any);
+  }
+  if (!pi) return;
+  const { data: rows } = await db.from('purchases')
+    .select('id, status, stripe_transfer_id, seller_amount_cents')
+    .eq('stripe_payment_intent_id', pi);
+  for (const r of rows ?? []) {
+    if (state === 'opened' && r.status === 'completed') {
+      const rev = await reverseTransfer(stripe, r);
+      await db.from('purchases').update({ status: 'disputed', ...(rev ? { stripe_transfer_id: null } : {}) }).eq('id', r.id);
+    } else if (state === 'won' && r.status === 'disputed') {
+      await db.from('purchases').update({ status: 'completed' }).eq('id', r.id);
+    } else if (state === 'lost' && r.status === 'disputed') {
+      await db.from('purchases').update({ status: 'refunded', refunded_at: new Date().toISOString() }).eq('id', r.id);
+    }
+  }
+  console.log(`Dispute ${dispute.id} ${state} on ${pi}: ${rows?.length ?? 0} purchase(s)`);
+}
+
+// A product bought again after a refund: the old row (unique per buyer+product)
+// becomes the new purchase.
+async function reviveRefunded(db: any, buyerId: string, productId: string, fields: Record<string, unknown>) {
+  const { data } = await db.from('purchases')
+    .update({ ...fields, status: 'completed', is_free: false, refunded_at: null, stripe_transfer_id: null,
+              purchased_at: new Date().toISOString() })
+    .eq('buyer_id', buyerId).eq('product_id', productId).eq('status', 'refunded')
+    .select('id');
+  return !!(data && data.length);
 }

@@ -1,8 +1,13 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import * as store from '../lib/accountStore';
 
 const CurrencyContext = createContext();
+
+// Every amount stored in the database (product prices, price_paid, revenue,
+// seller_amount_cents...) is in EUR, and Stripe charges in EUR. Other
+// currencies are a display-only conversion of that EUR amount.
+export const BASE_CURRENCY = 'EUR';
 
 // Static fallback rates (USD base) — used when API is unavailable
 const STATIC_RATES = {
@@ -17,6 +22,16 @@ const CURRENCY_SYMBOLS = {
   SGD: 'S$', AED: 'د.إ', KRW: '₩', ZAR: 'R'
 };
 
+// Building an Intl.NumberFormat is slow (it was the top cost when a list of
+// cards rendered), so each one is built once and reused.
+const EUR_FORMAT = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: BASE_CURRENCY });
+const formatters = new Map();
+function currencyFormatter(currency) {
+  let f = formatters.get(currency);
+  if (!f) { f = new Intl.NumberFormat('en-US', { style: 'currency', currency }); formatters.set(currency, f); }
+  return f;
+}
+
 export function CurrencyProvider({ children }) {
   const { profile, isAuthenticated, isMockMode } = useAuth();
 
@@ -29,7 +44,7 @@ export function CurrencyProvider({ children }) {
         if (account?.currency) return account.currency;
       }
     }
-    return 'USD';
+    return BASE_CURRENCY;
   });
 
   const [rates, setRates] = useState(STATIC_RATES);
@@ -73,24 +88,38 @@ export function CurrencyProvider({ children }) {
     }
   }, [isMockMode]);
 
-  const convertPrice = useCallback((usdAmount) => {
-    const rate = rates[currency] || 1;
-    return usdAmount * rate;
+  // `rates` are quoted against USD, so EUR -> X = amount / rate(EUR) * rate(X).
+  const convertPrice = useCallback((eurAmount) => {
+    const amount = Number(eurAmount) || 0;
+    if (currency === BASE_CURRENCY) return amount;
+    const eurRate = rates[BASE_CURRENCY] || STATIC_RATES[BASE_CURRENCY];
+    const targetRate = rates[currency];
+    if (!eurRate || !targetRate) return amount;
+    return (amount / eurRate) * targetRate;
   }, [currency, rates]);
 
-  const formatPrice = useCallback((usdAmount) => {
-    const converted = convertPrice(usdAmount);
-    const parts = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currency
-    }).formatToParts(converted);
-    
+  // Always shows the real EUR amount, whatever currency the viewer picked.
+  // Use it wherever the exact charged/earned figure matters.
+  const formatEur = useCallback((eurAmount) => EUR_FORMAT.format(Number(eurAmount) || 0), []);
+
+  const isConverted = currency !== BASE_CURRENCY;
+
+  const formatPrice = useCallback((eurAmount) => {
+    const converted = convertPrice(eurAmount);
+    const parts = currencyFormatter(currency).formatToParts(converted);
+
     const customSymbol = CURRENCY_SYMBOLS[currency] || currency;
     return parts.map(p => p.type === 'currency' ? customSymbol : p.value).join('');
   }, [currency, convertPrice]);
 
+  // One stable object: screens that read prices only re-render when the currency or rates change
+  const value = useMemo(
+    () => ({ currency, changeCurrency, convertPrice, formatPrice, formatEur, isConverted, rates, CURRENCY_SYMBOLS }),
+    [currency, changeCurrency, convertPrice, formatPrice, formatEur, isConverted, rates],
+  );
+
   return (
-    <CurrencyContext.Provider value={{ currency, changeCurrency, convertPrice, formatPrice, rates, CURRENCY_SYMBOLS }}>
+    <CurrencyContext.Provider value={value}>
       {children}
     </CurrencyContext.Provider>
   );

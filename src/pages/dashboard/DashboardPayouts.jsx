@@ -1,223 +1,17 @@
-import { useState, useEffect } from 'react';
-import { useLocation } from 'react-router';
 import { 
   DollarSign, ArrowUpRight, Clock, CheckCircle2, AlertCircle, 
-  Landmark, ArrowRight, Wallet, History, FileText, ExternalLink,
-  AlertTriangle, ChevronRight, Download, HelpCircle, Info, Lock, ShieldAlert, Sparkles, RefreshCw
+  Landmark, Wallet, History, FileText, ExternalLink,
+  AlertTriangle, Download, Info
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import { useCurrency } from '../../context/CurrencyContext';
-import { supabase, withTimeoutSafety, invokeFunction, isMockMode } from '../../lib/supabase';
+import { isMockMode } from '../../lib/supabase';
 import CurrencyInput from '../../components/ui/CurrencyInput';
 import './DashboardPages.css';
+import { usePayouts } from '../../hooks/usePayouts';
+import { PLATFORM_FEE_PCT, PAYMENT_FEES, PAYOUT_FEES, payoutFeeCents } from '../../config/plans';
+import SocialIcon from '../../components/common/SocialIcon';
 
 export default function DashboardPayouts() {
-  const { profile, updateProfile } = useAuth();
-  const { formatPrice } = useCurrency();
-  const location = useLocation();
-  const [withdrawAmount, setWithdrawAmount] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [message, setMessage] = useState(null);
-  const [stripeConnecting, setStripeConnecting] = useState(false);
-  const [stripeMessage, setStripeMessage] = useState(null);
-  const [isManagingStripe, setIsManagingStripe] = useState(false);
-  const [stripeStatus, setStripeStatus] = useState(null);
-  const [stripeStatusLoading, setStripeStatusLoading] = useState(false);
-  // Real pending balance: SUM of seller_amount_cents where stripe_transfer_id IS NULL
-  const [pendingBalanceCents, setPendingBalanceCents] = useState(null);
-  const [isSettling, setIsSettling] = useState(false);
-  const [transfers, setTransfers] = useState([]);
-  const [loadingTransfers, setLoadingTransfers] = useState(true);
-
-  useEffect(() => {
-    const fetchTransfers = async () => {
-      if (!profile?.id || isMockMode) {
-        setLoadingTransfers(false);
-        return;
-      }
-      const { data } = await withTimeoutSafety(() =>
-        supabase
-          .from('purchases')
-          .select('id, purchased_at, seller_amount_cents, stripe_transfer_id, product:products(title)')
-          .eq('seller_id', profile.id)
-          .not('stripe_transfer_id', 'is', null)
-          .order('purchased_at', { ascending: false })
-      ).catch((err) => {
-        console.error('Error fetching transfers:', err);
-        return { data: null };
-      });
-
-      if (data) setTransfers(data);
-      setLoadingTransfers(false);
-    };
-    fetchTransfers();
-  }, [profile?.id, isMockMode]);
-
-  const balance = (profile?.balance || 0) / 100; // cents to dollars
-  const totalRevenue = profile?.revenue || 0; // already in dollars/cents from backfill
-  const lifetimeWithdrawals = transfers.reduce((sum, t) => sum + (t.seller_amount_cents || 0), 0) / 100;
-
-  // Derived charge-readiness signals — based on LIVE Stripe data, not just ID presence.
-  const hasStripeAccount  = !!profile?.stripe_account_id;
-  const isChargeReady     = stripeStatus?.charges_enabled === true;
-  const isTransfersActive = stripeStatus?.transfers_active === true;
-  const isFullyConnected  = isChargeReady && isTransfersActive;
-  const isPendingVerify   = hasStripeAccount && !isFullyConnected;
-
-  // Fetch live Stripe account status on mount
-  useEffect(() => {
-    if (!profile?.stripe_account_id) return;
-    setStripeStatusLoading(true);
-    withTimeoutSafety(() => invokeFunction('get-stripe-account-status'), 10000)
-      .then((data) => {
-        if (data && !data.error) setStripeStatus(data);
-      })
-      .catch(() => {/* non-fatal — UI stays in loading state */})
-      .finally(() => setStripeStatusLoading(false));
-  }, [profile?.stripe_account_id]);
-
-  // Fetch real pending balance: SUM(seller_amount_cents) WHERE stripe_transfer_id IS NULL
-  useEffect(() => {
-    if (!profile?.id) return;
-    if (isMockMode) {
-      setPendingBalanceCents(profile.balance || 0);
-      return;
-    }
-    
-    supabase
-      .from('purchases')
-      .select('seller_amount_cents')
-      .eq('seller_id', profile.id)
-      .is('stripe_transfer_id', null)
-      .gt('seller_amount_cents', 0)
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Error fetching pending balance:', error);
-          setPendingBalanceCents(0);
-        } else if (data) {
-          const total = data.reduce((sum, row) => sum + (row.seller_amount_cents || 0), 0);
-          setPendingBalanceCents(total);
-        } else {
-          setPendingBalanceCents(0);
-        }
-      })
-      .catch((err) => {
-        console.error('Caught error fetching pending balance:', err);
-        setPendingBalanceCents(0);
-      });
-  }, [profile?.id, isMockMode]);
-
-  // Handle Stripe's redirect back to this page after onboarding
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (params.get('stripe_return') === '1') {
-      window.history.replaceState({}, '', location.pathname);
-      // Attempt to settle pending payouts now that the seller has connected.
-      // charges_enabled may not be true yet — settle-pending-payouts handles
-      // this gracefully and returns not_ready:true if so. Seller can retry
-      // via 'Request Payout' button once Stripe finishes verification.
-      withTimeoutSafety(() => invokeFunction('settle-pending-payouts'))
-        .then((data) => {
-          if (data?.not_ready) {
-            setStripeMessage({ type: 'success', text: 'Stripe account connected! Your pending earnings will be transferred once Stripe completes verification — click "Request Payout" to check.' });
-          } else if (data?.settled > 0) {
-            setStripeMessage({ type: 'success', text: `Stripe account connected! $${(data.total_cents / 100).toFixed(2)} in pending earnings has been transferred to your account.` });
-            setPendingBalanceCents(0);
-          } else {
-            setStripeMessage({ type: 'success', text: 'Your Stripe account is connected! Future sales will be transferred automatically.' });
-          }
-        })
-        .catch(() => {
-          setStripeMessage({ type: 'success', text: 'Your Stripe account is connected! Click "Request Payout" to transfer your pending earnings.' });
-        });
-    }
-    if (params.get('stripe_refresh') === '1') {
-      window.history.replaceState({}, '', location.pathname);
-      setStripeMessage({ type: 'warning', text: 'Your Stripe onboarding link expired. Please click below to continue.' });
-    }
-  }, [location.search]);
-
-  const handleConnectStripe = async () => {
-    setStripeConnecting(true);
-    setStripeMessage(null);
-    try {
-      const data = await withTimeoutSafety(() => invokeFunction('create-stripe-connect-account'));
-      if (data?.error) throw new Error(data.error);
-      window.location.href = data.url;
-    } catch (err) {
-      console.error('Stripe connect error:', err);
-      setStripeMessage({ type: 'error', text: err.message || 'Failed to start Stripe onboarding. Please try again.' });
-    } finally {
-      setStripeConnecting(false);
-    }
-  };
-
-  // For already-connected sellers: opens the real Stripe Express Dashboard
-  // (balance, payout history, bank settings) — NOT the onboarding flow.
-  // Uses create-stripe-login-link which calls stripe.accounts.createLoginLink().
-  const handleManageStripe = async () => {
-    setIsManagingStripe(true);
-    setStripeMessage(null);
-    try {
-      const data = await withTimeoutSafety(() => invokeFunction('create-stripe-login-link'));
-      if (data?.error) throw new Error(data.error);
-      window.open(data.url, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      console.error('Stripe login link error:', err);
-      setStripeMessage({ type: 'error', text: err.message || 'Failed to open Stripe Dashboard. Please try again.' });
-    } finally {
-      setIsManagingStripe(false);
-    }
-  };
-
-  const handleRequestPayout = async () => {
-    setIsSettling(true);
-    setStripeMessage(null);
-    try {
-      const data = await withTimeoutSafety(() => invokeFunction('settle-pending-payouts'));
-      console.log('[DEBUG] settle-pending-payouts raw response:', JSON.stringify(data));
-      if (data?.not_ready) {
-        setStripeMessage({ type: 'warning', text: 'Your Stripe account isn\'t fully verified yet. Please check back in a few minutes.' });
-      } else if (data?.settled > 0) {
-        setStripeMessage({ type: 'success', text: `$${(data.total_cents / 100).toFixed(2)} transferred to your Stripe account successfully.` });
-        setPendingBalanceCents(0);
-      } else {
-        setStripeMessage({ type: 'success', text: 'No pending earnings to transfer right now.' });
-      }
-    } catch (err) {
-      setStripeMessage({ type: 'error', text: err.message || 'Payout request failed. Please try again.' });
-    } finally {
-      setIsSettling(false);
-    }
-  };
-
-  const handleWithdraw = async () => {
-    const amount = parseFloat(withdrawAmount);
-    if (!amount || amount <= 0) {
-      setMessage({ type: 'error', text: 'Please enter a valid amount.' });
-      return;
-    }
-    if (amount > balance) {
-      setMessage({ type: 'error', text: 'Insufficient balance.' });
-      return;
-    }
-
-    setIsProcessing(true);
-    setMessage(null);
-
-    // MOCK: simulate withdrawal processing
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    const newBalance = Math.round((balance - amount) * 100); // back to cents
-    await updateProfile({ balance: newBalance });
-    setWithdrawAmount('');
-    setIsProcessing(false);
-    setMessage({ type: 'success', text: `Successfully withdrew ${formatPrice(amount)}. Funds will arrive in 3-5 business days.` });
-  };
-
-  const handleMax = () => {
-    setWithdrawAmount(balance.toString());
-  };
+  const { payoutMethod, paypalEmail, setPaypalEmail, savePayoutSettings, isSavingPayout, balance, earnings, formatEur, handleConnectStripe, handleManageStripe, handleMax, handleRequestPayout, handleWithdraw, isDetailsSubmitted, isFullyConnected, isManagingStripe, isPendingVerify, isProcessing, isSettling, loadingTransfers, message, pendingBalanceCents, profile, stripeConnecting, stripeMessage, stripeStatusLoading, transfers, withdrawAmount, setWithdrawAmount } = usePayouts();
 
   return (
     <div className="dashboard-page pb-2xl">
@@ -228,36 +22,58 @@ export default function DashboardPayouts() {
         </div>
       </div>
 
+      {isMockMode ? (
       <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="premium-stat-card">
           <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Available Balance</p>
-          <h3 className="text-3xl font-bold font-display text-primary">{formatPrice(balance)}</h3>
-          <p className="text-sm text-secondary mt-sm">Ready to withdraw</p>
+          <h3 className="text-3xl font-bold font-display text-primary">{formatEur(balance)}</h3>
+          <p className="text-sm text-secondary mt-sm">Ready to withdraw (demo)</p>
         </div>
+      </div>
+      ) : (
+      <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Pending Balance</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">To Be Transferred</p>
           <h3 className="text-3xl font-bold font-display text-primary">
-            {pendingBalanceCents === null ? '...' : `$${(pendingBalanceCents / 100).toFixed(2)}`}
+            {earnings === null ? '…' : formatEur(earnings.pendingCents / 100)}
           </h3>
           <p className="text-sm text-secondary mt-sm flex items-center gap-xs">
-            {isChargeReady
-              ? <><CheckCircle2 size={14} className="text-success" /> Ready to settle</>  
-              : <><Clock size={14} /> Connect Stripe to receive</>}
+            {payoutMethod === 'paypal'
+              ? (profile?.paypal_email ? <><CheckCircle2 size={14} className="text-success" /> Paid to your PayPal</> : <><Clock size={14} /> Add your PayPal email</>)
+              : isFullyConnected
+                ? <><CheckCircle2 size={14} className="text-success" /> Ready to transfer</>
+                : <><Clock size={14} /> Connect Stripe to receive</>}
           </p>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Lifetime Earnings</p>
-          <h3 className="text-3xl font-bold font-display text-primary">{formatPrice(totalRevenue)}</h3>
-          <p className="text-sm text-secondary mt-sm">Since your first sale</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Total Transferred</p>
+          <h3 className="text-3xl font-bold font-display text-primary">
+            {earnings === null ? '…' : formatEur(earnings.transferredCents / 100)}
+          </h3>
+          <p className="text-sm text-secondary mt-sm flex items-center gap-xs"><CheckCircle2 size={14} className="text-success" /> Sent to Stripe or PayPal</p>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Total Withdrawn</p>
-          <h3 className="text-3xl font-bold font-display text-primary">{formatPrice(lifetimeWithdrawals)}</h3>
-          <p className="text-sm text-secondary mt-sm flex items-center gap-xs"><CheckCircle2 size={14} className="text-success" /> Safely transferred</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Net Earnings</p>
+          <h3 className="text-3xl font-bold font-display text-primary">
+            {earnings === null ? '…' : formatEur(earnings.netCents / 100)}
+          </h3>
+          <p className="text-sm text-secondary mt-sm">Your share, after fees</p>
+        </div>
+        <div className="premium-stat-card">
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Gross Sales</p>
+          <h3 className="text-3xl font-bold font-display text-primary">
+            {earnings === null ? '…' : formatEur(earnings.grossCents / 100)}
+          </h3>
+          <p className="text-sm text-secondary mt-sm">
+            {earnings === null ? '' : `${earnings.paidSales} paid sale${earnings.paidSales === 1 ? '' : 's'}`}
+          </p>
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-xl mb-xl">
+        {isMockMode ? (
+        <>
         {/* Withdraw Form */}
         <div className="settings-card m-0 lg:col-span-2 flex flex-col">
           <div className="card-header pb-md border-b border-border">
@@ -305,14 +121,14 @@ export default function DashboardPayouts() {
               </div>
               <div className="flex justify-between mt-sm text-sm">
                 <span className="text-secondary">Minimum withdrawal: $20.00</span>
-                <span className="text-accent font-medium">Remaining: {formatPrice(Math.max(0, balance - (parseFloat(withdrawAmount) || 0)))}</span>
+                <span className="text-accent font-medium">Remaining: {formatEur(Math.max(0, balance - (parseFloat(withdrawAmount) || 0)))}</span>
               </div>
             </div>
 
             <div className="pt-lg border-t border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md">
               <div className="mb-sm sm:mb-0">
                 <p className="text-sm font-medium">Estimated Arrival</p>
-                <p className="text-xs text-secondary">{new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString()} - {new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString()}</p>
+                <p className="text-xs text-secondary">{new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString(document.documentElement.lang || 'en')} - {new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString(document.documentElement.lang || 'en')}</p>
               </div>
               <button
                 className="btn btn-primary px-2xl py-md text-base shadow-lg hover:-translate-y-1 transition-transform"
@@ -329,12 +145,91 @@ export default function DashboardPayouts() {
           </div>
         </div>
 
+        </>
+        ) : (
+        <>
+        {/* Earnings breakdown (real mode) — money only moves through Stripe */}
+        <div className="settings-card m-0 lg:col-span-2 flex flex-col">
+          <div className="card-header pb-md border-b border-border">
+            <h3 className="card-title text-base flex items-center gap-sm"><Wallet size={18} /> Earnings Breakdown</h3>
+          </div>
+          <div className="card-body pt-xl">
+            {earnings === null ? (
+              <p className="text-sm text-secondary">Loading…</p>
+            ) : (
+              <div className="flex flex-col gap-sm max-w-md">
+                <div className="flex justify-between text-sm">
+                  <span className="text-secondary">Gross sales</span>
+                  <span className="font-medium">{formatEur(earnings.grossCents / 100)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-secondary">Nothi commission ({PLATFORM_FEE_PCT}%) + payment fees</span>
+                  <span className="font-medium text-danger">-{formatEur(earnings.feesCents / 100)}</span>
+                </div>
+                <div className="flex justify-between text-sm pt-sm border-t border-border">
+                  <span className="font-semibold">Net earnings</span>
+                  <span className="font-bold">{formatEur(earnings.netCents / 100)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-secondary">Already transferred</span>
+                  <span className="font-medium">{formatEur(earnings.transferredCents / 100)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-secondary">Waiting to be transferred</span>
+                  <span className="font-bold text-accent">{formatEur(earnings.pendingCents / 100)}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Every fee, written out */}
+            <div className="fees-box mt-xl">
+              <div className="fees-box-title"><Info size={15} /> What it costs</div>
+              <div className="fees-row"><span>Nothi commission</span><span>{PLATFORM_FEE_PCT}% of each sale</span></div>
+              <div className="fees-row"><span>Buyer pays by card</span><span>{PAYMENT_FEES.card.text}</span></div>
+              <div className="fees-row"><span>Buyer pays with PayPal</span><span>{PAYMENT_FEES.paypal.text}</span></div>
+              <div className="fees-row"><span>Other payment methods</span><span>{PAYMENT_FEES.local.text}</span></div>
+              <div className="fees-row"><span>Buyer pays in another currency</span><span>{PAYMENT_FEES.currency.text}</span></div>
+              <div className="fees-sep" />
+              <div className="fees-row"><span>Payout with Stripe</span><span>{PAYOUT_FEES.stripe.text}</span></div>
+              <div className="fees-row"><span>Payout with PayPal</span><span>{PAYOUT_FEES.paypal.text}</span></div>
+              <p className="fees-note">
+                Sales are paid out 7 days after the purchase (refund window). All amounts are in euros (EUR).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        </>
+        )}
+
         {/* Stripe Connect — Payout Method */}
         <div className="settings-card m-0 flex flex-col">
           <div className="card-header pb-md border-b border-border">
             <h3 className="card-title text-base flex items-center gap-sm"><Landmark size={18} /> Payout Method</h3>
           </div>
           <div className="card-body pt-xl">
+            {!isMockMode && (
+              <div className="payout-switch" role="radiogroup" aria-label="Payout method">
+                {['stripe', 'paypal'].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={payoutMethod === m}
+                    className={`payout-switch-opt ${payoutMethod === m ? 'active' : ''}`}
+                    onClick={() => payoutMethod !== m && savePayoutSettings({ method: m })}
+                    disabled={isSavingPayout}
+                  >
+                    <span className="payout-switch-icon">{m === 'stripe' ? <Landmark size={16} /> : <PaypalMark />}</span>
+                    <span className="payout-switch-text">
+                      <strong>{m === 'stripe' ? 'Bank (Stripe)' : 'PayPal'}</strong>
+                      <small>{m === 'stripe' ? 'No fee for you' : `${PAYOUT_FEES.paypal.pct}% PayPal fee`}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
 
             {/* Stripe message banner */}
             {stripeMessage && (
@@ -352,7 +247,20 @@ export default function DashboardPayouts() {
               </div>
             )}
 
-            {isFullyConnected ? (
+            {!isMockMode && payoutMethod === 'paypal' ? (
+              /* ── PayPal payouts ── */
+              <PaypalPanel
+                email={paypalEmail}
+                setEmail={setPaypalEmail}
+                savedEmail={profile?.paypal_email || ''}
+                onSave={() => savePayoutSettings({ email: paypalEmail })}
+                saving={isSavingPayout}
+                pendingCents={pendingBalanceCents}
+                onRequest={handleRequestPayout}
+                settling={isSettling}
+                formatEur={formatEur}
+              />
+            ) : isFullyConnected ? (
               /* ── Fully connected + charge-ready + transfers-active ── */
               <>
                 <div className="payout-method-card">
@@ -390,14 +298,14 @@ export default function DashboardPayouts() {
                     {isSettling ? (
                       <><div className="loader spin" style={{ width: '14px', height: '14px', borderWidth: '2px' }} /> Transferring...</>
                     ) : (
-                      <><ArrowUpRight size={14} /> Request Payout (${(pendingBalanceCents / 100).toFixed(2)})</>
+                      <><ArrowUpRight size={14} /> Request Payout ({formatEur(pendingBalanceCents / 100)})</>
                     )}
                   </button>
                 )}
 
                 <div className="mt-xl p-md bg-bg-tertiary rounded-lg text-sm text-secondary leading-snug">
                   <span className="font-medium text-primary block mb-xs">Tax Information</span>
-                  Ensure your W-9 / W-8BEN forms are up to date in Stripe to avoid withholding taxes.
+                  Keep your identity and tax details up to date in your Stripe account so payouts are never paused.
                 </div>
               </>
             ) : isPendingVerify ? (
@@ -422,8 +330,8 @@ export default function DashboardPayouts() {
                     <div>
                       <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Verification in progress</p>
                       <p className="text-xs text-secondary mt-xs">
-                        {isChargeReady 
-                          ? "You can receive sales, but Stripe payouts aren't enabled yet. Stripe may need more information from you."
+                        {isDetailsSubmitted
+                          ? "Stripe is reviewing your details, or needs more information before it can send you transfers."
                           : "Your Stripe account was created but onboarding isn't complete yet. Complete verification to receive your pending earnings."}
                       </p>
                     </div>
@@ -432,13 +340,13 @@ export default function DashboardPayouts() {
 
                 <button
                   className="btn btn-primary w-full mt-lg flex-center gap-sm"
-                  onClick={isChargeReady ? handleManageStripe : handleConnectStripe}
+                  onClick={isDetailsSubmitted ? handleManageStripe : handleConnectStripe}
                   disabled={stripeConnecting || isManagingStripe}
                 >
                   {stripeConnecting || isManagingStripe ? (
                     <><div className="loader spin" style={{ width: '16px', height: '16px', borderWidth: '2px' }} /> Redirecting...</>
                   ) : (
-                    <><ExternalLink size={16} /> {isChargeReady ? "Check Requirements in Stripe" : "Complete Stripe Onboarding"}</>
+                    <><ExternalLink size={16} /> {isDetailsSubmitted ? "Check Requirements in Stripe" : "Complete Stripe Onboarding"}</>
                   )}
                 </button>
               </>
@@ -452,7 +360,7 @@ export default function DashboardPayouts() {
                     <div className="flex items-center gap-sm">
                       <DollarSign size={16} style={{ color: '#10b981', flexShrink: 0 }} />
                       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-                        <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>${(pendingBalanceCents / 100).toFixed(2)} in pending earnings</span> — connect Stripe to receive this.
+                        <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{formatEur(pendingBalanceCents / 100)} in pending earnings</span> — connect Stripe to receive this.
                       </p>
                     </div>
                   </div>
@@ -501,14 +409,17 @@ export default function DashboardPayouts() {
                   </tr>
                 ) : transfers.length > 0 ? transfers.map((wd) => (
                   <tr key={wd.id} className="hover:bg-bg-tertiary transition-colors cursor-pointer">
-                    <td className="pl-xl text-sm font-medium">{new Date(wd.purchased_at).toLocaleDateString()}</td>
-                    <td className="text-sm font-bold text-primary">{formatPrice(wd.seller_amount_cents / 100)}</td>
+                    <td className="pl-xl text-sm font-medium">{new Date(wd.date).toLocaleDateString(document.documentElement.lang || 'en')}</td>
+                    <td className="text-sm font-bold text-primary">
+                      {formatEur(wd.cents / 100)}
+                      {wd.feeCents > 0 && <span className="text-xs text-secondary font-normal"> (fee {formatEur(wd.feeCents / 100)})</span>}
+                    </td>
                     <td>
                       <span className="badge badge-success text-xs px-sm py-[2px] rounded-full flex items-center gap-xs w-max">
-                        <CheckCircle2 size={12} /> completed
+                        <CheckCircle2 size={12} /> {wd.status}
                       </span>
                     </td>
-                    <td className="text-sm text-secondary">Stripe Transfer</td>
+                    <td className="text-sm text-secondary">{wd.method}</td>
                     <td className="text-right pr-xl">
                       <button className="text-accent hover:text-accent-hover transition-colors p-xs rounded-md hover:bg-accent-subtle">
                         <Download size={16} />
@@ -528,6 +439,51 @@ export default function DashboardPayouts() {
         </div>
       </div>
 
+    </div>
+  );
+}
+
+function PaypalMark() {
+  return <SocialIcon platform="paypal" size={16} />;
+}
+
+function PaypalPanel({ email, setEmail, savedEmail, onSave, saving, pendingCents, onRequest, settling, formatEur }) {
+  const dirty = (email || '').trim().toLowerCase() !== (savedEmail || '').toLowerCase();
+  const fee = payoutFeeCents('paypal', pendingCents || 0);
+  return (
+    <div className="flex flex-col gap-md">
+      <label className="text-sm font-medium" htmlFor="paypal-email">PayPal email</label>
+      <div className="flex gap-sm">
+        <input
+          id="paypal-email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          className="payout-input"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button type="button" className="btn btn-outline" onClick={onSave} disabled={saving || !dirty}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+      <p className="text-xs text-secondary">Payouts go to the PayPal account that uses this email. {PAYOUT_FEES.paypal.delay}.</p>
+
+      {pendingCents > 0 && savedEmail && (
+        <>
+          <div className="payout-preview">
+            <div><span>Available</span><span>{formatEur(pendingCents / 100)}</span></div>
+            <div><span>PayPal fee ({PAYOUT_FEES.paypal.pct}%)</span><span>-{formatEur(fee / 100)}</span></div>
+            <div className="payout-preview-total"><span>You receive</span><span>{formatEur((pendingCents - fee) / 100)}</span></div>
+          </div>
+          <button className="btn btn-primary w-full flex-center gap-sm" onClick={onRequest} disabled={settling}>
+            {settling
+              ? <><div className="loader spin" style={{ width: '14px', height: '14px', borderWidth: '2px' }} /> Sending…</>
+              : <><ArrowUpRight size={14} /> Send {formatEur((pendingCents - fee) / 100)} to PayPal</>}
+          </button>
+        </>
+      )}
     </div>
   );
 }

@@ -1,39 +1,39 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router';
+import { useNavigate, useLocation, Link } from 'react-router';
 import { 
   Upload, Plus, Info, Check, Image as ImageIcon, File, Video, 
   AlertCircle, X, Type, Tag, Globe, Settings, ExternalLink, CheckCircle2, Eye, ChevronDown, Rocket, Loader2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useCurrency } from '../../context/CurrencyContext';
-import { CATEGORIES, SOFTWARE_LIST, STYLE_LIST } from '../../lib/seed';
+import { CATEGORIES, SOFTWARE_LIST, STYLE_LIST, SOFTWARE_ALL, SOFTWARE_ALL_LABEL, ANY_SOFTWARE_CATEGORIES, toggleSoftwareSelection, STYLE_ALL, STYLE_ALL_LABEL, toggleStyleSelection } from '../../lib/seed';
 import Input from '../../components/ui/Input';
 import Textarea from '../../components/ui/Textarea';
 import CurrencyInput from '../../components/ui/CurrencyInput';
 import Select from '../../components/ui/Select';
 import Checkbox from '../../components/ui/Checkbox';
-import { motion, AnimatePresence } from 'framer-motion';
-import { createProduct, requestProductFileUploadUrl, updateProduct } from '../../api/productApi';
-import { supabase } from '../../lib/supabase';
+import Toggle from '../../components/ui/Toggle';
+import { m as motion, AnimatePresence } from 'framer-motion';
+import { cleanupOldProductFiles, createProduct, requestProductFileUploadUrl, updateProduct } from '../../api/productApi';
+import { supabase, withTimeoutSafety } from '../../lib/supabase';
+import { PLAN_LIMITS, isPro, getPlanLimits, formatFileSize } from '../../config/plans';
+import { activateProBoost, startBoostCheckout, billingErrorMessage } from '../../api/billingApi';
 import MediaUploader from '../../components/upload/MediaUploader';
 
 import { useTranslation } from 'react-i18next';
 import { languages } from '../../config/i18n';
 import { useGamification } from '../../context/GamificationContext';
 import './UploadProductPage.css';
+import { isNativeApp } from '../../lib/native';
 
-const BOOST_PLANS = [
-  { id: 'none', days: 0, title: 'No Boost', price: 0, desc: 'Standard marketplace visibility.' },
-  { id: '24h', days: 1, title: '24 Hours', price: 2.99, desc: 'Perfect for launching a new product.' },
-  { id: '3d', days: 3, title: '3 Days', price: 4.99, desc: 'Great for increasing visibility.' },
-  { id: '7d', days: 7, title: '7 Days', price: 6.99, desc: 'Ideal for maximizing exposure.', recommended: true }
-];
+import {
+  formatEur, MIN_SALE_PRICE, toDateInputValue, todayInputValue,
+  validatePromo, promoPayload, BOOST_PLANS, ALLOWED_EXTENSIONS, fileFacts,
+} from '../../lib/productPublishing';
 
 export default function UploadProductPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile, updateProfile, isMockMode } = useAuth();
-  const { currency, changeCurrency, formatPrice } = useCurrency();
   const { refreshState } = useGamification();
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,11 +59,18 @@ export default function UploadProductPage() {
     software: [],
     style: [],
     videoUrl: '',
-    visibility: 'public'
+    visibility: 'public',
+    // Promotion (all amounts in EUR). Validated again by the DB constraint
+    // products_sale_price_valid and applied at checkout server-side.
+    promoEnabled: false,
+    salePrice: '',
+    saleEndsAt: '', // YYYY-MM-DD, optional
   });
+  const [promoError, setPromoError] = useState('');
 
   const thumbnailInputRef = useRef(null);
   const fileInputRef = useRef(null);
+  const draftIdRef = useRef(null);
   
   const [thumbnailFile, setThumbnailFile] = useState(null);
   const [mediaItems, setMediaItems] = useState([]);
@@ -73,11 +80,24 @@ export default function UploadProductPage() {
   const [fileError, setFileError] = useState('');
   const [fileUploadProgress, setFileUploadProgress] = useState(0); // 0–100
 
-  // Plan-gated size limits — 'premium' gets 5 GB, free tier gets 500 MB.
-  // NOTE: 'pro' was a bug in the previous code — the schema stores 'premium'.
-  const IS_PREMIUM = profile?.plan === 'premium';
-  const MAX_FILE_SIZE_MB = IS_PREMIUM ? 5120 : 500;
+  // Plan-gated limits (display + early feedback). The server enforces the
+  // same limits: file size in generate-product-file-upload-url, product count
+  // in a DB trigger — see src/config/plans.js.
+  const IS_PRO = isPro(profile);
+  const { maxFileSizeMB: MAX_FILE_SIZE_MB, maxProducts: MAX_PRODUCTS } = getPlanLimits(profile);
   const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+  const [productCount, setProductCount] = useState(null);
+  const atProductLimit = !isEditing && !IS_PRO && productCount !== null && productCount >= MAX_PRODUCTS;
+
+  useEffect(() => {
+    if (isMockMode || isEditing || IS_PRO || !profile?.id) return;
+    let cancelled = false;
+    withTimeoutSafety(() =>
+      supabase.from('products').select('id', { count: 'exact', head: true }).eq('seller_id', profile.id)
+    ).then(({ count }) => { if (!cancelled) setProductCount(count ?? 0); })
+     .catch(() => {});
+    return () => { cancelled = true; };
+  }, [profile?.id, IS_PRO, isEditing]);
 
   useEffect(() => {
     if (isEditing && location.state?.product) {
@@ -93,7 +113,10 @@ export default function UploadProductPage() {
         features: p.features || [],
         tags: p.tags ? (Array.isArray(p.tags) ? p.tags.join(', ') : p.tags) : '',
         visibility: p.visibility || 'public',
-        videoUrl: p.videoUrl || ''
+        videoUrl: p.videoUrl || '',
+        promoEnabled: p.sale_price != null,
+        salePrice: p.sale_price != null ? String(p.sale_price) : '',
+        saleEndsAt: p.sale_ends_at ? toDateInputValue(p.sale_ends_at) : '',
       }));
       
       // Hydrate media items
@@ -114,14 +137,6 @@ export default function UploadProductPage() {
       }
     }
   }, [isEditing, location.state]);
-
-  // Extension allowlist — must mirror the server-side set in generate-product-file-upload-url
-  const ALLOWED_EXTENSIONS = new Set([
-    '.zip', '.rar', '.7z',
-    '.aep', '.prproj', '.mogrt', '.drp', '.blend', '.c4d', '.fcpxml',
-    '.mp4', '.mov', '.png',
-    '.lut', '.cube', '.xmp', '.dng', '.ffx',
-  ]);
 
   useEffect(() => {
     const price = parseFloat(formData.price);
@@ -170,7 +185,7 @@ export default function UploadProductPage() {
       }
       if (file.size > MAX_FILE_SIZE_BYTES) {
         const limitLabel = MAX_FILE_SIZE_MB >= 1024 ? `${MAX_FILE_SIZE_MB / 1024} GB` : `${MAX_FILE_SIZE_MB} MB`;
-        setFileError(`File is too large. Maximum size is ${limitLabel} for your ${IS_PREMIUM ? 'Premium' : 'Free'} plan.`);
+        setFileError(`File is too large. Maximum size is ${limitLabel} on the ${IS_PRO ? 'Pro' : 'Free'} plan.`);
         setProductFile(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
         return;
@@ -194,6 +209,13 @@ export default function UploadProductPage() {
       return;
     }
     if (fileError) return;
+
+    const promoProblem = validatePromo(formData);
+    if (promoProblem) {
+      setPromoError(promoProblem);
+      setPublishError(promoProblem);
+      return;
+    }
     
     // Enforce mandatory product file for publishing (bypass if editing since they already have one)
     if (!productFile && !isMockMode && !isEditing) {
@@ -215,7 +237,8 @@ export default function UploadProductPage() {
       category: formData.category,
       media: validMedia.map((m, idx) => ({ type: m.type, url: m.url, posterUrl: m.posterUrl, ...(m.thumbUrl ? { thumbUrl: m.thumbUrl } : {}), order: idx })),
       software: formData.software,
-      style: formData.style
+      style: formData.style,
+      ...promoPayload(formData),
     };
 
     if (isMockMode) {
@@ -268,19 +291,37 @@ export default function UploadProductPage() {
           setFileUploadProgress(100);
           
           productPayload.file_path = filePath;
+          Object.assign(productPayload, fileFacts(productFile));
           setIsFileUploading(false);
         }
         
         // Update product metadata (and new file_path if applicable)
-        await updateProduct(productId, productPayload);
+        const updated = await updateProduct(productId, productPayload);
+        if (!updated) throw new Error('Could not save your changes. Please check the price and promotion, then try again.');
+        if (productPayload.file_path) cleanupOldProductFiles(productId);
         
       } else {
         // === CREATE NEW PRODUCT FLOW ===
         productPayload.status = 'draft';
         productPayload.seller_id = profile?.id;
         
-        const res = await createProduct(productPayload);
-        if (!res) throw new Error('Failed to create product record.');
+        // A retry after a failed upload reuses the draft made by the first try
+        // instead of leaving one orphan draft per attempt.
+        let res;
+        if (draftIdRef.current) {
+          const edits = { ...productPayload };
+          delete edits.status;
+          delete edits.seller_id;
+          await updateProduct(draftIdRef.current, edits);
+          res = { id: draftIdRef.current };
+        } else {
+          res = await createProduct(productPayload);
+          if (!res) throw new Error('Failed to create product record.');
+          if (res.limitReached) {
+            throw new Error(`The Free plan allows ${PLAN_LIMITS.free.maxProducts} products. Go Pro for unlimited products.`);
+          }
+          draftIdRef.current = res.id;
+        }
         
         // Upload the required file
         setIsFileUploading(true);
@@ -297,17 +338,38 @@ export default function UploadProductPage() {
           method: 'PUT',
           headers: { 'Content-Type': productFile.type || 'application/octet-stream' },
           body: productFile,
-        });
+        }).catch(() => { throw new Error('The file could not be uploaded. Check your connection and try again.'); });
         
         if (!uploadRes.ok) throw new Error(`File upload failed (HTTP ${uploadRes.status})`);
         setFileUploadProgress(100);
         
         // Publish it
-        await updateProduct(res.id, { file_path: filePath, status: 'published' });
+        await updateProduct(res.id, { file_path: filePath, ...fileFacts(productFile), status: 'published' });
         setIsFileUploading(false);
         
         // Refresh XP gamification state
         refreshState();
+
+        // Optional boost chosen at publish time. The product is already live;
+        // a boost problem must never make the publish itself look failed.
+        const boostPlan = BOOST_PLANS.find(p => p.id === selectedBoost);
+        if (!isMockMode && boostPlan && boostPlan.days > 0) {
+          if (IS_PRO) {
+            try {
+              await activateProBoost(res.id, boostPlan.days);
+            } catch (boostErr) {
+              navigate('/dashboard/products', { state: { boostError: billingErrorMessage(boostErr) } });
+              return;
+            }
+          } else {
+            try {
+              await startBoostCheckout(res.id, boostPlan.days); // redirects to Stripe
+            } catch (boostErr) {
+              navigate('/dashboard/products', { state: { boostError: billingErrorMessage(boostErr) } });
+            }
+            return;
+          }
+        }
       }
       
       navigate('/dashboard/products');
@@ -366,6 +428,14 @@ export default function UploadProductPage() {
         </div>
       </div>
 
+      {atProductLimit && (
+        <div className="max-w-3xl mx-auto mb-lg p-lg rounded-xl border border-border bg-bg-card flex flex-col gap-sm" role="alert">
+          <strong>You've reached the {MAX_PRODUCTS}-product limit of the Free plan.</strong>
+          <span className="text-secondary text-sm">Upgrade to Pro to publish unlimited products, upload files up to {formatFileSize(PLAN_LIMITS.pro.maxFileSizeMB)} and get monthly boosts.</span>
+          {!isNativeApp && <Link to="/pricing" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>See Pro</Link>}
+        </div>
+      )}
+
       <form className="max-w-3xl mx-auto flex flex-col gap-xl" onSubmit={handleSubmit} noValidate>
         
         {/* ─── SECTION 1: General Information ─── */}
@@ -394,7 +464,7 @@ export default function UploadProductPage() {
             <Textarea
               name="description"
               minRows={8}
-              placeholder="Bio / Description * (What's included? Who is it for?)"
+              placeholder="Description * (What's included? Who is it for?)"
               value={formData.description || ''}
               onChange={handleChange}
               error={showValidationErrors && formData.description.length === 0 ? "Description is required" : null}
@@ -407,8 +477,9 @@ export default function UploadProductPage() {
               <CurrencyInput 
                 name="price"
                 min="0"
-                currency={currency}
-                onCurrencyChange={changeCurrency}
+                currency="EUR"
+                currencies={[{ value: 'EUR', label: 'EUR', symbol: '€' }]}
+                hint="Prices are set and charged in euros (EUR)."
                 placeholder="Product Price *"
                 value={formData.price}
                 onChange={handlePriceChange}
@@ -420,15 +491,15 @@ export default function UploadProductPage() {
               <div className="up-revenue mt-md" style={{ maxWidth: 360 }}>
                 <div className="up-revenue-row text-sm text-secondary">
                   <span>Platform fee (5%):</span>
-                  <span className="text-danger">-{formatPrice(revenue.commission)}</span>
+                  <span className="text-danger">-{formatEur(revenue.commission)}</span>
                 </div>
                 <div className="up-revenue-row text-sm text-secondary">
                   <span>Estimated Stripe fee (~1.5% + €0.25):</span>
-                  <span className="text-danger">-{formatPrice(revenue.stripeFee)}</span>
+                  <span className="text-danger">-{formatEur(revenue.stripeFee)}</span>
                 </div>
                 <div className="up-revenue-row total mt-xs pt-xs border-t border-border">
                   <span className="font-bold text-primary">You'll receive approximately:</span>
-                  <span className="text-success font-bold">{formatPrice(revenue.net)}</span>
+                  <span className="text-success font-bold">{formatEur(revenue.net)}</span>
                 </div>
                 
                 <p className="mt-sm text-xs text-tertiary leading-relaxed">
@@ -443,12 +514,65 @@ export default function UploadProductPage() {
                 )}
               </div>
             )}
+
+            {parseFloat(formData.price) > 0 && (
+              <div className="up-promo mt-lg" style={{ maxWidth: 360 }}>
+                <Toggle
+                  label="Put this product on sale"
+                  checked={formData.promoEnabled}
+                  onChange={(e) => {
+                    setPromoError('');
+                    setFormData(prev => ({ ...prev, promoEnabled: e.target.checked }));
+                  }}
+                />
+
+                {formData.promoEnabled && (
+                  <div className="up-promo-fields">
+                    <CurrencyInput
+                      name="salePrice"
+                      min={MIN_SALE_PRICE}
+                      currency="EUR"
+                      currencies={[{ value: 'EUR', label: 'EUR', symbol: '€' }]}
+                      placeholder="Sale price *"
+                      value={formData.salePrice}
+                      onChange={(e) => {
+                        setPromoError('');
+                        setFormData(prev => ({ ...prev, salePrice: e.target.value }));
+                      }}
+                      error={promoError || null}
+                      hint={(() => {
+                        const price = parseFloat(formData.price);
+                        const sale = parseFloat(formData.salePrice);
+                        if (!sale || !price || sale >= price) return `Must be lower than ${formatEur(price || 0)}.`;
+                        return `-${Math.round((1 - sale / price) * 100)}% · buyers pay ${formatEur(sale)} instead of ${formatEur(price)}`;
+                      })()}
+                    />
+                    <Input
+                      type="date"
+                      label="Ends on (optional)"
+                      value={formData.saleEndsAt}
+                      min={todayInputValue()}
+                      onChange={(e) => {
+                        setPromoError('');
+                        setFormData(prev => ({ ...prev, saleEndsAt: e.target.value }));
+                      }}
+                      hint={formData.saleEndsAt ? 'The sale stops at the end of this day.' : 'Leave empty to keep the sale running until you turn it off.'}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="up-field">
             <Select
               value={formData.category}
-              onChange={(val) => setFormData({...formData, category: val})}
+              onChange={(val) => setFormData({
+                ...formData,
+                category: val,
+                // SFX / overlays usually work everywhere: preselect "All software" when nothing is picked yet
+                software: formData.software.length === 0 && ANY_SOFTWARE_CATEGORIES.includes(val) ? [SOFTWARE_ALL] : formData.software,
+              })}
               options={CATEGORIES.map(c => ({ value: c.id, label: c.name }))}
               placeholder="Select Category *"
               searchable={true}
@@ -462,8 +586,8 @@ export default function UploadProductPage() {
               multiple={true}
               searchable={true}
               value={formData.software}
-              onChange={(val) => setFormData({...formData, software: val})}
-              options={SOFTWARE_LIST.map(sw => ({ value: sw, label: sw }))}
+              onChange={(val) => setFormData({...formData, software: toggleSoftwareSelection(val, formData.software)})}
+              options={[{ value: SOFTWARE_ALL, label: `${SOFTWARE_ALL_LABEL} (SFX, music, images…)` }, ...SOFTWARE_LIST.map(sw => ({ value: sw, label: sw }))]}
               placeholder="Select software tools..."
               error={showValidationErrors && formData.software.length === 0 ? "Software is required" : null}
             />
@@ -475,8 +599,8 @@ export default function UploadProductPage() {
               multiple={true}
               searchable={true}
               value={formData.style}
-              onChange={(val) => setFormData({...formData, style: val})}
-              options={STYLE_LIST.map(st => ({ value: st, label: st }))}
+              onChange={(val) => setFormData({...formData, style: toggleStyleSelection(val, formData.style)})}
+              options={[{ value: STYLE_ALL, label: STYLE_ALL_LABEL }, ...STYLE_LIST.map(st => ({ value: st, label: st }))]}
               placeholder="Select editing styles..."
               error={showValidationErrors && formData.style.length === 0 ? "Style is required" : null}
             />
@@ -541,12 +665,12 @@ export default function UploadProductPage() {
             
             <div className="flex justify-between items-center mt-sm">
               <span className="text-xs text-secondary font-medium">
-                Max {IS_PREMIUM ? '5 GB' : '500 MB'} &mdash; {IS_PREMIUM ? 'Premium' : 'Free'} plan
+                Max {formatFileSize(MAX_FILE_SIZE_MB)} &mdash; {IS_PRO ? 'Pro' : 'Free'} plan
               </span>
-              {!IS_PREMIUM && (
-                <span className="text-xs text-accent opacity-80 hover:opacity-100 transition-opacity cursor-pointer flex items-center gap-xs">
-                  <Globe size={12} /> Upgrade to Premium for 5 GB uploads
-                </span>
+              {!IS_PRO && !isNativeApp && (
+                <Link to="/pricing" className="text-xs text-accent opacity-80 hover:opacity-100 transition-opacity flex items-center gap-xs">
+                  <Globe size={12} /> Go Pro for {formatFileSize(PLAN_LIMITS.pro.maxFileSizeMB)} uploads
+                </Link>
               )}
             </div>
             {isFileUploading && fileUploadProgress > 0 && fileUploadProgress < 100 && (
@@ -564,6 +688,8 @@ export default function UploadProductPage() {
           </div>
 
         {/* ─── SECTION 3: Boost Visibility ─── */}
+        {/* In the app only Pro boosts (no payment) are offered — store rules */}
+        {(!isNativeApp || IS_PRO) && (<>
         <div className="up-section">
           <div 
             className="up-section-header" 
@@ -612,7 +738,7 @@ export default function UploadProductPage() {
                             <p className="up-boost-desc">{plan.desc}</p>
                           </div>
                           <div className="up-boost-price">
-                            {plan.price === 0 ? 'Free' : formatPrice(plan.price)}
+                            {plan.price === 0 ? 'Free' : IS_PRO ? 'Pro pack' : formatEur(plan.price)}
                           </div>
                         </div>
                       );
@@ -623,6 +749,7 @@ export default function UploadProductPage() {
             )}
           </AnimatePresence>
         </div>
+        </>)}
 
         {/* ─── Footer Actions ─── */}
         <div className="up-footer" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -636,7 +763,7 @@ export default function UploadProductPage() {
           <button 
             type="submit" 
             className="btn btn-primary btn-lg min-w-[200px]" 
-            disabled={isSubmitting || isFileUploading}
+            disabled={isSubmitting || isFileUploading || atProductLimit}
             style={!canPublish ? { filter: 'grayscale(100%)', opacity: 0.7, cursor: 'pointer' } : {}}
           >
             {isFileUploading
@@ -645,7 +772,9 @@ export default function UploadProductPage() {
               ? 'Publishing…'
               : selectedBoost === 'none'
               ? 'Publish Product'
-              : `Publish & Pay ${formatPrice(BOOST_PLANS.find(p => p.id === selectedBoost).price)}`
+              : IS_PRO
+              ? 'Publish & use 1 Pro boost'
+              : `Publish & Pay ${formatEur(BOOST_PLANS.find(p => p.id === selectedBoost).price)}`
             }
           </button>
         </div>

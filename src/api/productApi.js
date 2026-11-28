@@ -1,9 +1,43 @@
 import { supabase, withTimeoutSafety, invokeFunction } from '../lib/supabase';
 import { MOCK_PRODUCTS } from '../lib/seed';
 
+import { isNativeApp } from '../lib/native';
+
 let publicProductsCache = null;
 let publicProductsCacheTime = 0;
 const CACHE_TTL = 300000; // 5 minutes
+
+// App: the last catalogue is kept on the phone, so the first screen shows
+// products immediately on launch and refreshes quietly in the background.
+const CATALOG_KEY = 'nothi-catalog';
+if (isNativeApp) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CATALOG_KEY) || 'null');
+    if (Array.isArray(saved)) publicProductsCache = saved; // time stays 0 → refreshed on first read
+  } catch { /* ignore */ }
+}
+function saveCatalog(list) {
+  if (!isNativeApp) return;
+  try {
+    const json = JSON.stringify(list);
+    if (json.length < 600000) localStorage.setItem(CATALOG_KEY, json);
+  } catch { /* storage full or unavailable */ }
+}
+
+// A refresh that brings back the same products keeps the SAME objects (and
+// the same array when nothing moved), so lists do not re-render for nothing.
+function shareUnchanged(next, prev) {
+  if (!prev) return next;
+  const before = new Map(prev.map((p) => [p.id, p]));
+  let same = next.length === prev.length;
+  const out = next.map((p, i) => {
+    const old = before.get(p.id);
+    const kept = old && JSON.stringify(old) === JSON.stringify(p) ? old : p;
+    if (kept !== prev[i]) same = false;
+    return kept;
+  });
+  return same ? prev : out;
+}
 
 export async function getPublicProducts(isMockMode, forceFresh = false) {
   if (isMockMode) {
@@ -14,10 +48,13 @@ export async function getPublicProducts(isMockMode, forceFresh = false) {
     return publicProductsCache;
   }
   
+  // Capped: screens that need more page through queryPublicProducts().
   const { data, error } = await withTimeoutSafety(() =>
     supabase
       .from('public_products')
       .select('*')
+      .order('popular_score', { ascending: false })
+      .limit(120)
   );
 
   if (error) {
@@ -25,13 +62,91 @@ export async function getPublicProducts(isMockMode, forceFresh = false) {
     return [];
   }
   
-  publicProductsCache = data;
+  const list = shareUnchanged(data || [], publicProductsCache);
+  if (list !== publicProductsCache) saveCatalog(list);
+  publicProductsCache = list;
   publicProductsCacheTime = Date.now();
-  return data;
+  return list;
 }
 
+/**
+ * Server-side catalogue query: filters, sort and paging run in the database,
+ * so the page stays fast whatever the size of the catalogue.
+ * Returns { items, count } — count only on the first page (offset 0).
+ *
+ * opts: { category, software[], style[], free: true|false|undefined,
+ *         priceMin, priceMax, minRating, search, sellerIds[], excludeId,
+ *         sort: 'newest'|'popular'|'priceLow'|'priceHigh', limit, offset }
+ */
+export async function queryPublicProducts(opts = {}, isMockMode = false) {
+  const {
+    category, software = [], style = [], free, priceMin, priceMax, minRating,
+    search, sellerIds, excludeId, sort = 'newest', limit = 24, offset = 0,
+  } = opts;
+
+  if (isMockMode) {
+    let list = [...MOCK_PRODUCTS];
+    const price = (p) => p.sale_price ?? p.salePrice ?? p.price ?? 0;
+    if (category && category !== 'all') list = list.filter((p) => p.category === category);
+    if (software.length) list = list.filter((p) => (p.software || []).includes('All') || (p.software || []).some((s) => software.includes(s)));
+    if (style.length) list = list.filter((p) => (p.style || []).includes('All') || (p.style || []).some((s) => style.includes(s)));
+    if (free === true) list = list.filter((p) => price(p) === 0);
+    if (free === false) list = list.filter((p) => price(p) > 0);
+    if (priceMin != null) list = list.filter((p) => price(p) >= priceMin);
+    if (priceMax != null) list = list.filter((p) => price(p) <= priceMax);
+    if (minRating) list = list.filter((p) => (p.rating || 0) >= minRating);
+    if (excludeId) list = list.filter((p) => p.id !== excludeId);
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((p) => JSON.stringify([p.title, p.description, p.software]).toLowerCase().includes(q));
+    }
+    if (sort === 'priceLow') list.sort((a, b) => price(a) - price(b));
+    if (sort === 'priceHigh') list.sort((a, b) => price(b) - price(a));
+    if (sort === 'popular') list.sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0));
+    return { items: list.slice(offset, offset + limit), count: list.length };
+  }
+
+  let q = supabase
+    .from('public_products')
+    .select('*', offset === 0 ? { count: 'exact' } : undefined);
+
+  if (category && category !== 'all') q = q.eq('category', category);
+  // a product marked 'All' works with every software
+  if (software.length) q = q.overlaps('software', [...new Set([...software, 'All'])]);
+  // a product marked 'All' fits every editing style
+  if (style.length) q = q.overlaps('style', [...new Set([...style, 'All'])]);
+  if (free === true) q = q.eq('effective_price', 0);
+  if (free === false) q = q.gt('effective_price', 0);
+  if (priceMin != null) q = q.gte('effective_price', priceMin);
+  if (priceMax != null) q = q.lte('effective_price', priceMax);
+  if (minRating) q = q.gte('rating', minRating);
+  if (sellerIds?.length) q = q.in('seller_id', sellerIds);
+  if (excludeId) q = q.neq('id', excludeId);
+  const term = (search || '').trim().replace(/[%,()*\\]/g, ' ').slice(0, 80);
+  if (term) q = q.or(`title.ilike.%${term}%,description.ilike.%${term}%,creator_username.ilike.%${term}%`);
+
+  if (sort === 'popular') q = q.order('popular_score', { ascending: false }).order('created_at', { ascending: false });
+  else if (sort === 'priceLow') q = q.order('effective_price', { ascending: true }).order('created_at', { ascending: false });
+  else if (sort === 'priceHigh') q = q.order('effective_price', { ascending: false }).order('created_at', { ascending: false });
+  else q = q.order('created_at', { ascending: false });
+
+  const { data, error, count } = await withTimeoutSafety(() => q.range(offset, offset + limit - 1));
+  if (error) {
+    console.error('Error querying products:', error);
+    return { items: [], count: 0, error };
+  }
+  return { items: data || [], count: count ?? null };
+}
+
+/** Last loaded catalogue, even if stale — lets screens paint instantly and refresh in the background. */
+export function peekPublicProducts(isMockMode) {
+  if (isMockMode) return MOCK_PRODUCTS;
+  return publicProductsCache;
+}
+
+// Marks the catalogue as stale. The last copy stays visible while the fresh
+// one loads (no blank screen, no skeleton flash on pull-to-refresh).
 export function invalidateProductCache() {
-  publicProductsCache = null;
   publicProductsCacheTime = 0;
 }
 
@@ -56,19 +171,18 @@ export async function getProductById(id, isMockMode) {
 }
 
 export async function createProduct(productData) {
-  console.log("PAYLOAD TO SUPABASE:", productData);
   try {
-    const { data, error } = await withTimeoutSafety(() =>
-      supabase
-        .from('products')
-        .insert([productData])
-        .select()
-        .single()
-    );
-    console.log("SUPABASE RESPONSE DATA:", data, "ERROR:", error);
+    // No withTimeoutSafety here: it retries, and a retried insert creates a duplicate product.
+    const { data, error } = await supabase
+      .from('products')
+      .insert([productData])
+      .select()
+      .single();
       
     if (error) {
       console.error('Error creating product:', error);
+      // Raised by the DB trigger when a Free seller already has 30 products.
+      if (error.message?.includes('PRODUCT_LIMIT_REACHED')) return { limitReached: true };
       return null;
     }
     
@@ -122,6 +236,15 @@ export async function requestProductFileUploadUrl({ productId, filename, content
 }
 
 /**
+ * After a new product file is saved, remove the older uploads of that product
+ * from storage (best effort, never blocks the seller).
+ */
+export function cleanupOldProductFiles(productId) {
+  if (!productId) return;
+  invokeFunction('generate-product-file-upload-url', { action: 'finalize', productId }).catch(() => {});
+}
+
+/**
  * Requests a short-lived (10-minute) presigned GET URL for a purchased product's file.
  * Returns { downloadUrl } on success, or throws with { error, message } on 403/404.
  */
@@ -152,6 +275,28 @@ export async function getProductsByCreator(creatorId, isMockMode) {
     return [];
   }
   return data;
+}
+
+/**
+ * The seller's OWN products for the dashboard: all statuses (drafts too) and
+ * seller-only fields (boosted_until, sales_count, revenue) that the public
+ * view deliberately hides. RLS only lets a seller read their own rows here.
+ */
+export async function getMyProducts(sellerId) {
+  if (!sellerId) return [];
+  const { data, error } = await withTimeoutSafety(() =>
+    supabase
+      .from('products')
+      .select('*')
+      .eq('seller_id', sellerId)
+      .neq('status', 'archived')
+      .order('created_at', { ascending: false })
+  );
+  if (error) {
+    console.error('Error fetching my products:', error);
+    return [];
+  }
+  return data || [];
 }
 
 export async function createPurchase(purchaseData, isMockMode) {
@@ -200,7 +345,7 @@ export async function getUserPurchases(userId, isMockMode) {
 
   if (purchasesError) {
     console.error('Error fetching purchases:', purchasesError);
-    return [];
+    return null; // unknown (offline/error) — callers keep what they already show
   }
 
   if (!purchases || purchases.length === 0) {
@@ -220,10 +365,8 @@ export async function getUserPurchases(userId, isMockMode) {
   ] = await Promise.all([
     productIds.length > 0
       ? withTimeoutSafety(() =>
-          supabase
-            .from('public_products')
-            .select('id, title, price, images, media, category')
-            .in('id', productIds)
+          // Bought products stay in the library even if the seller archived them
+          supabase.rpc('get_library_products', { p_ids: productIds })
         )
       : Promise.resolve({ data: [], error: null }),
     sellerIds.length > 0

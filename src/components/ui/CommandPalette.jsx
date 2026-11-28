@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { Search, Command } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import './CommandPalette.css';
@@ -26,7 +26,7 @@ export default function CommandPalette({ isOpen, setIsOpen }) {
   const links = [
     { name: 'Home', path: '/' },
     { name: 'Marketplace', path: '/marketplace' },
-    { name: 'Best Sellers', path: '/best-sellers' },
+    { name: 'Top Creators', path: '/best-sellers' },
     { name: 'Pricing', path: '/pricing' },
     { name: 'Rewards', path: '/rewards' },
     { name: 'Dashboard', path: '/dashboard' },
@@ -39,6 +39,7 @@ export default function CommandPalette({ isOpen, setIsOpen }) {
     { name: 'My Badges', path: '/dashboard/badges' },
     { name: 'Withdrawals', path: '/dashboard/payouts' },
     { name: 'Analytics', path: '/dashboard/analytics' },
+    { name: 'Nothi Pro', path: '/dashboard/subscription' },
     { name: 'Settings', path: '/dashboard/settings' },
   ];
 

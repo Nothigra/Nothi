@@ -240,10 +240,11 @@
 }
 
 .trust-features {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-10);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6, 24px);
+  max-width: 960px;
+  margin: 0 auto;
 }
 
 .trust-item {
@@ -256,6 +257,7 @@
 }
 
 .trust-dot {
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -269,8 +271,25 @@
   }
   
   .trust-features {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     gap: var(--space-4);
-    align-items: center;
+    max-width: 360px;
   }
+}
+
+/* Checkout feedback (cancelled / errors) */
+.pricing-notice {
+  max-width: 640px;
+  margin: 0 auto var(--space-6, 24px);
+  padding: 12px 16px;
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text-secondary);
+  text-align: center;
+  font-size: 14px;
+}
+.pricing-notice-error {
+  border-color: color-mix(in srgb, var(--color-error, #ef4444) 40%, transparent);
+  color: var(--color-error, #ef4444);
 }

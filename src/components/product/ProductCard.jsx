@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router';
 import { 
   Star, 
@@ -13,10 +13,9 @@ import {
   LayoutTemplate,
   Image as ImageIcon,
   X,
-  Rocket
-} from 'lucide-react';
+  Rocket, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { MOCK_CREATORS } from '../../lib/seed';
+import { MOCK_CREATORS, softwareLabels } from '../../lib/seed';
 import { getLocalizedString } from '../../utils/i18nHelpers';
 import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import AvatarFrame from '../common/AvatarFrame';
@@ -24,6 +23,7 @@ import { useCurrency } from '../../context/CurrencyContext';
 import { useAuth } from '../../context/AuthContext';
 import './ProductCard.css';
 
+import ProBadge from '../common/ProBadge';
 const CAT_STYLES = {
   'presets': { var: '--cat-presets', Icon: Sliders },
   'transitions': { var: '--cat-transitions', Icon: MoveRight },
@@ -33,14 +33,28 @@ const CAT_STYLES = {
   'project-files': { var: '--cat-project-files', Icon: FolderOpen },
   'editing-packs': { var: '--cat-editing-packs', Icon: Package },
   'motion-graphics': { var: '--cat-motion-graphics', Icon: Wand2 },
-  'templates': { var: '--cat-templates', Icon: LayoutTemplate }
+  'templates': { var: '--cat-templates', Icon: LayoutTemplate },
+  // current category ids (lib/seed CATEGORIES)
+  'packs': { var: '--cat-editing-packs', Icon: Package },
+  'effects': { var: '--cat-motion-graphics', Icon: Wand2 },
+  'projects': { var: '--cat-project-files', Icon: FolderOpen },
+  'scripts': { var: '--cat-presets', Icon: Sliders },
 };
 
-export default function ProductCard({ product, cardStyle = {}, onRemove }) {
+// Asked once: only mouse devices get the hover video preview
+const CAN_HOVER = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+const NO_STYLE = {};
+
+function ProductCard({ product, cardStyle = NO_STYLE, onRemove }) {
   const { t, i18n } = useTranslation();
   const { formatPrice } = useCurrency();
   const { profile, isMockMode } = useAuth();
   const [imgError, setImgError] = useState(false);
+  // Video preview on hover (mouse devices only — never auto-loads video on phones)
+  const [previewing, setPreviewing] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const previewVideo = (product.media || []).find(m => m.type === 'video' && m.url)?.url || product.video_url || null;
+  const canHover = CAN_HOVER;
   
   const catKey = product.category.toLowerCase().replace(' ', '-');
   const catStyle = CAT_STYLES[catKey] || { var: '--color-text-secondary', Icon: ImageIcon };
@@ -68,7 +82,12 @@ export default function ProductCard({ product, cardStyle = {}, onRemove }) {
   const thumbnailUrl = getThumbnailUrl(product);
 
   return (
-    <div className="product-card" style={cardStyle}>
+    <div
+      className="product-card"
+      style={cardStyle}
+      onMouseEnter={previewVideo && canHover ? () => setPreviewing(true) : undefined}
+      onMouseLeave={previewVideo && canHover ? () => { setPreviewing(false); setVideoReady(false); } : undefined}
+    >
       <Link 
         to={`/product/${product.id}`} 
         state={{ product: product }}
@@ -112,6 +131,21 @@ export default function ProductCard({ product, cardStyle = {}, onRemove }) {
             <CategoryIcon size={40} className="fallback-icon" />
           </div>
         )}
+        {previewing && (
+          <video
+            className={`thumbnail-video ${videoReady ? 'ready' : ''}`}
+            src={previewVideo}
+            muted
+            loop
+            playsInline
+            autoPlay
+            preload="metadata"
+            onPlaying={() => setVideoReady(true)}
+          />
+        )}
+        {previewVideo && !previewing && (
+          <span className="video-badge" aria-label="Has a video preview"><Play size={11} fill="currentColor" /></span>
+        )}
         <div className="category-badge">
           {t(`categories.${catKey}`, { defaultValue: product.category })}
         </div>
@@ -120,12 +154,13 @@ export default function ProductCard({ product, cardStyle = {}, onRemove }) {
       <div className="product-content">
         <Link to={`/creator/${creatorName}`} className="product-creator">
           <AvatarFrame 
-            tier={product.tier || 'none'} 
             imageUrl={product.creator_avatar} 
+            level={Number(product.creator_level) || undefined}
             size="sm" 
             fallbackLetter={creatorName.charAt(0).toUpperCase()} 
           />
           <span className="creator-name">{creatorName}</span>
+          {product.creator_is_pro && <ProBadge size={14} />}
         </Link>
         
         <h3 className="product-title" title={localizedTitle}>
@@ -141,7 +176,7 @@ export default function ProductCard({ product, cardStyle = {}, onRemove }) {
 
         
         <div className="product-software">
-          {product.software && product.software.slice(0, 3).map((soft, index) => (
+          {product.software && softwareLabels(product.software).slice(0, 3).map((soft, index) => (
             <span key={index} className="software-tag">
               {soft}
             </span>
@@ -159,17 +194,23 @@ export default function ProductCard({ product, cardStyle = {}, onRemove }) {
                 <span className="price-current">{formatPrice(salePrice)}</span>
               </>
             ) : (
-              <span className="price-current">{formatPrice(product.price)}</span>
+              <span className="price-current">{Number(product.price) === 0 ? t('common.free', { defaultValue: 'Free' }) : formatPrice(product.price)}</span>
             )}
           </div>
-          <div className="product-rating">
-            <Star size={12} fill="currentColor" className="star-icon" />
-            <span>{product.rating}</span>
-            <span className="review-count">({reviewCount})</span>
-          </div>
+          {reviewCount > 0 ? (
+            <div className="product-rating">
+              <Star size={12} fill="currentColor" className="star-icon" />
+              <span>{Number(product.rating).toFixed(1)}</span>
+              <span className="review-count">({reviewCount})</span>
+            </div>
+          ) : (
+            <span className="product-new">New</span>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
+// Cards are re-used as-is while their product has not changed (long lists stay cheap)
+export default memo(ProductCard);

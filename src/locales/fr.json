@@ -2,7 +2,7 @@
   "nav": {
     "home": "Accueil",
     "marketplace": "Marché",
-    "bestSellers": "Meilleures Ventes",
+    "bestSellers": "Top créateurs",
     "rewards": "Récompenses",
     "pricing": "Tarifs",
     "signIn": "Connexion",
@@ -25,7 +25,7 @@
     "searchOverlays": "Rechercher des overlays...",
     "searchProjectFiles": "Rechercher des fichiers de projet...",
     "trustedBy": "Approuvé par plus de {{count}} Monteurs",
-    "headline": "Le marché n°1 pour les monteurs vidéo.",
+    "headline": "La marketplace des monteurs vidéo.",
     "startSelling": "Commencer à Vendre",
     "browseMarketplace": "Parcourir le Marché",
     "newSale": "Nouvelle Vente",
@@ -45,7 +45,9 @@
     "howItWorks": "Comment Ça Marche",
     "howItWorksDesc": "Commencez à vendre ou acheter en quelques minutes",
     "viewAll": "Tout Voir",
-    "nextDrop": "Prochaine sortie dans"
+    "nextDrop": "Prochaine sortie dans",
+    "showMoreCategories": "Voir plus de catégories",
+    "showFewerCategories": "Voir moins de catégories"
   },
   "howItWorks": {
     "step1Title": "Créez Votre Boutique",
@@ -74,7 +76,10 @@
     "noProductsDesc": "Essayez d'ajuster vos filtres ou votre recherche",
     "products": "produits",
     "clearFilters": "Effacer les Filtres",
-    "apply": "Appliquer"
+    "apply": "Appliquer",
+    "loadMore": "Voir plus",
+    "anyPrice": "Tous les prix",
+    "anyRating": "Toutes les notes"
   },
   "product": {
     "addToCart": "Ajouter au Panier",
@@ -99,7 +104,10 @@
     "writeReview": "Écrire un Avis",
     "noReviews": "Pas encore d'avis",
     "noReviewsDesc": "Soyez le premier à donner votre avis",
-    "verified": "Achat Vérifié"
+    "verified": "Achat Vérifié",
+    "chargedInEur": "Facturé en EUR : {{amount}}",
+    "saleEndsOn": "Promo jusqu’au {{date}}",
+    "noReviewsYet": "Pas encore d’avis"
   },
   "cart": {
     "title": "Panier",
@@ -112,7 +120,10 @@
     "total": "Total",
     "checkout": "Payer",
     "remove": "Supprimer",
-    "items": "articles"
+    "items": "articles",
+    "claimFailed": "Impossible d’ajouter un produit gratuit à votre bibliothèque. Réessayez.",
+    "alreadyOwned": "Vous possédez déjà les produits de votre panier. Retirez-les pour continuer.",
+    "tooManyItems": "Trop de produits pour un seul paiement (20 max). Retires-en quelques-uns et réessaie."
   },
   "auth": {
     "login": "Connexion",
@@ -382,7 +393,7 @@
     "productApproved": "Produit approuvé"
   },
   "footer": {
-    "description": "Le marché n°1 pour les monteurs vidéo. Achetez et vendez des assets numériques premium.",
+    "description": "La marketplace des monteurs vidéo. Achetez et vendez des assets numériques premium.",
     "product": "Produit",
     "company": "Entreprise",
     "resources": "Ressources",
@@ -491,6 +502,242 @@
     "simonBadge1": "Interface du site",
     "simonBadge2": "Nothi Labs & la Marketplace",
     "simonText": "Simon a dessiné l'apparence du site : le thème glacé, les cubes 3D en verre et le menu. Il a aidé à faire de Nothi un endroit qui donne vraiment l'impression d'être fait pour les monteurs."
+  },
+  "billing": {
+    "aaBefore": "Avant : {{v}}",
+    "aaBestTimes": "Quand les acheteurs regardent vos produits",
+    "aaBoostImpact": "Impact des boosts",
+    "aaBoosted": "Boosté",
+    "aaConversion": "Conversion",
+    "aaLess": "Moins",
+    "aaLockedDesc": "Voyez la conversion par produit, les meilleurs jours et heures pour publier, la comparaison avec la période précédente et l'impact réel de vos boosts.",
+    "aaLockedTitle": "Analytics avancées",
+    "aaMore": "Plus",
+    "aaNew": "nouveau",
+    "aaNoBoosts": "Aucun boost sur cette période. Boostez un produit pour mesurer son effet ici.",
+    "aaNoProducts": "Aucun produit pour l'instant.",
+    "aaNoViews": "Aucune vue enregistrée sur cette période.",
+    "aaPaid": "payé",
+    "aaPeak": "Pic : {{day}} vers {{hour}}h ({{views}} vues). Publiez ou boostez juste avant.",
+    "aaProduct": "Produit",
+    "aaProductPerf": "Performance des produits",
+    "aaRevenue": "Revenus",
+    "aaSales": "Ventes",
+    "aaTitle": "Analytics avancées",
+    "aaUnlock": "Débloquer avec Pro",
+    "aaViews": "Vues",
+    "aaViewsLower": "vues",
+    "aaViewsPerDay": "vues/jour",
+    "aaVsPrevious": "Comparé aux {{n}} jours précédents",
+    "aaVsUsual": "vs d'habitude",
+    "activating": "Activation…",
+    "activatingPro": "Paiement reçu — activation de votre abonnement Pro…",
+    "advanced": "Avancées",
+    "analytics": "analytics",
+    "badgeDesc": "Affichez le badge Pro certifié sur votre photo de profil, vos produits et vos messages.",
+    "badgeFreeDesc": "Les membres Pro ont un badge certifié sur leur photo de profil. Passe Pro pour le débloquer.",
+    "badgeSaveError": "Impossible d'enregistrer votre préférence de badge.",
+    "badgeTitle": "Badge Pro",
+    "badgeToggle": "Afficher le badge Pro",
+    "basic": "Basiques",
+    "bestValue": "MEILLEUR CHOIX",
+    "boostAProduct": "Booster un produit",
+    "boostActiveUntil": "« {{title}} » est boosté jusqu'au {{date}}. Un nouveau boost ajoute du temps en plus.",
+    "boostDesc": "Fais remonter « {{title}} » dans la Marketplace pendant un temps.",
+    "boostDisclaimer": "Les produits boostés sont mieux classés dans la Marketplace pendant la période choisie.",
+    "boostPaidDisclaimer": "Paiement unique via Stripe. Le boost démarre dès que le paiement est confirmé.",
+    "boostTitle": "Booster la visibilité du produit",
+    "boostUpsell": "Pro inclut jusqu'à 3 boosts par mois — voir Pro",
+    "boostsFreeDesc": "Les membres Pro reçoivent un pack de boosts gratuit chaque mois : 3 × 24h, 2 × 3 jours ou 1 × 7 jours. En gratuit, les boosts sont payants à l'unité.",
+    "cancel": "Annuler",
+    "checkoutCancelled": "Paiement annulé — vous n'avez pas été débité.",
+    "close": "Fermer",
+    "currentPlan": "Votre plan actuel",
+    "currentPlanLabel": "Plan actuel",
+    "endsOn": "Pro se termine le {{date}} — vous pouvez le réactiver d'ici là.",
+    "extendBoostTitle": "Prolonger le boost",
+    "extendWithPack": "Prolonger avec 1 boost Pro",
+    "feat": {
+      "access": "Accès complet à la plateforme",
+      "adv_analytics": "Analytics avancées (conversion, meilleures heures, impact des boosts)",
+      "badge": "Badge Pro certifié sur votre profil",
+      "basic_analytics": "Analytics de base",
+      "boosts": "Boosts mensuels : 3 × 24h, 2 × 3 jours ou 1 × 7 jours",
+      "custom_shop": "Boutique entièrement personnalisable",
+      "filesize": "par fichier",
+      "products": "produits"
+    },
+    "freeBtn": "Commencer",
+    "freeDesc": "Lancez votre boutique et commencez à vendre.",
+    "freeName": "Gratuit",
+    "freePeriod": "pour toujours",
+    "goDashboard": "Aller au dashboard",
+    "included": "Inclus",
+    "loading": "Chargement…",
+    "manageBtn": "Gérer l'abonnement",
+    "monthly": "Mensuel",
+    "monthlyBoosts": "Boosts mensuels",
+    "nDays": "{{n}} jours",
+    "notIncluded": "Non inclus",
+    "opening": "Ouverture…",
+    "packDesc": "Chaque boost dure {{d}}. Choisir ce pack le verrouille pour le mois.",
+    "packLeft": "{{n}} restant(s)",
+    "packLockedDesc": "Disponible à nouveau le mois prochain",
+    "packNotChosen": "Aucun pack choisi ce mois-ci. Choisissez 3 × 24h, 2 × 3 jours ou 1 × 7 jours la première fois que vous boostez un produit.",
+    "packRemaining": "{{remaining}} sur {{allowance}} restant(s) ce mois-ci. Remise à zéro le {{date}}.",
+    "pastDue": "Votre dernier paiement a échoué. Mettez à jour votre carte pour garder Pro.",
+    "payBoost": "Payer {{price}}",
+    "perFile": "max par fichier",
+    "perkFeatured": "Étiquette « Boosté » sur votre produit",
+    "perkVisibility": "Meilleur classement dans la Marketplace",
+    "proAnnualBadge": "-{{pct}} %",
+    "proAnnualBtn": "Économiser avec l'annuel",
+    "proAnnualDesc": "Toutes les fonctions Pro, facturées à l'année au meilleur prix.",
+    "proAnnualName": "Pro Annuel",
+    "proAnnualPeriod": "par an",
+    "proAnnualTagline": "Soit {{price}}/mois",
+    "proBadgeTitle": "Membre Nothi Pro",
+    "proBtn": "Passer Pro",
+    "proDesc": "Débloquez tout pour développer votre audience et vos ventes.",
+    "proName": "Pro",
+    "proPeriod": "par mois",
+    "productsLabel": "produits",
+    "productsUnlimited": "produits (illimité)",
+    "publishFirst": "Publie d'abord ce produit pour pouvoir le booster.",
+    "quotaExhausted": "Boosts du mois utilisés. Remise à zéro le {{date}}. Vous pouvez toujours acheter un boost en plus.",
+    "redirecting": "Redirection vers le paiement sécurisé…",
+    "renewsOn": "Renouvellement le {{date}}",
+    "subPageSubtitle": "Votre plan, votre facturation et vos avantages Pro.",
+    "tabBuy": "Acheter un boost",
+    "tabPro": "Boosts Pro",
+    "trust1": "Passez Pro ou résiliez quand vous voulez. Paiement sécurisé par Stripe.",
+    "trust2": "Vous gardez tous vos produits si vous résiliez.",
+    "trust3": "Aucun frais caché.",
+    "trustTitle": "Pourquoi les créateurs choisissent Nothi",
+    "unlimited": "Illimité",
+    "updateCard": "Mettre à jour la carte",
+    "upgradeMonthly": "Passer Pro — {{price}}/mois",
+    "upgradeYearly": "{{price}}/an (-{{pct}} %)",
+    "useProBoost": "Utiliser 1 boost Pro",
+    "welcomePro": "Bienvenue dans Nothi Pro ! Tous vos avantages sont actifs.",
+    "yearly": "Annuel",
+    "packConfirmTitle": "Utiliser le pack {{pack}} ce mois-ci ?",
+    "packConfirmMsg": "Votre premier boost choisit votre pack jusqu’au {{date}}. Vous ne pourrez pas utiliser {{others}} ce mois-ci.",
+    "packConfirmOk": "Oui, booster",
+    "nextMonth": "le mois prochain"
+  },
+  "badges": {
+    "first_purchase": {
+      "title": "Premier achat",
+      "desc": "Acheter un premier produit"
+    },
+    "one_week": {
+      "title": "Bienvenue",
+      "desc": "7 jours sur Nothi"
+    },
+    "first_sale": {
+      "title": "Première vente",
+      "desc": "Vendre un premier produit"
+    },
+    "one_month": {
+      "title": "Habitué",
+      "desc": "30 jours sur Nothi"
+    },
+    "week_streak": {
+      "title": "En feu",
+      "desc": "7 jours de récompenses d'affilée"
+    },
+    "boosted": {
+      "title": "Projecteur",
+      "desc": "Booster un produit"
+    },
+    "level_10": {
+      "title": "Étoile montante",
+      "desc": "Atteindre le niveau 10"
+    },
+    "collector": {
+      "title": "Collectionneur",
+      "desc": "Acheter chez 10 créateurs"
+    },
+    "prolific_creator": {
+      "title": "Créateur prolifique",
+      "desc": "Publier 10 produits"
+    },
+    "six_months": {
+      "title": "Vétéran",
+      "desc": "6 mois sur Nothi"
+    },
+    "top_50": {
+      "title": "Top 50",
+      "desc": "Entrer dans le top 50 des vendeurs"
+    },
+    "half_century": {
+      "title": "Demi-siècle",
+      "desc": "Atteindre 50 ventes"
+    },
+    "month_streak": {
+      "title": "Inarrêtable",
+      "desc": "30 jours de récompenses d'affilée"
+    },
+    "level_20": {
+      "title": "Élite",
+      "desc": "Atteindre le niveau 18"
+    },
+    "top_10": {
+      "title": "Top 10",
+      "desc": "Entrer dans le top 10 des vendeurs"
+    },
+    "century_seller": {
+      "title": "Club des 100",
+      "desc": "Atteindre 100 ventes"
+    },
+    "master_creator": {
+      "title": "Maître créateur",
+      "desc": "Publier 50 produits"
+    },
+    "level_30": {
+      "title": "Légende",
+      "desc": "Atteindre le niveau 24"
+    },
+    "one_year": {
+      "title": "Membre fondateur",
+      "desc": "1 an sur Nothi"
+    },
+    "number_one": {
+      "title": "Numéro 1",
+      "desc": "Devenir le vendeur n°1"
+    },
+    "ui": {
+      "title": "Grade et badges",
+      "subtitle": "Votre grade monte avec l'XP. Les badges se gagnent avec des actions précises : épinglez-en jusqu'à 3 sur votre boutique.",
+      "earned": "gagnés",
+      "maxPinned": "Vous pouvez épingler 3 badges maximum. Retirez-en un d'abord.",
+      "pin": "Épingler",
+      "unpin": "Retirer",
+      "locked": "Pas encore gagné",
+      "pinned": "Badges épinglés",
+      "grades": "Grades"
+    },
+    "rarity": {
+      "common": "Commune",
+      "uncommon": "Peu commune",
+      "rare": "Rare",
+      "epic": "Épique",
+      "legendary": "Légendaire",
+      "mythic": "Mythique"
+    }
+  },
+  "grades": {
+    "rookie": "Recrue",
+    "bronze": "Bronze",
+    "silver": "Argent",
+    "gold": "Or",
+    "platinum": "Platine",
+    "diamond": "Diamant",
+    "level": "Niveau",
+    "lv": "Niv.",
+    "toNextLevel": "avant le niveau",
+    "atLevel": "au niveau"
   },
   "sb": {
     "menu": "Menu principal",

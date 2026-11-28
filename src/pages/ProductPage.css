@@ -108,10 +108,15 @@
   height: 100%;
   position: relative;
   display: flex;
+  flex-direction: column;
+  gap: 10px;
   align-items: center;
   justify-content: center;
-  background: #000;
+  background: var(--color-bg-secondary, #111);
+  color: var(--color-text-tertiary);
+  font-size: 13px;
 }
+.video-player-placeholder p { margin: 0; }
 
 .video-thumb {
   width: 100%;
@@ -266,6 +271,28 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  margin-bottom: var(--space-12);
+}
+
+.product-page-price:has(+ .product-charged-in-eur),
+.product-page-price:has(+ .product-sale-ends) {
+  margin-bottom: var(--space-2);
+}
+
+.product-sale-ends {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-accent);
+  margin-bottom: var(--space-12);
+}
+
+.product-sale-ends:has(+ .product-charged-in-eur) {
+  margin-bottom: var(--space-2);
+}
+
+.product-charged-in-eur {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
   margin-bottom: var(--space-12);
 }
 
@@ -574,3 +601,51 @@
   display: flex;
   height: 44px;
 }
+
+/* Key facts next to the buy button */
+.product-facts { display: flex; flex-direction: column; gap: 10px; margin: 0 0 var(--space-4); padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.product-facts-row { display: flex; align-items: flex-start; gap: 12px; }
+.product-facts-label { flex: none; width: 100px; white-space: nowrap; padding-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--color-text-tertiary); }
+.product-facts-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.product-facts-chip { padding: 3px 10px; border-radius: 999px; background: var(--color-bg-secondary); font-size: 13px; font-weight: 500; }
+.product-facts-value { font-size: 14px; font-weight: 500; }
+
+/* room for the fixed header (shorter on phones) */
+.product-page { padding-top: 120px; }
+.product-page.is-app-page { padding-top: 8px; }
+@media (max-width: 768px) {
+  /* the layout already starts below the phone header */
+  .product-page { padding-top: 16px; }
+}
+
+/* ── Two independent columns: gallery + description on the left,
+      buy box + creator + details on the right (no empty hole) ── */
+.product-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+  margin-bottom: var(--space-12);
+}
+.pl-left, .pl-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+}
+.pl-left .product-main-content { margin-top: 0; }
+.pl-right .product-sidebar { display: flex; flex-direction: column; gap: var(--space-6); }
+
+@media (max-width: 1024px) {
+  /* Phone/tablet order: gallery → buy box → description → creator/details */
+  .product-layout { display: flex; flex-direction: column; gap: var(--space-8); }
+  .pl-left, .pl-right { display: contents; }
+  .product-gallery-modern { order: 1; width: 100%; }
+  .product-info { order: 2; }
+  .product-main-content { order: 3; }
+  .product-sidebar { order: 4; }
+}
+
+/* Breathing room before the related products / footer */
+.product-page .related-products { margin-bottom: var(--space-12); }
+.product-page { padding-bottom: var(--space-16, 64px); }
