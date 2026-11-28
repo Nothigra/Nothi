@@ -1,0 +1,61 @@
+name: Android app (APK)
+
+# Builds the Nothi phone app and puts the APK on the "nothi-app-latest" release.
+on:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build the app screens
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Build the APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Nothi.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nothi-apk
+          path: Nothi.apk
+
+      - name: Put the APK on the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=nothi-app-latest
+          NOTES="Appli Nothi (version de test). Branche ${GITHUB_REF_NAME}, commit ${GITHUB_SHA::7}. Sur Android : télécharge Nothi.apk, ouvre-le et autorise l'installation."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" --prerelease --title "Nothi app (test)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" Nothi.apk --clobber

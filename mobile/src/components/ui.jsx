@@ -1,0 +1,249 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { ChevronLeft, Heart, Star, BadgeCheck } from 'lucide-react';
+import { useApp } from '../lib/app';
+import { useT } from '../lib/i18n';
+import { money, onSale, priceOf, text, thumbOf, isNew } from '../lib/data';
+import { tap } from '../lib/native';
+
+export function CapyMark({ size = 28, stroke = 3, className = '' }) {
+  return (
+    <svg viewBox="8 16 64 52" width={size} height={size * 0.81} className={className} aria-hidden="true">
+      <g fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M11 61C15 47 21 36 27.5 29.5C25.5 26 27 21.5 30.8 20.5C33.5 19.8 35.6 21.5 36 24C46 24 57 26.5 63 31.5C67 35 68.5 38.5 68 42.5C67.5 47.5 64.5 51 59.5 52L52 52.5C46.5 53 43.5 57.5 43.8 63.8" />
+        <path d="M63.4 40.1L66 40.7" />
+      </g>
+      <ellipse cx="47.2" cy="34.5" rx="2.3" ry="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Screens that slide in load their pictures at once (lazy loading misses images that appear mid-slide). */
+export const EagerImages = createContext(false);
+
+/** Image that fades in over a shimmer; shows the capy mark if missing. */
+export function Img({ src, alt = '', className = '', eager = false }) {
+  const forceEager = useContext(EagerImages);
+  const [st, setSt] = useState({ src, ok: false, bad: !src });
+  // new picture → start again (done while rendering, so a picture that is already loaded is never hidden)
+  if (st.src !== src) setSt({ src, ok: false, bad: !src });
+  const ok = st.src === src && st.ok;
+  const bad = st.src === src ? st.bad : !src;
+  return (
+    <div className={`img ${ok ? 'is-ok' : ''} ${className}`}>
+      {!bad && (
+        <img src={src} alt={alt} loading={eager || forceEager ? 'eager' : 'lazy'} decoding="async" draggable="false"
+          ref={(el) => { if (el && el.complete && el.naturalWidth && !ok) setSt({ src, ok: true, bad: false }); }}
+          onLoad={() => setSt({ src, ok: true, bad: false })} onError={() => setSt({ src, ok: false, bad: true })} />
+      )}
+      {bad && <div className="img-none"><CapyMark size={34} stroke={2.5} /></div>}
+    </div>
+  );
+}
+
+export function Avatar({ src, name = '?', size = 36 }) {
+  const [bad, setBad] = useState(!src);
+  useEffect(() => setBad(!src), [src]);
+  const letter = (name || '?').trim().charAt(0).toUpperCase();
+  return (
+    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+      {bad ? letter : <img src={src} alt="" onError={() => setBad(true)} />}
+    </span>
+  );
+}
+
+export function Price({ p, big = false }) {
+  const { t, lang } = useT();
+  const v = priceOf(p);
+  if (!v) return <span className={`price is-free ${big ? 'big' : ''}`}>{t('p.free')}</span>;
+  return (
+    <span className={`price ${big ? 'big' : ''}`}>
+      {money(v, lang)}
+      {onSale(p) && <s>{money(p.price, lang)}</s>}
+    </span>
+  );
+}
+
+export function FavButton({ p, className = '' }) {
+  const { isFav, toggleFav, say } = useApp();
+  const { t } = useT();
+  const on = isFav(p.id);
+  return (
+    <button type="button" className={`fav ${on ? 'on' : ''} ${className}`} aria-label="favori" aria-pressed={on}
+      onClick={(e) => { e.stopPropagation(); tap(on ? 'Light' : 'Medium'); const added = toggleFav(p); say(added ? t('p.saved') : t('p.unsaved')); }}>
+      <Heart size={18} strokeWidth={2.2} fill={on ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+/** Two-column grid tile. */
+export function Tile({ p }) {
+  const nav = useNavigate();
+  const { t, lang } = useT();
+  return (
+    <article className="tile" onClick={() => { tap(); nav(`/p/${p.id}`); }}>
+      <div className="tile-media">
+        <Img src={thumbOf(p)} />
+        <FavButton p={p} />
+        {onSale(p) ? <span className="flag sale">{t('p.sale')}</span> : isNew(p) ? <span className="flag">{t('p.new')}</span> : null}
+      </div>
+      <div className="tile-body">
+        <h3 className="clamp2">{text(p.title, lang)}</h3>
+        <div className="tile-meta">
+          <Price p={p} />
+          {Number(p.rating) > 0 && <span className="rate"><Star size={12} fill="currentColor" />{Number(p.rating).toFixed(1)}</span>}
+        </div>
+        {p.creator_username && <span className="by">@{p.creator_username}{p.creator_is_pro && <BadgeCheck size={12} />}</span>}
+      </div>
+    </article>
+  );
+}
+
+/** Horizontal row card (library, search). */
+export function Row({ p, right, onClick, sub }) {
+  const nav = useNavigate();
+  const { lang } = useT();
+  return (
+    <div className="row" role="button" tabIndex={0} onClick={onClick || (() => { tap(); nav(`/p/${p.id}`); })}>
+      <Img src={thumbOf(p)} className="row-img" />
+      <div className="row-body">
+        <b className="clamp1">{text(p.title, lang)}</b>
+        <small className="clamp1">{sub ?? (p.creator_username ? `@${p.creator_username}` : '')}</small>
+        {!right && <Price p={p} />}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+export function Chips({ items, value, onChange }) {
+  return (
+    <div className="chips hscroll">
+      {items.map((it) => (
+        <button key={it.id} type="button" className={`chip ${value === it.id ? 'on' : ''}`}
+          onClick={() => { tap(); onChange(it.id); }}>
+          {it.icon}{it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SectionHead({ title, action, onAction }) {
+  return (
+    <div className="sec-head">
+      <h2>{title}</h2>
+      {action && <button type="button" className="link" onClick={onAction}>{action}</button>}
+    </div>
+  );
+}
+
+export function TileSkeletons({ n = 4 }) {
+  return (
+    <div className="grid">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="tile sk-tile"><div className="sk sk-media" /><div className="sk sk-line" /><div className="sk sk-line short" /></div>
+      ))}
+    </div>
+  );
+}
+
+export function Empty({ icon, title, sub, action, onAction }) {
+  return (
+    <div className="empty">
+      <div className="empty-ic">{icon || <CapyMark size={44} stroke={2.4} />}</div>
+      <h3>{title}</h3>
+      {sub && <p>{sub}</p>}
+      {action && <button type="button" className="btn primary" onClick={onAction}>{action}</button>}
+    </div>
+  );
+}
+
+/**
+ * A scrolling screen: big title that shrinks into the top bar when you scroll,
+ * and pull-down-to-refresh.
+ */
+export function Screen({ title, right, back = false, onRefresh, children, className = '', bare = false, scrollRef }) {
+  const nav = useNavigate();
+  const own = useRef(null);
+  const ref = scrollRef || own;
+  const [scrolled, setScrolled] = useState(false);
+  const [pull, setPull] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const start = useRef(null);
+
+  const onScroll = (e) => setScrolled(e.currentTarget.scrollTop > 28);
+  const onTouchStart = (e) => { if (onRefresh && ref.current.scrollTop <= 0) start.current = e.touches[0].clientY; };
+  const onTouchMove = (e) => {
+    if (start.current == null || busy) return;
+    const d = e.touches[0].clientY - start.current;
+    if (d > 0 && ref.current.scrollTop <= 0) setPull(Math.min(110, d * 0.5));
+    else if (d < 0) { start.current = null; setPull(0); }
+  };
+  const onTouchEnd = async () => {
+    if (start.current == null) return;
+    start.current = null;
+    if (pull > 62) {
+      tap('Medium');
+      setBusy(true); setPull(56);
+      try { await onRefresh(); } finally { setBusy(false); setPull(0); }
+    } else setPull(0);
+  };
+
+  return (
+    <div className={`screen ${className}`}>
+      <header className={`bar ${scrolled || bare ? 'is-scrolled' : ''}`}>
+        <div className="bar-side">
+          {back && (
+            <button type="button" className="icon-btn" aria-label="back" onClick={() => { tap(); nav(-1); }}>
+              <ChevronLeft size={24} />
+            </button>
+          )}
+        </div>
+        <div className={`bar-title ${scrolled || back ? 'show' : ''}`}>{title}</div>
+        <div className="bar-side right">{right}</div>
+      </header>
+      <div className="scroll" ref={ref} onScroll={onScroll} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+        {onRefresh && (
+          <div className={`ptr ${busy ? 'busy' : ''}`} style={{ height: pull, opacity: Math.min(1, pull / 50) }}>
+            <span className="spinner" style={{ transform: `rotate(${pull * 4}deg)` }} />
+          </div>
+        )}
+        {!back && title && <h1 className="big-title">{title}</h1>}
+        {children}
+        <div className="tab-space" />
+      </div>
+    </div>
+  );
+}
+
+/** Bottom sheet with a grab handle; drag down or tap outside to close. */
+export function Sheet({ open, onClose, title, children, footer }) {
+  const { onBack } = useApp();
+  const [dy, setDy] = useState(0);
+  const y0 = useRef(null);
+  useEffect(() => (open ? onBack(onClose) : undefined), [open, onBack, onClose]);
+  if (!open) return null;
+  return (
+    <div className="sheet-scrim" onClick={onClose}>
+      <div className="sheet" style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: dy ? 'none' : undefined }}
+        onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sheet-grab"
+          onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
+          onTouchMove={(e) => { if (y0.current != null) setDy(Math.max(0, e.touches[0].clientY - y0.current)); }}
+          onTouchEnd={() => { if (dy > 90) onClose(); setDy(0); y0.current = null; }}>
+          <span />
+        </div>
+        {title && <h3 className="sheet-title">{title}</h3>}
+        <div className="sheet-body">{children}</div>
+        {footer && <div className="sheet-foot">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Toast() {
+  const { toast } = useApp();
+  if (!toast) return null;
+  return <div className="toast" key={toast.k} role="status">{toast.msg}</div>;
+}
