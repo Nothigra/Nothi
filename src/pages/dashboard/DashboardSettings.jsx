@@ -24,7 +24,7 @@ export default function DashboardSettings() {
   // the whole custom palette: page, cards, text, buttons, highlight
   const savedCustom = profile?.custom_theme ? resolveCustomTheme(profile.custom_theme) : null;
   const [customColors, setCustomColors] = useState(() => savedCustom || { ...THEME_PRESETS[0].colors });
-  const [draftTheme, setDraftTheme] = useState(profile?.custom_theme ? 'custom' : (profile?.theme || 'dark'));
+  const [draftTheme, setDraftTheme] = useState(profile?.custom_theme ? 'custom' : (profile?.theme || 'light'));
   const [draftCurrency, setDraftCurrency] = useState(profile?.currency || 'USD');
   const hasChangesRef = useRef(false);
 
@@ -49,7 +49,7 @@ export default function DashboardSettings() {
     JSON.stringify(selectedSoftware) !== JSON.stringify(profile?.software || []) ||
     JSON.stringify(selectedStyle) !== JSON.stringify(profile?.style || []) ||
     draftCurrency !== (profile?.currency || 'USD') ||
-    draftTheme !== (profile?.custom_theme ? 'custom' : profile?.theme || 'dark') ||
+    draftTheme !== (profile?.custom_theme ? 'custom' : profile?.theme || 'light') ||
     (draftTheme === 'custom' && JSON.stringify(customColors) !== JSON.stringify(savedCustom));
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function DashboardSettings() {
     return () => {
       const { profile: p, setTheme: st, changeCurrency: cc, setPreviewCustom: sp } = leaveRef.current;
       if (hasChangesRef.current && p) {
-        st(p.custom_theme ? 'custom' : (p.theme || 'dark'));
+        st(p.custom_theme ? 'custom' : (p.theme || 'light'));
         cc(p.currency || 'USD');
       }
       if (sp) sp(null);
@@ -191,7 +191,7 @@ export default function DashboardSettings() {
       software: selectedSoftware,
       style: selectedStyle,
       currency: draftCurrency,
-      theme: draftTheme === 'custom' ? (profile?.theme || 'dark') : draftTheme
+      theme: draftTheme === 'custom' ? (profile?.theme || 'light') : draftTheme
     };
     
     if (draftTheme === 'custom') {
@@ -228,7 +228,7 @@ export default function DashboardSettings() {
       setSelectedSoftware(profile.software || []);
       setSelectedStyle(profile.style || []);
       
-      const pTheme = profile.custom_theme ? 'custom' : (profile.theme || 'dark');
+      const pTheme = profile.custom_theme ? 'custom' : (profile.theme || 'light');
       setDraftTheme(pTheme);
       setTheme(pTheme);
       

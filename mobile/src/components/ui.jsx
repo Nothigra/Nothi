@@ -1,10 +1,17 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronLeft, Heart, Star, BadgeCheck } from 'lucide-react';
+import { ChevronLeft, Heart, Star, BadgeCheck, ArrowRight } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { money, onSale, priceOf, text, thumbOf, isNew } from '../lib/data';
 import { tap } from '../lib/native';
+
+/** A title whose last word is in the website's italic gradient. */
+export function Accent({ text: s }) {
+  const i = s.trim().lastIndexOf(' ');
+  if (i < 0) return <em className="ice-it">{s}</em>;
+  return <>{s.slice(0, i)} <em className="ice-it">{s.slice(i + 1)}</em></>;
+}
 
 export function CapyMark({ size = 28, stroke = 3, className = '' }) {
   return (
@@ -154,7 +161,7 @@ export function Empty({ icon, title, sub, action, onAction }) {
       <div className="empty-ic">{icon || <CapyMark size={44} stroke={2.4} />}</div>
       <h3>{title}</h3>
       {sub && <p>{sub}</p>}
-      {action && <button type="button" className="btn primary" onClick={onAction}>{action}</button>}
+      {action && <button type="button" className="btn primary" onClick={onAction}>{action}<span className="sq"><ArrowRight size={17} /></span></button>}
     </div>
   );
 }

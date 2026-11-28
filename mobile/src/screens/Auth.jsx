@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { X, Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { X, Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react';
 import { useApp, OAUTH_RETURN } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { supabase } from '../lib/supa';
 import { isNative, openUrl, tap } from '../lib/native';
-import { CapyMark } from '../components/ui';
+import { Accent, CapyMark } from '../components/ui';
 
 function GoogleG() {
   return (
@@ -71,7 +71,7 @@ export default function Auth() {
       <div className="scroll">
         <div className="auth-in">
           <div className="auth-mark"><CapyMark size={54} stroke={2.6} /></div>
-          <h1>{up ? t('auth.titleUp') : t('auth.title')}</h1>
+          <h1><Accent text={up ? t('auth.titleUp') : t('auth.title')} /></h1>
           <p className="muted">{t('auth.sub')}</p>
 
           <button type="button" className="btn google" onClick={google}><GoogleG />{t('auth.google')}</button>
@@ -87,7 +87,7 @@ export default function Auth() {
             </label>
             {!up && <button type="button" className="link right" onClick={forgot}>{t('auth.forgot')}</button>}
             {msg && <p className={`auth-msg ${msg.bad ? 'bad' : ''}`}>{msg.text}</p>}
-            <button type="submit" className="btn primary block" disabled={busy}>{busy && <Loader2 size={18} className="spin" />}{up ? t('auth.signup') : t('auth.login')}</button>
+            <button type="submit" className="btn primary block" disabled={busy}>{up ? t('auth.signup') : t('auth.login')}<span className="sq">{busy ? <Loader2 size={17} className="spin" /> : <ArrowRight size={17} />}</span></button>
           </form>
 
           <p className="auth-switch">{up ? t('auth.hasAcc') : t('auth.noAcc')} <button type="button" className="link" onClick={() => { setUp(!up); setMsg(null); }}>{up ? t('auth.toIn') : t('auth.toUp')}</button></p>

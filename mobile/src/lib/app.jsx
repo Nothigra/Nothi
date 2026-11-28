@@ -51,7 +51,8 @@ export function AppProvider({ children }) {
   }, []);
 
   /* ── look ── */
-  const [themePref, setThemePref] = useState(() => getPref('theme', 'dark'));
+  // light by default, like the website
+  const [themePref, setThemePref] = useState(() => getPref('theme', 'light'));
   const [sysTheme, setSysTheme] = useState(systemTheme);
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: light)');
@@ -62,10 +63,15 @@ export function AppProvider({ children }) {
   const theme = themePref === 'system' ? sysTheme : themePref;
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#030709' : '#E4EDF3');
+    document.documentElement.classList.toggle('mono', theme === 'mono');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', { dark: '#030709', mono: '#000000', light: '#D6E2EB' }[theme]);
     paintStatusBar(theme);
   }, [theme]);
   const chooseTheme = (v) => { setPref('theme', v); setThemePref(v); };
+
+  /* animated smoke behind the app (same as the website) */
+  const [fx, setFxState] = useState(() => getPref('fx', true));
+  const setFx = (v) => { setPref('fx', v); setFxState(v); };
 
   /* ── favourites (on the phone, and copied into the account when signed in) ── */
   const [favs, setFavs] = useState(() => getPref('favs', []));
@@ -115,10 +121,10 @@ export function AppProvider({ children }) {
   const value = useMemo(() => ({
     ready, session, user, profile, loadProfile,
     signOut: () => supabase.auth.signOut(),
-    theme, themePref, chooseTheme,
+    theme, themePref, chooseTheme, fx, setFx,
     favs, toggleFav, isFav: (id) => favs.some((x) => x.id === id),
     toast, say, onBack, backStack,
-  }), [ready, session, user, profile, loadProfile, theme, themePref, favs, toggleFav, toast, say, onBack]);
+  }), [ready, session, user, profile, loadProfile, theme, themePref, fx, favs, toggleFav, toast, say, onBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

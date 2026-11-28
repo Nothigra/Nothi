@@ -25,8 +25,15 @@
         if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) {
           document.documentElement.classList.add('is-app');
         }
-        var theme = localStorage.getItem('digilab-theme') || 'light';
-        document.documentElement.setAttribute('data-theme', theme);
+        var theme = localStorage.getItem('digilab-theme') || localStorage.getItem('digilab-guest-theme') || 'light';
+        var root = document.documentElement;
+        if (theme === 'dark' || theme === 'mono') {
+          root.classList.add('dark');
+          if (theme === 'mono') root.classList.add('mono');
+          root.setAttribute('data-theme', 'dark');
+        } else if (theme !== 'custom') {
+          root.setAttribute('data-theme', theme);
+        }
         // RTL support
         var lang = localStorage.getItem('digilab-lang') || 'en';
         if (lang === 'ar') {

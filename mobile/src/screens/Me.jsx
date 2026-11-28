@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Moon, Sun, SunMoon, Languages, Store, LifeBuoy, FileText, Shield, LogOut, ChevronRight, Heart, Library as LibIcon, MessageCircle, Pencil } from 'lucide-react';
+import { Moon, Sun, SunMoon, Contrast, Sparkles, Languages, Store, LifeBuoy, FileText, Shield, LogOut, ChevronRight, Heart, Library as LibIcon, MessageCircle, Pencil } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { supabase, WEBSITE } from '../lib/supa';
 import { fetchMessages, fetchPurchases, toConversations, useQuery } from '../lib/data';
 import { openUrl, tap } from '../lib/native';
+import { ArrowRight } from 'lucide-react';
 import { Avatar, CapyMark, Screen } from '../components/ui';
 
 function Item({ icon: Icon, label, sub, onClick, danger, right }) {
@@ -21,7 +22,7 @@ function Item({ icon: Icon, label, sub, onClick, danger, right }) {
 export default function Me() {
   const nav = useNavigate();
   const { t, lang, setLang } = useT();
-  const { user, profile, loadProfile, signOut, themePref, chooseTheme, favs, say } = useApp();
+  const { user, profile, loadProfile, signOut, themePref, chooseTheme, fx, setFx, favs, say } = useApp();
   const me = user?.id;
   const buys = useQuery(`purchases:${me}`, () => fetchPurchases(me), { enabled: !!me });
   const msgs = useQuery(`msgs:${me}`, () => fetchMessages(me), { enabled: !!me });
@@ -59,7 +60,7 @@ export default function Me() {
         <div className="me-card guest">
           <span className="guest-mark"><CapyMark size={40} stroke={2.8} /></span>
           <div className="grow"><h2>{t('me.guest')}</h2><small className="muted">{t('me.guestSub')}</small></div>
-          <button type="button" className="btn primary" onClick={() => nav('/auth')}>{t('auth.login')}</button>
+          <button type="button" className="btn primary" onClick={() => nav('/auth')}>{t('auth.login')}<span className="sq"><ArrowRight size={17} /></span></button>
         </div>
       )}
 
@@ -73,10 +74,15 @@ export default function Me() {
 
       <h4 className="group-h">{t('me.appearance')}</h4>
       <div className="group pad">
-        <div className="seg">
-          {[['dark', Moon, t('me.dark')], ['light', Sun, t('me.light')], ['system', SunMoon, t('me.system')]].map(([id, Ic, l]) => (
+        <div className="seg themes">
+          {[['light', Sun, t('me.light')], ['dark', Moon, t('me.dark')], ['mono', Contrast, t('me.mono')], ['system', SunMoon, t('me.system')]].map(([id, Ic, l]) => (
             <button key={id} type="button" className={themePref === id ? 'on' : ''} onClick={() => { tap(); chooseTheme(id); }}><Ic size={16} />{l}</button>
           ))}
+        </div>
+        <div className="seg-row"><Sparkles size={18} /><span className="grow">{t('me.fx')}</span>
+          <div className="seg mini">
+            {[[true, t('me.on')], [false, t('me.off')]].map(([v, l]) => <button key={l} type="button" className={fx === v ? 'on' : ''} onClick={() => { tap(); setFx(v); }}>{l}</button>)}
+          </div>
         </div>
         <div className="seg-row"><Languages size={18} /><span className="grow">{t('me.language')}</span>
           <div className="seg mini">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route, useLocation, useNavigate, matchPath } from 'react-router';
 import { App as CapApp } from '@capacitor/app';
 import { House, Compass, Library as LibIcon, MessageCircle, UserRound } from 'lucide-react';
@@ -28,6 +28,25 @@ const TABS = [
   { path: '/me', icon: UserRound, label: 'tab.me', el: <Me /> },
 ];
 const isTab = (p) => TABS.some((t) => t.path === p);
+
+/** The website's smoke, behind the whole app. Goes still by itself on a slow phone. */
+function IceSmoke() {
+  const { fx } = useApp();
+  const ref = useRef(null);
+  const [slow, setSlow] = useState(false);
+  const still = !fx || slow;
+  useEffect(() => {
+    let scene = null; let obs = null; let cancelled = false;
+    import('./lib/iceScene').then(({ startIce }) => {
+      if (cancelled || !ref.current) return;
+      try { scene = startIce({ smoke: ref.current, still, auto: !still, onSlow: () => setSlow(true) }); } catch { return; }
+      obs = new MutationObserver(() => scene.setTheme());
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    });
+    return () => { cancelled = true; if (obs) obs.disconnect(); if (scene) scene.stop(); };
+  }, [still]);
+  return <canvas key={still ? 'still' : 'live'} ref={ref} className="ice-smoke" aria-hidden="true" />;
+}
 
 /** Unread messages + live updates while the app is open. */
 function useInbox() {
@@ -78,6 +97,7 @@ export default function App() {
   const { backStack } = useApp();
   const path = loc.pathname;
   const [onboarded, setOnboarded] = useState(() => getPref('onboarded', false));
+  const [settled, setSettled] = useState(null); // the slide-in of a pushed screen has finished
   const [lastTab, setLastTab] = useState(isTab(path) ? path : '/');
   const [visited, setVisited] = useState(() => new Set([isTab(path) ? path : '/']));
 
@@ -101,21 +121,23 @@ export default function App() {
     return () => { h.then((x) => x.remove()); };
   }, [path, nav, backStack]);
 
-  if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} />;
+  if (!onboarded) return <div className="app"><IceSmoke /><Onboarding onDone={() => setOnboarded(true)} /></div>;
 
   const stacked = !isTab(path);
   const activeTab = stacked ? lastTab : path;
   const full = matchPath('/auth', path);
 
   return (
-    <div className="app">
+    <div className={`app ${stacked && settled === path ? 'covered' : ''}`}>
+      <IceSmoke />
       <div className="tabs-layer" aria-hidden={stacked}>
         {TABS.map((tb) => visited.has(tb.path) && (
           <section key={tb.path} data-tab={tb.path} className="tab-page" hidden={tb.path !== activeTab}>{tb.el}</section>
         ))}
       </div>
       {stacked && (
-        <div className={`stack ${full ? 'from-bottom' : ''}`} key={path}>
+        <div className={`stack ${full ? 'from-bottom' : ''} ${settled === path ? 'settled' : ''}`} key={path}
+          onAnimationEnd={(e) => { if (e.target === e.currentTarget) setSettled(path); }}>
           <EagerImages.Provider value>
           <Routes location={loc}>
             <Route path="/p/:id" element={<Product />} />

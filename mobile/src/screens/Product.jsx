@@ -230,7 +230,7 @@ export default function Product() {
           </button>
         )}
         <button type="button" className="btn primary cta" disabled={busy} onClick={act}>
-          <CtaIcon size={19} className={busy ? 'spin' : ''} />{ctaLabel}
+          {ctaLabel}<span className="sq"><CtaIcon size={18} className={busy ? 'spin' : ''} /></span>
         </button>
       </div>
     </div>

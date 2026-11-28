@@ -17,7 +17,9 @@ export function startIce(opts) {
     setters = [],
     cleanups = [function () { removeEventListener("scroll", onScroll); }];
   function themeName() {
-    var t = document.documentElement.getAttribute("data-theme");
+    var el = document.documentElement, t = el.getAttribute("data-theme");
+    // black & white theme: the grey palettes made for it
+    if (t === "mono" || el.classList.contains("mono")) return "mono";
     return t === "light" ? "light" : t === "custom" ? "custom" : "ice";
   }
   /* custom colours: read them from the page (applyCustomTheme writes them on <html>) */

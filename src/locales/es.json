@@ -556,7 +556,8 @@
     "effectsText": "El humo en movimiento y los cubos 3D. Auto los congela en un dispositivo que se ralentiza.",
     "auto": "Auto",
     "on": "Activado",
-    "off": "Fijo"
+    "off": "Fijo",
+    "mono": "Blanco y negro"
   },
   "app": {
     "installTitle": "Instalar la app Nothi",

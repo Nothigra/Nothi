@@ -52,7 +52,7 @@ function ThemeSwitch({ vertical }) {
       <button type="button" role="radio" aria-checked={isLight} aria-label="Light" title="Light" onClick={() => toggleTheme('light')}>
         <i className="tsw tsw-l" aria-hidden="true" />
       </button>
-      <button type="button" role="radio" aria-checked={!isLight} aria-label="Dark" title="Dark" onClick={() => toggleTheme('dark')}>
+      <button type="button" role="radio" aria-checked={!isLight} aria-label="Dark" title="Dark" onClick={() => { if (theme !== 'mono') toggleTheme('dark'); }}>
         <i className="tsw tsw-d" aria-hidden="true" />
       </button>
     </div>

@@ -22,7 +22,8 @@
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^7.18.7"
+    "react-router": "^7.18.7",
+    "three": "^0.149.0"
   },
   "devDependencies": {
     "@capacitor/android": "^7.6.11",

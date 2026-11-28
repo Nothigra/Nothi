@@ -8,6 +8,7 @@ import './AppearancePanel.css';
 
 const LIGHT = { bg: '#D6E2EB', surface: '#FFFFFF', text: '#0A1824', accent: '#0C2233', highlight: '#1D6CB4' };
 const DARK = { bg: '#030709', surface: '#0A1820', text: '#E6F6FA', accent: '#FFFFFF', highlight: '#5FE6FF' };
+const MONO = { bg: '#000000', surface: '#141414', text: '#F2F2F2', accent: '#FFFFFF', highlight: '#9A9A9A' };
 
 const FIELDS = [
   { key: 'bg', label: 'Background', hint: 'The page behind everything' },
@@ -76,6 +77,7 @@ export default function AppearancePanel({ mode, colors, onMode, onColors, onEdit
           {[
             { id: 'light', label: t('appearance.light', 'Light'), c: LIGHT },
             { id: 'dark', label: t('appearance.dark', 'Dark'), c: DARK },
+            { id: 'mono', label: t('appearance.mono', 'Black & white'), c: MONO },
             { id: 'custom', label: t('appearance.custom', 'My colours'), c },
           ].map((m) => (
             <button

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { Wand2, Shuffle, Palette, AudioLines, Download, Check, MessageCircle } from 'lucide-react';
+import { Wand2, Shuffle, Palette, AudioLines, Download, Check, MessageCircle, ArrowRight } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import { setPref } from '../lib/prefs';
 import { tap } from '../lib/native';
-import { CapyMark } from '../components/ui';
+import { Accent, CapyMark } from '../components/ui';
 
 function Art1() {
   return (
@@ -57,7 +57,7 @@ export default function Onboarding({ onDone }) {
         {slides.map(([Art, tt, ss], k) => (
           <section key={tt} className={`ob-slide ${k === i ? 'on' : ''}`}>
             <Art />
-            <h1>{t(tt)}</h1>
+            <h1><Accent text={t(tt)} /></h1>
             <p>{t(ss)}</p>
           </section>
         ))}
@@ -66,7 +66,7 @@ export default function Onboarding({ onDone }) {
         <div className="ob-dots">{slides.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
         <div className="ob-btns">
           {i < 2 && <button type="button" className="btn ghost" onClick={finish}>{t('ob.skip')}</button>}
-          <button type="button" className="btn primary grow" onClick={() => (i < 2 ? go(i + 1) : finish())}>{i < 2 ? t('ob.next') : t('ob.start')}</button>
+          <button type="button" className="btn primary grow" onClick={() => (i < 2 ? go(i + 1) : finish())}>{i < 2 ? t('ob.next') : t('ob.start')}<span className="sq"><ArrowRight size={17} /></span></button>
         </div>
       </div>
     </div>

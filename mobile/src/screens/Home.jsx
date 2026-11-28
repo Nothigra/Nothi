@@ -68,7 +68,8 @@ export default function Home() {
       right={<button type="button" className="icon-btn me-btn" onClick={() => nav('/me')} aria-label={t('tab.me')}><Avatar src={profile?.avatar_url} name={name || 'N'} size={32} /></button>}>
       <div className="hero-greet">
         <span className="brand-row"><CapyMark size={22} stroke={3.2} /> nothi</span>
-        <h1>{name ? <>{t('home.hi')} <em>{name}</em></> : t('home.hiGuest')}</h1>
+        <span className="eyebrow">{t('home.eyebrow')}</span>
+        <h1>{name ? <>{t('home.hi')} <em>{name}</em></> : <>{t('home.hiGuest')} <em>Nothi</em></>}</h1>
       </div>
 
       <button type="button" className="search-pill" onClick={() => { tap(); nav('/explore?focus=1'); }}>

@@ -557,7 +557,8 @@
     "effectsText": "La fumée qui bouge et les cubes 3D. Auto les fige tout seul sur un appareil qui ralentit.",
     "auto": "Auto",
     "on": "Activé",
-    "off": "Figé"
+    "off": "Figé",
+    "mono": "Noir et blanc"
   },
   "app": {
     "installTitle": "Installer l'app Nothi",

@@ -28,6 +28,7 @@ export async function share({ title, url }) {
 
 export function paintStatusBar(theme) {
   if (!isNative) return;
-  StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light }).catch(() => {});
-  StatusBar.setBackgroundColor({ color: theme === 'dark' ? '#030709' : '#E4EDF3' }).catch(() => {});
+  const light = theme === 'light';
+  StatusBar.setStyle({ style: light ? Style.Light : Style.Dark }).catch(() => {});
+  StatusBar.setBackgroundColor({ color: { dark: '#030709', mono: '#000000', light: '#D6E2EB' }[theme] || '#D6E2EB' }).catch(() => {});
 }

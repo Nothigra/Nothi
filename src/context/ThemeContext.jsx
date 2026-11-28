@@ -17,7 +17,7 @@ export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     if (profile?.custom_theme) return 'custom';
     if (profile?.theme) {
-      if (['light', 'dark', 'custom'].includes(profile.theme)) {
+      if (['light', 'dark', 'mono', 'custom'].includes(profile.theme)) {
         return profile.theme;
       }
       // Migrate legacy 'dim' theme to 'dark'
@@ -31,15 +31,19 @@ export function ThemeProvider({ children }) {
       }
     }
     const stored = localStorage.getItem('digilab-guest-theme');
-    return stored === 'dim' ? 'dark' : (stored || 'dark');
+    // light by default for everyone who has not picked a theme
+    return stored === 'dim' ? 'dark' : (stored || 'light');
   });
 
   // Apply theme to DOM
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.classList.remove('dark', 'dim');
-    if (theme === 'dark') {
+    document.documentElement.classList.remove('dark', 'dim', 'mono');
+    try { localStorage.setItem('digilab-theme', theme); } catch { /* private mode */ }
+    if (theme === 'dark' || theme === 'mono') {
+      // "Noir et blanc" is the dark theme with black / white / grey instead of ice blue
       document.documentElement.classList.add('dark');
+      if (theme === 'mono') document.documentElement.classList.add('mono');
       document.documentElement.setAttribute('data-theme', 'dark');
       clearCustomTheme();
     } else if (theme === 'custom') {
@@ -79,7 +83,7 @@ export function ThemeProvider({ children }) {
       }
     } else if (isAuthenticated && profile?.id) {
       // Capture previous theme BEFORE writing, so we can revert on failure
-      const prevTheme = profile.theme || 'dark';
+      const prevTheme = profile.theme || 'light';
       withTimeoutSafety(() =>
         supabase.from('profiles').update({ theme: newTheme }).eq('id', profile.id)
       ).then(({ error }) => {

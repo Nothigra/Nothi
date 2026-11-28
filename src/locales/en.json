@@ -558,7 +558,8 @@
     "effectsText": "The moving smoke and the 3D tiles. Auto turns them still on a device that slows down.",
     "auto": "Auto",
     "on": "On",
-    "off": "Still"
+    "off": "Still",
+    "mono": "Black & white"
   },
   "app": {
     "installTitle": "Install the Nothi app",
