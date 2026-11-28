@@ -1,14 +1,19 @@
 import { createClient } from '@supabase/supabase-js';
+import { demoClient } from '../demo/client';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const supabase = createClient(url, key, {
+/** No keys (e.g. `npm run dev`, or a copy of the project without them) → demo mode with example data. */
+export const DEMO = !url || !key;
+
+export const supabase = DEMO ? demoClient : createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
 /** Calls an edge function with the signed-in user's token. */
 export async function callFn(name, body) {
+  if (DEMO) throw new Error('demo'); // no payments / downloads in demo mode
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('auth');
   const res = await fetch(`${url}/functions/v1/${name}`, {

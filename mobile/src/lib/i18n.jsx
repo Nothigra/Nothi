@@ -39,6 +39,7 @@ const fr = {
   'me.logout': 'Se déconnecter', 'me.version': 'Version', 'me.username': 'Choisis ton pseudo', 'me.save': 'Enregistrer', 'me.taken': 'Ce pseudo est déjà pris.',
   'me.account': 'Compte', 'me.app': 'Appli', 'me.pro': 'PRO', 'me.level': 'Niveau {n}',
   'common.back': 'Retour', 'common.retry': 'Réessayer', 'common.cancel': 'Annuler', 'common.offline': 'Pas de connexion. Tire vers le bas pour réessayer.',
+  'common.demo': 'Mode démo : pas de vrai paiement ni de téléchargement.', 'common.demoTag': 'Mode démo',
   'common.loginFirst': 'Connecte-toi d\'abord', 'common.by': 'par',
 };
 
@@ -80,6 +81,7 @@ const en = {
   'me.logout': 'Sign out', 'me.version': 'Version', 'me.username': 'Pick your username', 'me.save': 'Save', 'me.taken': 'This username is taken.',
   'me.account': 'Account', 'me.app': 'App', 'me.pro': 'PRO', 'me.level': 'Level {n}',
   'common.back': 'Back', 'common.retry': 'Try again', 'common.cancel': 'Cancel', 'common.offline': 'No connection. Pull down to try again.',
+  'common.demo': 'Demo mode: no real payment or download.', 'common.demoTag': 'Demo mode',
   'common.loginFirst': 'Sign in first', 'common.by': 'by',
 };
 

@@ -60,7 +60,8 @@ export default function Auth() {
     tap();
     const redirectTo = isNative ? OAUTH_RETURN : `${location.origin}${location.pathname.replace(/[^/]*$/, '')}`;
     const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
-    if (error || !data?.url) { setMsg({ bad: true, text: t('p.err') }); return; }
+    if (error) { setMsg({ bad: true, text: t('p.err') }); return; }
+    if (!data?.url) return; // demo mode: already signed in
     if (isNative) await openUrl(data.url);
     else window.top.location.href = data.url; // Google can't open inside a frame
   };

@@ -115,7 +115,7 @@ export default function Product() {
         setTimeout(() => say(t('p.payBack')), 1500);
       }
     } catch (e) {
-      if (e.message === 'auth') needLogin(); else say(t('p.err'));
+      if (e.message === 'auth') needLogin(); else say(e.message === 'demo' ? t('common.demo') : t('p.err'));
     } finally { setBusy(false); }
   };
 

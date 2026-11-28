@@ -48,6 +48,7 @@ export default function ThemeSelectionModal() {
           <div className="theme-modal-grid">
             <ThemeCard themeKey="light" isSelected={theme === 'light'} onSelect={handleSelect} />
             <ThemeCard themeKey="dark" isSelected={theme === 'dark'} onSelect={handleSelect} />
+            <ThemeCard themeKey="mono" isSelected={theme === 'mono'} onSelect={handleSelect} />
           </div>
         </div>
       </div>

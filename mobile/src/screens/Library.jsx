@@ -17,7 +17,7 @@ function DownloadBtn({ id }) {
       onClick={async (e) => {
         e.stopPropagation(); tap('Medium'); setBusy(true);
         try { const { downloadUrl } = await callFn('generate-download-url', { productId: id }); await openUrl(downloadUrl); }
-        catch { say(t('p.err')); } finally { setBusy(false); }
+        catch (err) { say(err.message === 'demo' ? t('common.demo') : t('p.err')); } finally { setBusy(false); }
       }}>
       {busy ? <Loader2 size={19} className="spin" /> : <Download size={19} />}
     </button>

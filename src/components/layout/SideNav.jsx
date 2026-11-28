@@ -42,19 +42,24 @@ function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathna
   );
 }
 
-/* Theme switch: two paint swatches */
+/* Theme switch: three paint swatches — light, dark (ice), black & white */
 function ThemeSwitch({ vertical }) {
+  const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
-  const isLight = theme === 'light';
+  const cur = theme === 'light' || theme === 'mono' ? theme : 'dark';
+  const opts = [
+    { id: 'light', cls: 'tsw-l', label: t('appearance.light', 'Light') },
+    { id: 'dark', cls: 'tsw-d', label: t('appearance.dark', 'Dark') },
+    { id: 'mono', cls: 'tsw-m', label: t('appearance.mono', 'Black & white') },
+  ];
   return (
-    <div className={`ice-tog${vertical ? ' v' : ''}`} role="radiogroup" aria-label="Theme" data-t={isLight ? 'light' : 'dark'}>
+    <div className={`ice-tog${vertical ? ' v' : ''}`} role="radiogroup" aria-label="Theme" data-t={cur}>
       <i className="ice-tog-k" />
-      <button type="button" role="radio" aria-checked={isLight} aria-label="Light" title="Light" onClick={() => toggleTheme('light')}>
-        <i className="tsw tsw-l" aria-hidden="true" />
-      </button>
-      <button type="button" role="radio" aria-checked={!isLight} aria-label="Dark" title="Dark" onClick={() => { if (theme !== 'mono') toggleTheme('dark'); }}>
-        <i className="tsw tsw-d" aria-hidden="true" />
-      </button>
+      {opts.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={cur === o.id} aria-label={o.label} title={o.label} onClick={() => toggleTheme(o.id)}>
+          <i className={`tsw ${o.cls}`} aria-hidden="true" />
+        </button>
+      ))}
     </div>
   );
 }

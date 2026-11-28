@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { Moon, Sun, SunMoon, Contrast, Sparkles, Languages, Store, LifeBuoy, FileText, Shield, LogOut, ChevronRight, Heart, Library as LibIcon, MessageCircle, Pencil } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
-import { supabase, WEBSITE } from '../lib/supa';
+import { DEMO, supabase, WEBSITE } from '../lib/supa';
 import { fetchMessages, fetchPurchases, toConversations, useQuery } from '../lib/data';
 import { openUrl, tap } from '../lib/native';
 import { ArrowRight } from 'lucide-react';
@@ -100,7 +100,7 @@ export default function Me() {
         {me && <Item icon={LogOut} label={t('me.logout')} danger right={<span />} onClick={signOut} />}
       </div>
 
-      <p className="app-foot"><CapyMark size={18} stroke={3} /> Nothi · {t('me.version')} 1.0.0</p>
+      <p className="app-foot"><CapyMark size={18} stroke={3} /> Nothi · {t('me.version')} 1.0.0{DEMO && ` · ${t('common.demoTag')}`}</p>
     </Screen>
   );
 }
