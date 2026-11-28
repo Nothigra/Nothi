@@ -10,4 +10,4 @@ export const SOCIAL_LINKS = {
 };
 
 /** Nothi Labs site (the design lab). Empty = the footer link is hidden. Put the real address here. */
-export const NOTHI_LABS_URL = '';
+export const NOTHI_LABS_URL = 'https://nothilabs.com';

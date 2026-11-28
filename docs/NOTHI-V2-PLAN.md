@@ -27,48 +27,58 @@ Analyse de référence : https://claude.ai/artifact/Vasd3dpbStJ12YiCDZXHnK
 
 ### Fondations
 - [x] Fusion `launch-fixes` → `nothi-v2`
-- [ ] Migration SQL v2 + guide d'application
-- [ ] Remettre à jour l'analyse (ce qui était déjà corrigé)
+- [x] Migration SQL v2 + guide d'application
+- [x] Remettre à jour l'analyse (ce qui était déjà corrigé)
 
 ### Acheteur (site + appli)
-- [ ] Case de rétractation, délai selon le pays, déblocage plus tard, demande de remboursement
-- [ ] Prix barré = prix le plus bas des 30 derniers jours
-- [ ] Capybara vivant (panier, téléchargement, pages vides)
-- [ ] Déballage de glace après achat (+XP)
-- [ ] Fichiers propres (nom `Nothi_<titre>_v<version>.zip`, page licence)
-- [ ] Aperçu audio (forme d'onde), vidéo au survol, avant/après LUT
-- [ ] Liste des fichiers + config requise + version et mises à jour
-- [ ] Page Licence, page Remboursements
-- [ ] Vraies preuves sur l'accueil (plus de faux « 4.9/5 », plus de « N°1 »)
-- [ ] Touche `/` pour chercher
-- [ ] Favoris synchronisés, alerte promo, nouveau pack d'un créateur suivi
+- [x] Case de rétractation, délai selon le pays, déblocage plus tard, demande de remboursement
+- [x] Prix barré = prix le plus bas des 30 derniers jours
+- [x] Capybara vivant (panier, téléchargement, pages vides)
+- [x] Déballage de glace après achat (+XP)
+- [x] Fichiers propres (nom `Nothi_<titre>_v<version>.zip`, page licence)
+- [x] Aperçu audio (forme d'onde), vidéo au survol, avant/après LUT
+- [x] Liste des fichiers + config requise + version et mises à jour
+- [x] Page Licence, page Remboursements
+- [x] Vraies preuves sur l'accueil (plus de faux « 4.9/5 », plus de « N°1 »)
+- [x] Touche `/` pour chercher
+- [x] Favoris synchronisés, alerte promo, nouveau pack d'un créateur suivi
 
 ### Vendeur
-- [ ] « Ouvrir ma boutique » : identité, date de naissance, accord parental (13–17)
-- [ ] Publication : « tu touches X € », ce qui manque, version, config, fichiers lus dans le ZIP, droits, aperçu obligatoire, brouillon auto
-- [ ] Entonnoir vues → panier → achats
-- [ ] Vendu pendant que tu dormais, compteur en direct (avec son au choix)
-- [ ] Première vente : célébration + carte à partager
-- [ ] Score de qualité de la fiche
-- [ ] Codes promo, lots, prix libre
-- [ ] Prévenir les abonnés à chaque nouveau pack
-- [ ] Parrainage
-- [ ] Double authentification avant de changer le moyen de paiement
+- [x] « Ouvrir ma boutique » : identité, date de naissance, accord parental (13–17)
+- [x] Publication : « tu touches X € », ce qui manque, version, config, fichiers lus dans le ZIP, droits, aperçu obligatoire, brouillon auto
+- [x] Entonnoir vues → panier → achats
+- [x] Vendu pendant que tu dormais, compteur en direct (avec son au choix)
+- [x] Première vente : célébration + carte à partager
+- [x] Score de qualité de la fiche
+- [x] Codes promo, lots, prix libre
+- [x] Prévenir les abonnés à chaque nouveau pack
+- [x] Parrainage
+- [x] Double authentification avant de changer le moyen de paiement
 
 ### Confiance
-- [ ] File de modération des signalements (admin)
-- [ ] Empreinte des fichiers (doublons / packs volés), déclaration des droits
+- [x] File de modération des signalements (admin)
+- [x] Empreinte des fichiers (doublons / packs volés), déclaration des droits
 
 ### Nouveautés
-- [ ] Page Idées et votes (site + appli)
-- [ ] Services façon Fiverr (offres, commandes, paiement gardé, livraison, retouches, litiges)
-- [ ] Vidéos « fait avec ce pack »
-- [ ] Panneau Nothi Library (After Effects + Premiere Pro)
-- [ ] Carte de partage TikTok, concours mensuel, lien Nothi Labs
+- [x] Page Idées et votes (site + appli)
+- [x] Services façon Fiverr (offres, commandes, paiement gardé, livraison, retouches, litiges)
+- [x] Vidéos « fait avec ce pack »
+- [x] Panneau Nothi Library (After Effects + Premiere Pro)
+- [x] Carte de partage TikTok, concours mensuel, lien Nothi Labs
 
 ### Appli
-- [ ] Même compte, tableau de bord vendeur, ventes en direct
-- [ ] Écran des notifications au premier lancement (tout coché)
-- [ ] Notifications téléphone (Firebase)
-- [ ] Appui long (sans vibration), capybara qui glisse, rayon « Sur ton téléphone »
-- [ ] Services, Idées, Mes commandes
+- [x] Même compte, tableau de bord vendeur, ventes en direct
+- [x] Écran des notifications au premier lancement (tout coché)
+- [x] Notifications téléphone (Firebase)
+- [x] Appui long (sans vibration), capybara qui glisse, rayon « Sur ton téléphone »
+- [x] Services, Idées, Mes commandes
+
+## État (28 nov., soir)
+
+Tout est codé sur `nothi-v2`. Testé en local (base de test Postgres + site et appli en mode données de test).
+**Reste à faire par Noah** : suivre `docs/APPLIQUER-NOTHI-V2.md` (SQL, comptes Resend/Firebase, clés, fonctions).
+
+Limites connues :
+- Services et parrainage sont versés par Stripe uniquement (pas PayPal pour l'instant).
+- Le panneau Nothi Library n'est pas encore signé par Adobe (l'installeur autorise les panneaux non signés).
+- Dans l'appli, la conversation d'une commande de service s'ouvre sur le site (même compte).

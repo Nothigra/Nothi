@@ -30,3 +30,4 @@ dist-ssr
 
 # R2 upload script env
 .env.r2.wrangler/
+.wrangler/
