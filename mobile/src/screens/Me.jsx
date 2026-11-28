@@ -103,7 +103,7 @@ export default function Me() {
 
       <h4 className="group-h">{t('me.account')}</h4>
       <div className="group">
-        <Item icon={Store} label={t('me.sell')} sub={t('me.sellSub')} onClick={() => openUrl(`${WEBSITE}/dashboard`)} />
+        <Item icon={Store} label={t('me.sell')} sub={t('me.sellSub')} onClick={() => nav('/seller')} />
         <Item icon={LifeBuoy} label={t('me.help')} onClick={() => openUrl(`${WEBSITE}/contact`)} />
         <Item icon={FileText} label={t('me.terms')} onClick={() => openUrl(`${WEBSITE}/terms`)} />
         <Item icon={Shield} label={t('me.privacy')} onClick={() => openUrl(`${WEBSITE}/privacy`)} />

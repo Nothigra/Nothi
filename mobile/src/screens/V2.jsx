@@ -1,14 +1,14 @@
 /* Nothi v2 screens in the app: notification choices, seller space, ideas, orders. */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Moon, Radio, Volume2, VolumeX, ChevronUp, Plus, ExternalLink, Store, LayoutDashboard, Briefcase } from 'lucide-react';
+import { Moon, Radio, Volume2, VolumeX, ChevronUp, Plus } from 'lucide-react';
+import { SellerTools } from './Sell';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
-import { WEBSITE } from '../lib/supa';
-import { openUrl, tap } from '../lib/native';
+import { tap } from '../lib/native';
 import { getPref, setPref } from '../lib/prefs';
-import { NOTIF_DEFAULTS, loadNotifPrefs, saveNotifPrefs, enablePush, sellerPulse, onNewSale, listIdeas, myVotes, vote, postIdea, listOrders } from '../lib/v2';
-import { CapyMark, Empty, Screen } from '../components/ui';
+import { NOTIF_DEFAULTS, loadNotifPrefs, saveNotifPrefs, enablePush, sellerPulse, onNewSale, listIdeas, myVotes, vote, postIdea } from '../lib/v2';
+import { CapyMark, Screen } from '../components/ui';
 
 const GROUPS = [['push', ['sales', 'messages', 'orders', 'follows', 'price_drops', 'updates', 'ideas']], ['sound', ['sounds', 'live_sound']], ['email', ['email_receipts', 'email_weekly']]];
 const eur = (c, lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format((c || 0) / 100);
@@ -145,10 +145,7 @@ export function Seller() {
           ))}
         </div>
       ) : <p className="muted pad">{t('s.none')}</p>}
-      <div className="group">
-        <button type="button" className="item" onClick={() => openUrl(`${WEBSITE}/dashboard/upload`)}><span className="item-ic"><Store size={19} /></span><span className="item-l"><b>{t('s.publish')}</b><small>{t('s.publishSub')}</small></span><ExternalLink size={16} className="muted" /></button>
-        <button type="button" className="item" onClick={() => openUrl(`${WEBSITE}/dashboard`)}><span className="item-ic"><LayoutDashboard size={19} /></span><span className="item-l"><b>{t('s.dash')}</b></span><ExternalLink size={16} className="muted" /></button>
-      </div>
+      <SellerTools />
     </Screen>
   );
 }
@@ -193,28 +190,6 @@ export function Ideas() {
           </div>
         ))}
       </div>
-    </Screen>
-  );
-}
-
-export function Orders() {
-  const { t, lang } = useT();
-  const nav = useNavigate();
-  const [rows, setRows] = useState(null);
-  const load = () => listOrders().then(setRows);
-  useEffect(() => { load(); }, []);
-  return (
-    <Screen title={t('o.title')} back onRefresh={load}>
-      {rows && !rows.length ? <Empty icon={<Briefcase size={32} />} title={t('o.empty')} sub={t('o.emptySub')} action={t('tab.home')} onAction={() => nav('/')} /> : (
-        <div className="group">
-          {(rows || []).map((o) => (
-            <button key={o.id} type="button" className="item" onClick={() => openUrl(`${WEBSITE}/dashboard/orders/${o.id}`)}>
-              <span className="item-l"><b className="clamp1">{o.title}</b><small>{t(`o.${o.role}`)} · {o.package_name} · {eur(o.price_cents, lang)}</small></span>
-              <small className={`st st-${o.status}`}>{t(`o.st.${o.status}`)}</small>
-            </button>
-          ))}
-        </div>
-      )}
     </Screen>
   );
 }

@@ -19,7 +19,8 @@ import Creator from './screens/Creator';
 import Chat from './screens/Chat';
 import Auth from './screens/Auth';
 import Onboarding from './screens/Onboarding';
-import { NotifAsk, NotifSettings, Seller, Ideas, Orders, useNeedsNotifAsk } from './screens/V2';
+import { NotifAsk, NotifSettings, Seller, Ideas, useNeedsNotifAsk } from './screens/V2';
+import { MyAssets, AssetEdit, MyServices, ServiceEdit, Promo, Payouts, ShopEdit, OrdersList, Order, ServiceView } from './screens/Sell';
 
 const TABS = [
   { path: '/', icon: House, label: 'tab.home', el: <Home /> },
@@ -109,7 +110,11 @@ export default function App() {
       const m = p.match(/^\/product\/(.+)/);
       if (m) nav(`/p/${m[1]}`);
       else if (p.startsWith('/dashboard/messages')) nav('/inbox');
+      else if (p.match(/^\/dashboard\/orders\/(.+)/)) nav(`/order/${p.split('/').pop()}`);
       else if (p.startsWith('/dashboard/orders')) nav('/orders');
+      else if (p.match(/^\/services\/(.+)/)) nav(`/s/${p.split('/').pop()}`);
+      else if (p.startsWith('/dashboard/payouts')) nav('/seller/payouts');
+      else if (p.startsWith('/dashboard/products')) nav('/seller/assets');
       else if (p.startsWith('/dashboard/purchases')) nav('/library');
       else if (p.startsWith('/ideas')) nav('/ideas');
       else if (p.startsWith('/dashboard')) nav('/seller');
@@ -164,7 +169,16 @@ export default function App() {
             <Route path="/chat/:partner/:product" element={<Chat />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/seller" element={<Seller />} />
-            <Route path="/orders" element={<Orders />} />
+            <Route path="/orders" element={<OrdersList />} />
+            <Route path="/order/:id" element={<Order />} />
+            <Route path="/s/:id" element={<ServiceView />} />
+            <Route path="/seller/assets" element={<MyAssets />} />
+            <Route path="/seller/asset/:id" element={<AssetEdit />} />
+            <Route path="/seller/services" element={<MyServices />} />
+            <Route path="/seller/service/:id" element={<ServiceEdit />} />
+            <Route path="/seller/promo" element={<Promo />} />
+            <Route path="/seller/payouts" element={<Payouts />} />
+            <Route path="/seller/shop" element={<ShopEdit />} />
             <Route path="/ideas" element={<Ideas />} />
             <Route path="/notifs" element={<NotifSettings />} />
             <Route path="*" element={<Home />} />

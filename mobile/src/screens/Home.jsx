@@ -1,7 +1,5 @@
 import { Smartphone, Briefcase } from 'lucide-react';
 import { useServices } from './V2';
-import { openUrl } from '../lib/native';
-import { WEBSITE } from '../lib/supa';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { Search, Sparkles, Wand2, Shuffle, Palette, AudioLines, Layers, LayoutTemplate, Film, Code2, Package, BadgeCheck } from 'lucide-react';
@@ -113,7 +111,7 @@ export default function Home() {
               <SectionHead title={<><Briefcase size={17} /> {t('h.hire')}</>} />
               <div className="svc-rail hscroll">
                 {services.map((v) => (
-                  <button key={v.id} type="button" className="svc-chip" onClick={() => { tap(); openUrl(`${WEBSITE}/services/${v.id}`); }}>
+                  <button key={v.id} type="button" className="svc-chip" onClick={() => { tap(); nav(`/s/${v.id}`); }}>
                     <b className="clamp2">{v.title}</b>
                     <small>@{v.seller_username}{v.reviews_count ? ` · ★ ${Number(v.rating).toFixed(1)}` : ''}</small>
                     <span>{t('h.from')} {Number(v.from_price)} €</span>
