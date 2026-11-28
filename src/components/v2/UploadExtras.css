@@ -1,0 +1,29 @@
+.upx { display: flex; flex-direction: column; gap: 24px; }
+.upx-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.upx-head h3 { margin: 0; font-size: 16px; }
+.upx-score-head { display: flex; align-items: center; gap: 8px; }
+.upx-score-head h3 { margin: 0; font-size: 16px; flex: 1; }
+.upx-score-head b { font-size: 18px; }
+.upx-score-head b.good { color: var(--color-success, #16a34a); } .upx-score-head b.mid { color: #d97706; } .upx-score-head b.low { color: var(--color-danger, #ef4444); }
+html.mono .upx-score-head b { color: var(--color-text-primary); }
+.upx-bar { height: 8px; border-radius: 99px; background: var(--color-bg-secondary); overflow: hidden; margin: 10px 0 12px; }
+.upx-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 60%, #10b981)); transition: width .4s cubic-bezier(.2,.9,.3,1); }
+html.mono .upx-bar i { background: var(--color-text-primary); }
+.upx-checks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; font-size: 13px; color: var(--color-text-secondary); }
+.upx-checks li { display: flex; align-items: center; gap: 6px; }
+.upx-checks li.ok { color: var(--color-text-primary); }
+.upx-checks li.ok svg { color: var(--color-success, #16a34a); }
+.upx-files summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.upx-files ul { list-style: none; padding: 0; margin: 8px 0 0; font: 12.5px/1.6 ui-monospace, Menlo, monospace; color: var(--color-text-secondary); max-height: 180px; overflow: auto; }
+.upx-bundle { margin-top: 10px; }
+.upx-bundle summary { cursor: pointer; font-size: 14px; }
+.upx-bundle summary small { color: var(--color-text-secondary); }
+.upx-bundle-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-height: 220px; overflow: auto; }
+.upx-bundle-list label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.upx-bundle-list small { margin-left: auto; color: var(--color-text-secondary); }
+.upx-rights { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.upx-rights.on { border-color: var(--color-success, #16a34a) !important; }
+.upx-rights input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-accent); flex-shrink: 0; }
+.upx-rights span { display: flex; flex-direction: column; gap: 2px; }
+.upx-rights b { display: inline-flex; align-items: center; gap: 6px; }
+.upx-rights small { color: var(--color-text-secondary); font-size: 13px; }

@@ -96,7 +96,7 @@ serve(async (req) => {
     // Fetch product's seller and file_path (internal only — never returned to client)
     const { data: product, error: productError } = await supabaseAdmin
       .from('products')
-      .select('id, seller_id, file_path')
+      .select('id, seller_id, file_path, title, version')
       .eq('id', productId)
       .single();
 
@@ -113,14 +113,16 @@ serve(async (req) => {
     // Check 2: caller has a verified completed purchase for this product
     // maybeSingle() — avoids throwing when no row exists (unlike .single())
     let isBuyer = false;
+    let purchase: { id: string; withdrawal_waived: boolean | null; withdrawal_deadline: string | null; first_download_at: string | null } | null = null;
     if (!isSeller) {
-      const { data: purchase } = await supabaseAdmin
+      const { data } = await supabaseAdmin
         .from('purchases')
-        .select('id')
+        .select('id, withdrawal_waived, withdrawal_deadline, first_download_at')
         .eq('buyer_id', user.id)
         .eq('product_id', productId)
         .eq('status', 'completed')
         .maybeSingle();
+      purchase = data;
       isBuyer = !!purchase;
     }
 
@@ -131,6 +133,16 @@ serve(async (req) => {
       );
     }
     // ─────────────────────────────────────────────────────────────────────────
+
+    // Withdrawal right kept: the file opens at the end of the period, or as soon
+    // as the buyer gives up the right (button "Télécharger maintenant").
+    if (purchase && purchase.withdrawal_waived === false && purchase.withdrawal_deadline
+        && new Date(purchase.withdrawal_deadline).getTime() > Date.now()) {
+      return new Response(
+        JSON.stringify({ error: 'withdrawal_pending', until: purchase.withdrawal_deadline, purchaseId: purchase.id }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 409 }
+      );
+    }
 
     // Seller has not uploaded a file yet
     if (!product.file_path) {
@@ -160,8 +172,23 @@ serve(async (req) => {
       forcePathStyle: true,
     });
 
-    // The object key ends with the original (sanitised) file name
-    const fileName = product.file_path.split('/').pop() || 'download';
+    // Clean file name: Nothi_<Title>_v<version>.<ext>
+    const original = product.file_path.split('/').pop() || 'download';
+    const ext = (original.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? 'zip').toLowerCase();
+    const rawTitle = typeof product.title === 'string' ? product.title : (product.title?.en ?? product.title?.fr ?? 'Pack');
+    const cleanTitle = String(rawTitle).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'Pack';
+    const version = String(product.version ?? '1.0').replace(/[^0-9A-Za-z.]/g, '') || '1.0';
+    const fileName = `Nothi_${cleanTitle}_v${version}.${ext}`;
+
+    // Download log (first download ends a refund "changed my mind")
+    if (purchase) {
+      await supabaseAdmin.from('download_events').insert({ purchase_id: purchase.id, user_id: user.id, product_id: product.id });
+      if (!purchase.first_download_at) {
+        await supabaseAdmin.from('purchases').update({ first_download_at: new Date().toISOString() })
+          .eq('id', purchase.id).is('first_download_at', null);
+      }
+    }
 
     // Generate presigned GET URL — 10-minute expiry prevents link sharing/reuse
     const downloadUrl = await getSignedUrl(s3, new GetObjectCommand({

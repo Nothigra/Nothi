@@ -824,3 +824,10 @@
   .fees-row { flex-direction: column; gap: 2px; }
   .fees-row span:last-child { text-align: left; }
 }
+
+/* v2: purchases */
+.purchase-note { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--color-text-secondary); margin: -12px 0 14px; line-height: 1.4; }
+.purchase-note svg { flex-shrink: 0; margin-top: 2px; }
+.purchase-links { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.purchase-links button { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--color-text-secondary); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.purchase-links button:hover { color: var(--color-text-primary); text-decoration: underline; }

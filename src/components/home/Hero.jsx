@@ -6,6 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { useUnifiedSearch } from '../../hooks/useUnifiedSearch';
 import SearchDropdown from '../common/SearchDropdown';
 import './Hero.css';
+import useS from '../../lib/useS';
+import { useAuth } from '../../context/AuthContext';
+import { supabase, isMockMode } from '../../lib/supabase';
+import { MOCK_PRODUCTS } from '../../lib/seed';
 
 const searchTerms = [
   "hero.searchPresets",
@@ -88,29 +92,46 @@ function AnimatedSearch() {
   );
 }
 
-/* ─────────────── Proof line (under the buttons) ─────────────── */
+/* ─────────────── Proof line (under the buttons): real numbers only ─────────────── */
 function Proof() {
+  const s = useS();
+  const [n, setN] = useState(null);
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      if (isMockMode) { setN({ packs: MOCK_PRODUCTS.length, creators: new Set(MOCK_PRODUCTS.map((p) => p.creator_id)).size }); return; }
+      const [{ count: packs }, { data: sellers }] = await Promise.all([
+        supabase.from('public_products').select('id', { count: 'exact', head: true }),
+        supabase.from('public_products').select('seller_id').limit(1000),
+      ]);
+      if (!off) setN({ packs: packs || 0, creators: new Set((sellers || []).map((r) => r.seller_id)).size });
+    })().catch(() => {});
+    return () => { off = true; };
+  }, []);
   return (
     <p className="hero-proof ice-fade" style={{ animationDelay: '1.05s' }}>
-      <span><em className="hero-proof-star">★</em><b>4.9/5</b></span>
-      <span><i className="hero-proof-live" />Loved by editors worldwide</span>
+      {n && n.packs > 0 && <span><b>{n.packs}</b>&nbsp;{s('hero.packs')}</span>}
+      {n && n.creators > 0 && <span><b>{n.creators}</b>&nbsp;{s('hero.creators')}</span>}
+      <span><i className="hero-proof-live" />{s('hero.secure')}</span>
     </p>
   );
 }
 
 /* ─────────────── Hero Component ─────────────── */
 export default function Hero() {
+  const s = useS();
+  const { isAuthenticated } = useAuth();
   return (
     <section className="hero-section">
       <div className="hero-inner">
         <div className="hero-content">
           <h1 className="hero-headline">
-            <span className="ln"><span>The N°1 Marketplace</span></span>
-            <span className="ln"><span className="fx ice-t">for Editors.</span></span>
+            <span className="ln"><span>{s('hero.l1')}</span></span>
+            <span className="ln"><span className="fx ice-t">{s('hero.l2')}</span></span>
           </h1>
 
           <p className="hero-subheadline ice-fade" style={{ animationDelay: '.7s' }}>
-            Buy and sell premium editing assets from the best in the craft.
+            {s('hero.sub')}
           </p>
 
           <div className="hero-search-row ice-fade" style={{ animationDelay: '.8s' }}>
@@ -119,11 +140,11 @@ export default function Hero() {
 
           <div className="hero-ctas ice-fade" style={{ animationDelay: '.9s' }}>
             <Link to="/marketplace" className="btn btn-primary btn-lg hero-cta-solid">
-              Browse Marketplace
+              {s('hero.browse')}
               <span className="ice-sq" aria-hidden="true"><ArrowRight size={16} strokeWidth={2.2} /></span>
             </Link>
-            <Link to="/login" className="btn btn-outline btn-lg hero-cta-ghost">
-              Start Selling
+            <Link to={isAuthenticated ? '/dashboard/upload' : '/login'} className="btn btn-outline btn-lg hero-cta-ghost">
+              {s('hero.sell')}
             </Link>
           </div>
 

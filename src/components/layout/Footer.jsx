@@ -1,11 +1,13 @@
+import useS from '../../lib/useS';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { SOCIAL_LINKS } from '../../config/links';
+import { SOCIAL_LINKS, NOTHI_LABS_URL } from '../../config/links';
 import Words from '../ui/Words';
 import './Footer.css';
 
 export default function Footer() {
   const { t } = useTranslation();
+  const sv = useS();
 
   return (
     <footer className="footer">
@@ -33,6 +35,7 @@ export default function Footer() {
             <ul className="footer-links">
               <li><Link to="/marketplace">{t('nav.marketplace')}</Link></li>
               <li><Link to="/best-sellers">{t('nav.bestSellers')}</Link></li>
+              <li><Link to="/marketplace?tab=services">{sv('footer.services')}</Link></li>
               <li><Link to="/pricing">{t('nav.pricing')}</Link></li>
             </ul>
           </div>
@@ -50,6 +53,9 @@ export default function Footer() {
             <ul className="footer-links">
               <li><Link to="/dashboard/upload">{t('hero.startSelling', 'Start Selling')}</Link></li>
               <li><Link to="/rewards">{t('nav.rewards', 'Rewards')}</Link></li>
+              <li><Link to="/ideas">{sv('footer.ideas')}</Link></li>
+              <li><Link to="/contest">{sv('footer.contest')}</Link></li>
+              {NOTHI_LABS_URL && <li><a href={NOTHI_LABS_URL} target="_blank" rel="noopener noreferrer">Nothi Labs</a></li>}
               <li><Link to="/contact">{t('footer.helpCenter')}</Link></li>
             </ul>
           </div>
@@ -59,6 +65,8 @@ export default function Footer() {
             <ul className="footer-links">
               <li><Link to="/terms">{t('footer.termsOfService')}</Link></li>
               <li><Link to="/privacy">{t('footer.privacyPolicy')}</Link></li>
+              <li><Link to="/license">{sv('footer.license')}</Link></li>
+              <li><Link to="/refunds">{sv('footer.refunds')}</Link></li>
               <li>
                 <button 
                   onClick={(e) => {

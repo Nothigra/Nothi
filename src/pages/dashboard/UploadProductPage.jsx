@@ -14,6 +14,9 @@ import Checkbox from '../../components/ui/Checkbox';
 import Toggle from '../../components/ui/Toggle';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { cleanupOldProductFiles, createProduct, requestProductFileUploadUrl, updateProduct } from '../../api/productApi';
+import UploadExtras, { EMPTY_EXTRAS, extrasPayload } from '../../components/v2/UploadExtras';
+import { ShopNeeded } from '../v2/ServicesPages';
+import { getSellerStatus, checkV2Ready, addVersion } from '../../api/v2Api';
 import { supabase, withTimeoutSafety } from '../../lib/supabase';
 import { PLAN_LIMITS, isPro, getPlanLimits, formatFileSize } from '../../config/plans';
 import { activateProBoost, startBoostCheckout, billingErrorMessage } from '../../api/billingApi';
@@ -67,6 +70,27 @@ export default function UploadProductPage() {
     saleEndsAt: '', // YYYY-MM-DD, optional
   });
   const [promoError, setPromoError] = useState('');
+  // v2: ZIP contents, version, needs, rights… + the shop must be open (identity / parent)
+  const [extras, setExtras] = useState(EMPTY_EXTRAS);
+  const [shopStatus, setShopStatus] = useState('ready');
+  const [v2Ready, setV2Ready] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  useEffect(() => { getSellerStatus().then(setShopStatus); checkV2Ready().then(setV2Ready); }, []);
+  // Draft saved on this device while you type (new products only)
+  useEffect(() => {
+    if (isEditing) return;
+    try {
+      const d = JSON.parse(localStorage.getItem('nothi-upload-draft') || 'null');
+      if (d?.form?.title) { setFormData((f) => ({ ...f, ...d.form })); setExtras((x) => ({ ...x, ...d.extras, files: [], hash: null, rights: false })); setDraftRestored(true); }
+    } catch { /* ignore */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (isEditing) return undefined;
+    const t = setTimeout(() => {
+      try { if (formData.title) localStorage.setItem('nothi-upload-draft', JSON.stringify({ form: formData, extras: { ...extras, files: [], hash: null } })); } catch { /* ignore */ }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [formData, extras, isEditing]);
 
   const thumbnailInputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -118,6 +142,10 @@ export default function UploadProductPage() {
         salePrice: p.sale_price != null ? String(p.sale_price) : '',
         saleEndsAt: p.sale_ends_at ? toDateInputValue(p.sale_ends_at) : '',
       }));
+      const req = p.requirements || {};
+      setExtras({ ...EMPTY_EXTRAS, version: p.version || '1.0', reqSoftware: req.software || '', reqPlugins: req.plugins || '', reqNotes: req.notes || '',
+        pwyw: !!p.pay_what_you_want, bundleIds: p.bundle_product_ids || [], before: p.compare_media?.before || '', after: p.compare_media?.after || '',
+        rights: !!p.rights_confirmed_at, files: Array.isArray(p.files_list) ? p.files_list : [] });
       
       // Hydrate media items
       if (p.media && Array.isArray(p.media)) {
@@ -209,6 +237,8 @@ export default function UploadProductPage() {
       return;
     }
     if (fileError) return;
+    if (v2Ready && shopStatus !== 'ready') { setPublishError('Open your shop first (Dashboard → Open my shop).'); return; }
+    if (v2Ready && !extras.rights) { setPublishError('Please confirm you own the rights to everything in this pack.'); return; }
 
     const promoProblem = validatePromo(formData);
     if (promoProblem) {
@@ -239,6 +269,7 @@ export default function UploadProductPage() {
       software: formData.software,
       style: formData.style,
       ...promoPayload(formData),
+      ...(v2Ready ? extrasPayload(extras, { editing: isEditing }) : {}),
     };
 
     if (isMockMode) {
@@ -299,6 +330,11 @@ export default function UploadProductPage() {
         const updated = await updateProduct(productId, productPayload);
         if (!updated) throw new Error('Could not save your changes. Please check the price and promotion, then try again.');
         if (productPayload.file_path) cleanupOldProductFiles(productId);
+        // New version number → buyers get "update available" (and download it again for free)
+        if (v2Ready && extras.version && extras.version !== (location.state.product.version || '1.0')) {
+          await addVersion(productId, { version: extras.version, notes: extras.versionNotes || null }).catch(() => {});
+        }
+        try { localStorage.removeItem('nothi-upload-draft'); } catch { /* ignore */ }
         
       } else {
         // === CREATE NEW PRODUCT FLOW ===
@@ -345,6 +381,7 @@ export default function UploadProductPage() {
         
         // Publish it
         await updateProduct(res.id, { file_path: filePath, ...fileFacts(productFile), status: 'published' });
+        try { localStorage.removeItem('nothi-upload-draft'); } catch { /* ignore */ }
         setIsFileUploading(false);
         
         // Refresh XP gamification state
@@ -436,6 +473,13 @@ export default function UploadProductPage() {
         </div>
       )}
 
+      {v2Ready && shopStatus !== 'ready' && <div className="max-w-3xl mx-auto mb-lg"><ShopNeeded status={shopStatus} /></div>}
+      {draftRestored && (
+        <div className="max-w-3xl mx-auto mb-lg v2-card" style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
+          <span className="text-sm">Draft restored from this device.</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => { localStorage.removeItem('nothi-upload-draft'); window.location.reload(); }}>Start over</button>
+        </div>
+      )}
       <form className="max-w-3xl mx-auto flex flex-col gap-xl" onSubmit={handleSubmit} noValidate>
         
         {/* ─── SECTION 1: General Information ─── */}
@@ -686,6 +730,9 @@ export default function UploadProductPage() {
             )}
             </div>
           </div>
+
+        <UploadExtras value={extras} onChange={setExtras} productFile={productFile} form={formData} mediaItems={mediaItems}
+          editing={isEditing} editingId={location.state?.product?.id} />
 
         {/* ─── SECTION 3: Boost Visibility ─── */}
         {/* In the app only Pro boosts (no payment) are offered — store rules */}

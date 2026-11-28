@@ -1,0 +1,41 @@
+@import './v2.css';
+.pex { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+.pex-block { padding: 14px 16px; border-radius: 18px; background: var(--color-bg-secondary); border: 1px solid var(--color-border); }
+.pex-block h4 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 10px; }
+.pex-files summary { list-style: none; cursor: pointer; }
+.pex-files summary::-webkit-details-marker { display: none; }
+.pex-files ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pex-files li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--color-border); }
+.pex-files li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pex-files small { color: var(--color-text-secondary); flex-shrink: 0; }
+.pex-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13.5px; }
+.pex-dl dt { color: var(--color-text-secondary); }
+.pex-dl dd { margin: 0; }
+.pex-versions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pex-versions li { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font-size: 13.5px; }
+.pex-versions li span { color: var(--color-text-secondary); font-size: 12.5px; }
+.pex-versions li p { grid-column: 1 / -1; margin: 2px 0 0; color: var(--color-text-secondary); }
+.pex-free-up { font-size: 12.5px; color: var(--color-success, #16a34a); margin: 10px 0 0; font-weight: 600; }
+.pex-ref { font-size: 12.5px; color: var(--color-text-secondary); margin: -4px 0 8px; }
+.pex-pwyw { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--color-border); margin: 0 0 12px; font-size: 13.5px; }
+.pex-pwyw span { flex: 1; }
+.pex-pwyw input { width: 80px; height: 34px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); text-align: right; padding: 0 8px; font: inherit; font-weight: 700; }
+.pex-wave { display: flex; align-items: center; gap: 12px; }
+.pex-wave-play { width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--color-text-primary); color: var(--color-bg); cursor: pointer; flex-shrink: 0; }
+.pex-wave-bars { flex: 1; height: 48px; display: flex; align-items: center; gap: 2px; cursor: pointer; }
+.pex-wave-bars i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--color-text-primary) 22%, transparent); transition: background .1s; }
+.pex-wave-bars i.on { background: var(--color-accent); }
+html.mono .pex-wave-bars i.on { background: var(--color-text-primary); }
+.pex-ba { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; user-select: none; }
+.pex-ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pex-ba-after { clip-path: inset(0 0 0 var(--x)); }
+.pex-ba-line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.4); pointer-events: none; }
+.pex-ba-tag { position: absolute; top: 10px; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; background: rgba(0,0,0,.5); color: #fff; }
+.pex-ba-tag.l { left: 10px; } .pex-ba-tag.r { right: 10px; }
+.pex-ba input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.pex-made { margin-top: 48px; }
+.pex-made-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.pex-made-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.pex-made-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.pex-made-item { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
+.pex-made-item iframe { width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 16px; background: var(--color-bg-secondary); }

@@ -1,3 +1,5 @@
+import { CreatorServices } from './v2/ServicesPages';
+import { isMockMode as isMockModeCP } from '../lib/supabase';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { shrinkImage } from '../utils/mediaHelpers';
 import { createPortal } from 'react-dom';
@@ -1298,6 +1300,8 @@ export default function CreatorProfilePage() {
             <hr className="my-xl" style={{ borderColor: 'var(--color-accent)', opacity: 0.3, borderWidth: '2px', borderStyle: 'solid', borderRadius: '2px' }} />
           </>
         )}
+
+        {creator?.id && !isEditing && <CreatorServices sellerId={isMockModeCP ? creator.username : creator.id} username={creator.username} />}
 
         {/* All Product Grid */}
         <div className="profile-content">

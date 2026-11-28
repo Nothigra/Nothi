@@ -98,6 +98,7 @@ serve(async (req) => {
       const session = event.data.object as Stripe.Checkout.Session;
       const type = session.metadata?.type;
       if (type === 'boost') await handleBoostPaid(session);
+      else if (type === 'service') await handleServicePaid(session, stripe);
       else if (type === 'cart') await handleCartPaid(session, stripe);
       else if (type !== 'subscription') await handleCheckoutSessionCompleted(session, stripe);
     } else if (event.type === 'checkout.session.completed') {
@@ -105,6 +106,8 @@ serve(async (req) => {
       const type = session.metadata?.type;
       if (type === 'boost') {
         await handleBoostPaid(session);
+      } else if (type === 'service') {
+        await handleServicePaid(session, stripe);
       } else if (type === 'cart') {
         await handleCartPaid(session, stripe);
       } else if (type === 'subscription') {
@@ -306,7 +309,7 @@ async function handleCartPaid(session: Stripe.Checkout.Session, stripe: Stripe) 
 
   const { data: cart, error: cartError } = await supabaseAdmin
     .from('checkout_carts')
-    .select('id, buyer_id, items, total_cents, stripe_session_id, completed_at')
+    .select('id, buyer_id, items, total_cents, stripe_session_id, completed_at, waive_withdrawal, buyer_country, coupon_code, referrer_id')
     .eq('id', checkoutId)
     .maybeSingle();
   if (cartError) throw new Error(`Could not load cart ${checkoutId}: ${cartError.message}`);
@@ -342,8 +345,16 @@ async function handleCartPaid(session: Stripe.Checkout.Session, stripe: Stripe) 
   }
   const stripeFeeTotal: number = balanceTransaction.fee ?? 0;
 
-  const items = (cart.items ?? []) as { product_id: string; seller_id: string; price_cents: number }[];
+  const items = (cart.items ?? []) as { product_id: string; seller_id: string; price_cents: number; list_cents?: number; percent_off?: number }[];
   let feeLeft = stripeFeeTotal;
+
+  // Withdrawal right: the billing country Stripe collected wins over the browser's guess.
+  const country = (session.customer_details?.address?.country ?? cart.buyer_country ?? '').toUpperCase() || null;
+  const waived = cart.waive_withdrawal !== false;
+  const { data: days } = await supabaseAdmin.rpc('withdrawal_days', { p_country: country });
+  const purchasedAt = new Date();
+  const deadline = new Date(purchasedAt.getTime() + Number(days ?? 7) * 86400000).toISOString();
+  const couponSellers = new Set<string>();
 
   for (let idx = 0; idx < items.length; idx++) {
     const item = items[idx];
@@ -355,10 +366,27 @@ async function handleCartPaid(session: Stripe.Checkout.Session, stripe: Stripe) 
 
     const platformFeeCents = Math.round(item.price_cents * PLATFORM_COMMISSION_RATE);
     const sellerAmountCents = item.price_cents - platformFeeCents - stripeFeeCents;
+    // Referral: half of Nothi's commission (never when the referrer is the seller)
+    const referrerId = cart.referrer_id && cart.referrer_id !== item.seller_id && cart.referrer_id !== cart.buyer_id
+      ? cart.referrer_id : null;
+    const referralFeeCents = referrerId ? Math.floor(platformFeeCents / 2) : 0;
+    const discountCents = item.percent_off ? Math.max(0, (item.list_cents ?? item.price_cents) - item.price_cents) : 0;
+    if (item.percent_off) couponSellers.add(item.seller_id);
+    const v2 = {
+      withdrawal_waived:   waived,
+      waived_at:           waived ? purchasedAt.toISOString() : null,
+      withdrawal_deadline: deadline,
+      buyer_country:       country,
+      coupon_code:         item.percent_off ? cart.coupon_code : null,
+      discount_cents:      discountCents,
+      referrer_id:         referrerId,
+      referral_fee_cents:  referralFeeCents,
+    };
 
-    const { error } = await supabaseAdmin
+    const { data: inserted, error } = await supabaseAdmin
       .from('purchases')
       .insert([{
+        ...v2,
         buyer_id:                 cart.buyer_id,
         seller_id:                item.seller_id,
         product_id:               item.product_id,
@@ -370,16 +398,27 @@ async function handleCartPaid(session: Stripe.Checkout.Session, stripe: Stripe) 
         platform_fee_cents:       platformFeeCents,
         stripe_fee_cents:         stripeFeeCents,
         seller_amount_cents:      sellerAmountCents,
-      }]);
+      }])
+      .select('id')
+      .maybeSingle();
+
+    if (!error && inserted) {
+      await afterPaidPurchase(supabaseAdmin, inserted.id, cart.buyer_id, item.product_id, item.seller_id, referrerId, referralFeeCents, waived);
+    }
 
     if (error) {
       if (error.code === '23505') {
         const revived = await reviveRefunded(supabaseAdmin, cart.buyer_id, item.product_id, {
           seller_id: item.seller_id, price_paid: item.price_cents / 100, currency: 'EUR',
           stripe_payment_intent_id: paymentIntentId, platform_fee_cents: platformFeeCents,
-          stripe_fee_cents: stripeFeeCents, seller_amount_cents: sellerAmountCents,
+          stripe_fee_cents: stripeFeeCents, seller_amount_cents: sellerAmountCents, ...v2,
         });
-        if (revived) continue;
+        if (revived) {
+          const { data: row } = await supabaseAdmin.from('purchases').select('id')
+            .eq('buyer_id', cart.buyer_id).eq('product_id', item.product_id).maybeSingle();
+          if (row) await afterPaidPurchase(supabaseAdmin, row.id, cart.buyer_id, item.product_id, item.seller_id, referrerId, referralFeeCents, waived);
+          continue;
+        }
         // Already owned: either a webhook retry (row already created) or the
         // buyer bought it twice in parallel checkouts.
         const { data: existing } = await supabaseAdmin
@@ -400,12 +439,43 @@ async function handleCartPaid(session: Stripe.Checkout.Session, stripe: Stripe) 
     }
   }
 
+  // A promo code counts once per seller per payment
+  for (const sellerId of couponSellers) {
+    await supabaseAdmin.rpc('use_coupon', { p_seller: sellerId, p_code: cart.coupon_code });
+  }
+
   await supabaseAdmin
     .from('checkout_carts')
     .update({ completed_at: new Date().toISOString(), stripe_session_id: session.id })
     .eq('id', cart.id);
 
   console.log(`Cart ${cart.id} paid: ${items.length} product(s), pi=${paymentIntentId}, stripe_fee=${stripeFeeTotal}¢`);
+}
+
+// After a paid purchase row exists: the packs inside a bundle, and the referral share.
+async function afterPaidPurchase(
+  db: any, purchaseId: string, buyerId: string, productId: string, sellerId: string,
+  referrerId: string | null, referralFeeCents: number, waived: boolean,
+) {
+  // Bundle → one row per pack inside it (same seller only), so each can be downloaded.
+  const { data: product } = await db.from('products').select('bundle_product_ids').eq('id', productId).maybeSingle();
+  const childIds: string[] = product?.bundle_product_ids ?? [];
+  if (childIds.length) {
+    const { data: children } = await db.from('products').select('id, seller_id').in('id', childIds).eq('seller_id', sellerId);
+    for (const c of children ?? []) {
+      const { error } = await db.from('purchases').insert({
+        buyer_id: buyerId, seller_id: sellerId, product_id: c.id, price_paid: 0, currency: 'EUR',
+        is_free: true, status: 'completed', bundle_purchase_id: purchaseId,
+        withdrawal_waived: waived, waived_at: waived ? new Date().toISOString() : null,
+      });
+      if (error && error.code !== '23505') console.error(`bundle child ${c.id}: ${error.message}`);
+    }
+  }
+  if (referrerId && referralFeeCents > 0) {
+    const { error } = await db.from('referral_earnings')
+      .insert({ purchase_id: purchaseId, referrer_id: referrerId, amount_cents: referralFeeCents });
+    if (error && error.code !== '23505') console.error(`referral for ${purchaseId}: ${error.message}`);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -560,7 +630,20 @@ async function handleChargeRefunded(charge: Stripe.Charge, stripe: Stripe) {
     .select('id, status, price_paid, stripe_transfer_id, seller_amount_cents')
     .eq('stripe_payment_intent_id', pi);
   if (error) throw new Error(`refund lookup failed: ${error.message}`);
-  if (!rows?.length) return;
+  if (!rows?.length) {
+    // A service order? (money was held by Nothi, so there is no transfer to take back unless already paid)
+    const { data: orders } = await db.from('service_orders')
+      .select('id, stripe_transfer_id, seller_amount_cents, status').eq('stripe_payment_intent_id', pi);
+    for (const o of orders ?? []) {
+      if (o.status === 'refunded') continue;
+      if (o.stripe_transfer_id && !String(o.stripe_transfer_id).startsWith('pending:')) {
+        try { await stripe.transfers.createReversal(o.stripe_transfer_id); } catch (e) { console.error(`reverse service ${o.id}: ${(e as Error).message}`); }
+      }
+      await db.from('service_orders').update({ status: 'refunded', auto_complete_at: null, updated_at: new Date().toISOString() }).eq('id', o.id);
+      await db.rpc('service_order_event', { p_order: o.id, p_actor: null, p_kind: 'resolved', p_body: 'refunded' });
+    }
+    return;
+  }
 
   const full = (charge.amount_refunded ?? 0) >= charge.amount;
   let targets = rows.filter((r) => r.status === 'completed');
@@ -581,6 +664,12 @@ async function handleChargeRefunded(charge: Stripe.Charge, stripe: Stripe) {
   for (const r of targets) {
     await reverseTransfer(stripe, r);
     await db.from('purchases').update({ status: 'refunded', refunded_at: new Date().toISOString() }).eq('id', r.id);
+  }
+  if (targets.length) {
+    const ids = targets.map((r) => r.id);
+    await db.from('referral_earnings').update({ status: 'cancelled' }).in('purchase_id', ids).eq('status', 'pending');
+    await db.from('refund_requests').update({ status: 'refunded', decided_at: new Date().toISOString() })
+      .in('purchase_id', ids).in('status', ['pending', 'approved']);
   }
   console.log(`Refund on ${pi}: ${targets.length} purchase(s) marked refunded`);
 }
@@ -618,4 +707,47 @@ async function reviveRefunded(db: any, buyerId: string, productId: string, field
     .eq('buyer_id', buyerId).eq('product_id', productId).eq('status', 'refunded')
     .select('id');
   return !!(data && data.length);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Services: the money stays with Nothi until the buyer validates (or 3 days
+// after delivery). The order row was created as 'awaiting_payment' by
+// create-service-checkout; here it becomes 'paid'.
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleServicePaid(session: Stripe.Checkout.Session, stripe: Stripe) {
+  if (session.payment_status !== 'paid') return;
+  const orderId = session.metadata?.order_id;
+  if (!orderId) { console.error(`Service session ${session.id} has no order_id`); return; }
+  const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+  const { data: order } = await db.from('service_orders')
+    .select('id, status, price_cents, stripe_session_id, delivery_days, buyer_id').eq('id', orderId).maybeSingle();
+  if (!order) { console.error(`Service order ${orderId} not found`); return; }
+  if (order.status !== 'awaiting_payment') return; // retry
+  if (order.stripe_session_id && order.stripe_session_id !== session.id) return;
+  if (session.amount_total !== order.price_cents || (session.currency ?? '').toLowerCase() !== 'eur') {
+    console.error(`Service order ${orderId}: charged ${session.amount_total} ${session.currency}, expected ${order.price_cents} eur`);
+    return;
+  }
+  const pi = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+  if (!pi) throw new Error('no payment intent yet');
+  const intent = await stripe.paymentIntents.retrieve(pi, { expand: ['latest_charge.balance_transaction'] });
+  const bt = (intent.latest_charge as any)?.balance_transaction;
+  if (!bt || typeof bt === 'string') throw new Error('Balance transaction not yet available');
+  const stripeFee = bt.fee ?? 0;
+  const platformFee = Math.round(order.price_cents * PLATFORM_COMMISSION_RATE);
+  const { data: updated } = await db.from('service_orders').update({
+    status: 'paid',
+    stripe_payment_intent_id: pi,
+    stripe_session_id: session.id,
+    stripe_fee_cents: stripeFee,
+    platform_fee_cents: platformFee,
+    seller_amount_cents: order.price_cents - platformFee - stripeFee,
+    buyer_country: session.customer_details?.address?.country ?? null,
+    due_at: new Date(Date.now() + order.delivery_days * 86400000).toISOString(),
+    updated_at: new Date().toISOString(),
+  }).eq('id', orderId).eq('status', 'awaiting_payment').select('id');
+  if (updated?.length) {
+    // logs the step and tells the seller
+    await db.rpc('service_order_event', { p_order: orderId, p_actor: order.buyer_id, p_kind: 'paid' });
+  }
 }

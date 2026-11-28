@@ -2,6 +2,9 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { Package, Briefcase } from 'lucide-react';
+import { ServicesBrowse } from './v2/ServicesPages';
+import useS from '../lib/useS';
 import { Search, X, ChevronDown, ChevronRight, ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import ProductCard from '../components/product/ProductCard';
@@ -53,6 +56,8 @@ export default function MarketplacePage() {
   }, []);
   // ?q= (from the app's search screen) fills the search box
   const queryParam = searchParams.get('q');
+  const mkTab = searchParams.get('tab') === 'services' ? 'services' : 'packs';
+  const sv = useS();
   useEffect(() => {
     if (queryParam != null) setSearchTerm(queryParam);
   }, [queryParam]);
@@ -281,6 +286,17 @@ export default function MarketplacePage() {
       </div>
 
 
+      {/* Packs | Services (editors selling their work) */}
+      <div className="mk-tabs" role="tablist">
+        {['packs', 'services'].map((k) => (
+          <button key={k} role="tab" aria-selected={mkTab === k} className={`mk-tab ${mkTab === k ? 'on' : ''}`}
+            onClick={() => { const p = new URLSearchParams(searchParams); if (k === 'packs') p.delete('tab'); else p.set('tab', k); setSearchParams(p); }}>
+            {k === 'packs' ? <Package size={16} /> : <Briefcase size={16} />} {sv(`mk.${k}`)}
+          </button>
+        ))}
+      </div>
+
+      {mkTab === 'services' ? <ServicesBrowse query={debouncedQuery || ''} /> : (<>
       {/* Categories, always one tap away */}
       <div className="marketplace-cats" role="tablist" aria-label="Categories">
         {[{ id: 'all', name: t('marketplace.allCategories', 'All') }, ...categories].map((c) => (
@@ -547,6 +563,8 @@ export default function MarketplacePage() {
           )}
         </main>
       </div>
+
+      </>)}
 
       {/* Mobile Overlay */}
       <PortalWhen active={isMobileFilterViewport}>

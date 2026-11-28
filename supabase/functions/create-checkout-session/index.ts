@@ -7,7 +7,13 @@
 //          settle-pending-payouts later transfers each seller's share
 //          ("separate charges and transfers" / deferred payout model).
 //
-// Request body: { productIds: string[] }   (or the legacy { productId })
+// Request body: {
+//   productIds: string[]            (or the legacy { productId })
+//   waiveWithdrawal?: boolean       true = "download now, I give up my withdrawal right" (default true)
+//   country?: string                ISO-2 guess from the browser; Stripe's billing country wins in the webhook
+//   coupon?: string                 a seller's promo code
+//   prices?: { [productId]: euros } only for "pay what you want" products (never below the price)
+// }
 //
 // Security model:
 //   - Caller must be authenticated (JWT verified). Buyer ID comes from JWT, never client body.
@@ -77,6 +83,11 @@ serve(async (req) => {
       : (body?.productId ? [body.productId] : []);
     const productIds = [...new Set(rawIds.filter((id): id is string => typeof id === 'string' && UUID_RE.test(id)))];
     if (productIds.length === 0) throw new Error('Missing productId');
+    const waiveWithdrawal = body?.waiveWithdrawal !== false;
+    const country = typeof body?.country === 'string' && /^[A-Za-z]{2}$/.test(body.country) ? body.country.toUpperCase() : null;
+    const couponCode = typeof body?.coupon === 'string' && /^[A-Za-z0-9_-]{3,24}$/.test(body.coupon.trim())
+      ? body.coupon.trim().toUpperCase() : null;
+    const wantedPrices: Record<string, number> = body?.prices && typeof body.prices === 'object' ? body.prices : {};
     if (productIds.length > MAX_ITEMS) throw new Error(`too_many_items:${MAX_ITEMS}`);
 
     const supabaseAdmin = createClient(
@@ -87,7 +98,7 @@ serve(async (req) => {
     // ── Products, server-side (raw table: status + seller_id) ─────────────────
     const { data: products, error: productsError } = await supabaseAdmin
       .from('products')
-      .select('id, title, price, seller_id, status')
+      .select('id, title, price, seller_id, status, needs_review, pay_what_you_want')
       .in('id', productIds);
     if (productsError) throw new Error('Could not read products');
 
@@ -107,22 +118,44 @@ serve(async (req) => {
       .in('product_id', productIds);
     const ownedIds = new Set((owned ?? []).map((r) => r.product_id));
 
-    const items: { product_id: string; seller_id: string; price_cents: number; name: string }[] = [];
+    // Promo code: what it takes off, per product (same rules as the cart preview)
+    const couponOff = new Map<string, number>();
+    if (couponCode) {
+      const { data: rows } = await supabaseAdmin.rpc('check_coupon', { p_code: couponCode, p_product_ids: productIds });
+      for (const r of rows ?? []) couponOff.set(r.product_id, Number(r.percent_off));
+    }
+
+    // Referral: half of Nothi's commission goes to whoever brought this buyer, for 30 days
+    const { data: buyerProfile } = await supabaseAdmin
+      .from('profiles').select('referred_by, referred_at, country').eq('id', user.id).maybeSingle();
+    const referrerId = buyerProfile?.referred_by && buyerProfile.referred_at
+      && Date.now() - new Date(buyerProfile.referred_at).getTime() < 30 * 86400000
+      ? buyerProfile.referred_by as string : null;
+
+    const items: { product_id: string; seller_id: string; price_cents: number; name: string; list_cents: number; percent_off: number }[] = [];
     const skipped: { product_id: string; reason: string }[] = [];
 
     for (const id of productIds) {
       const p = (products ?? []).find((x) => x.id === id);
-      if (!p || p.status !== 'published') { skipped.push({ product_id: id, reason: 'unavailable' }); continue; }
+      if (!p || p.status !== 'published' || p.needs_review) { skipped.push({ product_id: id, reason: 'unavailable' }); continue; }
       if (Number(p.price) <= 0) { skipped.push({ product_id: id, reason: 'free' }); continue; }
       if (p.seller_id === user.id) { skipped.push({ product_id: id, reason: 'own_product' }); continue; }
       if (ownedIds.has(id)) { skipped.push({ product_id: id, reason: 'already_purchased' }); continue; }
 
       const sale = saleById.get(id);
-      const charged = sale != null ? Number(sale) : Number(p.price);
+      let charged = sale != null ? Number(sale) : Number(p.price);
+      // Pay what you want: the buyer may give more, never less
+      const wanted = Number(wantedPrices[id]);
+      if (p.pay_what_you_want && Number.isFinite(wanted) && wanted > charged) charged = Math.min(wanted, 1000);
+      const listCents = Math.round(charged * 100);
+      const off = couponOff.get(id) ?? 0;
+      const priceCents = Math.max(50, Math.round(listCents * (100 - off) / 100));
       items.push({
         product_id: p.id,
         seller_id: p.seller_id,
-        price_cents: Math.round(charged * 100),
+        price_cents: priceCents,
+        list_cents: listCents,
+        percent_off: off,
         name: productName(p.title),
       });
     }
@@ -141,8 +174,13 @@ serve(async (req) => {
       .from('checkout_carts')
       .insert({
         buyer_id: user.id,
-        items: items.map(({ product_id, seller_id, price_cents }) => ({ product_id, seller_id, price_cents })),
+        items: items.map(({ product_id, seller_id, price_cents, list_cents, percent_off }) =>
+          ({ product_id, seller_id, price_cents, list_cents, percent_off })),
         total_cents: totalCents,
+        waive_withdrawal: waiveWithdrawal,
+        buyer_country: country ?? buyerProfile?.country ?? null,
+        coupon_code: couponOff.size ? couponCode : null,
+        referrer_id: referrerId,
       })
       .select('id')
       .single();
@@ -167,6 +205,8 @@ serve(async (req) => {
         quantity: 1,
       })),
       client_reference_id: user.id,
+      // The billing country decides the withdrawal period (14 days in Europe, 7 elsewhere)
+      billing_address_collection: 'auto',
       metadata: {
         type: 'cart',
         checkout_id: cart.id,
@@ -187,6 +227,7 @@ serve(async (req) => {
         sessionId: session.id,
         productIds: items.map((i) => i.product_id),
         skipped: skipped.length ? skipped : undefined,
+        coupon: couponCode ? { applied: couponOff.size > 0 } : undefined,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );

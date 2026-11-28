@@ -24,6 +24,7 @@ import { supabase, isMockMode as supabaseMockMode, invokeFunction, withTimeoutSa
 import ProductCard from '../components/product/ProductCard';
 import ProBadge from '../components/common/ProBadge';
 import './ProductPage.css';
+import ProductExtras, { MadeWithPack, PriceHistoryNote, PayWhatYouWant } from '../components/v2/ProductExtras';
 import Textarea from '../components/ui/Textarea';
 import { isNativeApp } from '../lib/native';
 import { usePageTitle } from '../lib/pageTitle';
@@ -63,6 +64,7 @@ export default function ProductPage() {
   const initialProduct = getInitialProduct();
   const [rawProduct, setRawProduct] = useState(initialProduct);
   const [relatedProducts, setRelatedProducts] = useState([]);
+  const [pwyw, setPwyw] = useState(null); // pay what you want: the price the buyer picked
   const [loading, setLoading] = useState(!initialProduct);
   const [isDownloading, setIsDownloading] = useState(false);
   const [hasPurchased, setHasPurchased] = useState(false);
@@ -288,7 +290,7 @@ export default function ProductPage() {
       navigate('/login');
       return;
     }
-    addItem(product);
+    addItem(pwyw ? { ...product, chosenPrice: pwyw } : product);
     openCart();
   };
 
@@ -615,13 +617,18 @@ export default function ProductPage() {
               {product.salePrice ? (
                 <>
                   <span className="current">{formatPrice(product.salePrice)}</span>
-                  <span className="original">{formatPrice(product.price)}</span>
-                  <span className="save-badge">-{Math.round((1 - product.salePrice / product.price) * 100)}%</span>
+                  {/* Crossed-out price = the lowest price of the last 30 days (EU rule), not just the regular price */}
+                  {(() => { const was = Number(product.reference_price ?? product.price); return was > product.salePrice ? (<>
+                    <span className="original">{formatPrice(was)}</span>
+                    <span className="save-badge">-{Math.round((1 - product.salePrice / was) * 100)}%</span>
+                  </>) : null; })()}
                 </>
               ) : (
                 <span className="current">{Number(product.price) === 0 ? t('common.free', { defaultValue: 'Free' }) : formatPrice(product.price)}</span>
               )}
             </div>
+            <PriceHistoryNote product={product} />
+            <PayWhatYouWant product={product} value={pwyw} onChange={setPwyw} />
             {product.salePrice && product.saleEndsAt && (
               <p className="product-sale-ends">
                 {t('product.saleEndsOn', { date: new Date(product.saleEndsAt).toLocaleDateString(i18n.language), defaultValue: 'Sale ends on {{date}}' })}
@@ -672,6 +679,8 @@ export default function ProductPage() {
                 )}
               </div>
             )}
+
+            <ProductExtras product={product} />
 
             <div className="product-features p-md rounded-xl bg-secondary">
               <div className="feature-item text-sm font-medium mb-sm flex gap-sm items-center">
@@ -790,6 +799,8 @@ export default function ProductPage() {
           </div>
           </div>
         </div>
+
+        <MadeWithPack productId={product.id} canShare={hasPurchased && !isOwnProduct} />
 
         {/* Related Products */}
         {relatedProducts.length > 0 && (

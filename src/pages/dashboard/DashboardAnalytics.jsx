@@ -1,3 +1,4 @@
+import { FunnelCard } from '../v2/SellerTools';
 import { useState, useEffect } from 'react';
 import { Download, ChevronDown, Globe, BarChart3, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -80,6 +81,8 @@ export default function DashboardAnalytics() {
           </div>
         </div>
       </div>
+
+      <FunnelCard />
 
       {/* Main KPI Cards */}
       <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>

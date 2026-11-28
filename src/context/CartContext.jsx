@@ -1,6 +1,10 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { supabase, isMockMode } from '../lib/supabase';
+import { capySay } from '../components/capy/CapyToastHost';
+import { logCartAdd } from '../api/v2Api';
+import { sText } from '../lib/useS';
+import i18n from 'i18next';
 
 const CartContext = createContext();
 
@@ -37,6 +41,10 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const addItem = (product) => {
+    if (!items.some(item => item.id === product.id)) {
+      capySay('hop', sText((i18n.language || 'en').split('-')[0], 'cart.added'));
+      logCartAdd(product.id); // seller's funnel: views → cart → sales
+    }
     setItems(prev => {
       const exists = prev.find(item => item.id === product.id);
       if (exists) return prev;
@@ -84,7 +92,7 @@ export function CartProvider({ children }) {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   // Promotion price when the product was added during an active sale.
   // (Display only — the server always charges the live price at checkout.)
-  const subtotal = items.reduce((sum, item) => sum + (Number(item.salePrice ?? item.sale_price ?? item.price) * item.quantity), 0);
+  const subtotal = items.reduce((sum, item) => sum + (Number(item.chosenPrice ?? item.salePrice ?? item.sale_price ?? item.price) * item.quantity), 0);
   const total = subtotal; // Can add tax/discount logic later
 
   return (

@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
 const orders = [];
 import './DashboardOverview.css';
+import SellerPulse from '../../components/v2/SellerPulse';
 
 
 export default function DashboardOverview() {
@@ -125,6 +126,8 @@ export default function DashboardOverview() {
           </div>
         </div>
       </div>
+
+      <SellerPulse />
 
       {/* Quick Links — mobile only: sidebar isn't reachable on mobile, so this is
           the primary way to get to the rest of the dashboard from a phone.

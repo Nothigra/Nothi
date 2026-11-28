@@ -125,7 +125,9 @@ function chargeProblem(charge: Stripe.Charge | string | null, sellerCents: numbe
   if (!charge || typeof charge === 'string') return 'no_charge';
   if (charge.status !== 'succeeded') return `charge_${charge.status}`;
   if (charge.currency !== 'eur') return `charge_currency_${charge.currency}`;
-  if (charge.refunded || (charge.amount_refunded ?? 0) > 0) return 'charge_refunded';
+  if (charge.refunded) return 'charge_refunded';
+  // A cart can be partly refunded (one pack): the rest stays payable if the charge still covers it
+  if (charge.amount - (charge.amount_refunded ?? 0) < sellerCents) return 'charge_refunded';
   if (charge.disputed) return 'charge_disputed';
   if (charge.amount < sellerCents) return 'charge_too_small';
   return null;
@@ -189,7 +191,7 @@ serve(async (req) => {
     // ── 5. Unsettled PAID purchases written by the verified webhook ──────────
     const { data: unpaid, error: fetchError } = await supabaseAdmin
       .from('purchases')
-      .select('id, seller_amount_cents, stripe_payment_intent_id, purchased_at')
+      .select('id, seller_amount_cents, stripe_payment_intent_id, purchased_at, withdrawal_waived, withdrawal_deadline')
       .eq('seller_id', user.id)
       .eq('status', 'completed')
       .eq('is_free', false)
@@ -200,7 +202,11 @@ serve(async (req) => {
     if (fetchError) throw new Error(`Failed to fetch pending purchases: ${fetchError.message}`);
 
     // Holding period: only sales older than HOLD_DAYS are paid now.
-    const releaseOf = (p: { purchased_at: string }) => new Date(p.purchased_at).getTime() + HOLD_DAYS * 86400000;
+    // A sale the buyer can still cancel (withdrawal right not given up) waits until that period ends.
+    const releaseOf = (p: { purchased_at: string; withdrawal_waived?: boolean | null; withdrawal_deadline?: string | null }) => Math.max(
+      new Date(p.purchased_at).getTime() + HOLD_DAYS * 86400000,
+      p.withdrawal_waived === false && p.withdrawal_deadline ? new Date(p.withdrawal_deadline).getTime() : 0,
+    );
     const now = Date.now();
     const pendingPurchases = (unpaid ?? []).filter((p) => releaseOf(p) <= now);
     const held = (unpaid ?? []).filter((p) => releaseOf(p) > now);
@@ -277,6 +283,61 @@ serve(async (req) => {
       }
     }
 
+    // ── 6. Services (money held until the buyer validated) and referral shares ──
+    const extras: { kind: 'service' | 'referral'; id: string; cents: number; pi: string; release: number }[] = [];
+    const { data: orders } = await supabaseAdmin
+      .from('service_orders')
+      .select('id, seller_amount_cents, stripe_payment_intent_id, completed_at, created_at')
+      .eq('seller_id', user.id).eq('status', 'completed')
+      .is('stripe_transfer_id', null).gt('seller_amount_cents', 0);
+    for (const o of orders ?? []) {
+      extras.push({ kind: 'service', id: o.id, cents: o.seller_amount_cents, pi: o.stripe_payment_intent_id,
+        release: Math.max(new Date(o.completed_at).getTime(), new Date(o.created_at).getTime() + HOLD_DAYS * 86400000) });
+    }
+    const { data: refs } = await supabaseAdmin
+      .from('referral_earnings')
+      .select('id, amount_cents, purchases!inner(stripe_payment_intent_id, purchased_at, status, withdrawal_waived, withdrawal_deadline)')
+      .eq('referrer_id', user.id).eq('status', 'pending').is('stripe_transfer_id', null);
+    for (const r of refs ?? []) {
+      const pu = (r as any).purchases;
+      if (!pu || pu.status !== 'completed' || !pu.stripe_payment_intent_id) continue;
+      extras.push({ kind: 'referral', id: r.id, cents: r.amount_cents, pi: pu.stripe_payment_intent_id, release: releaseOf(pu) });
+    }
+    let extraHeldCents = 0;
+    for (const x of extras) {
+      if (x.release > now) { extraHeldCents += x.cents; continue; }
+      const table = x.kind === 'service' ? 'service_orders' : 'referral_earnings';
+      let claimMarker: string | null = null;
+      try {
+        const pi = await stripe.paymentIntents.retrieve(x.pi, { expand: ['latest_charge'] });
+        const charge = pi.latest_charge as Stripe.Charge | null;
+        const problem = chargeProblem(charge, x.cents);
+        if (problem) { skipped.push({ purchase_id: `${x.kind}:${x.id}`, reason: problem }); continue; }
+        claimMarker = `${MARKER_PREFIX}${Math.floor(Date.now() / 1000)}`;
+        const { data: claimed } = await supabaseAdmin.from(table)
+          .update({ stripe_transfer_id: claimMarker }).eq('id', x.id).is('stripe_transfer_id', null).select('id');
+        if (!claimed?.length) { claimMarker = null; continue; }
+        const transfer = await stripe.transfers.create({
+          amount: x.cents, currency: 'eur', destination,
+          source_transaction: (charge as Stripe.Charge).id,
+          metadata: { [`${x.kind}_id`]: x.id },
+        }, { idempotencyKey: `settle-${x.kind}-${x.id}-eur-${x.cents}` });
+        await supabaseAdmin.from(table)
+          .update(x.kind === 'referral' ? { stripe_transfer_id: transfer.id, status: 'paid' } : { stripe_transfer_id: transfer.id })
+          .eq('id', x.id).eq('stripe_transfer_id', claimMarker);
+        settledCount++;
+        totalTransferredCents += x.cents;
+      } catch (err) {
+        const e = err as { message?: string; statusCode?: number };
+        errors.push(`${x.kind} ${x.id}: ${e.message}`);
+        // Same rule as above: release only on a clear refusal. A retry reuses the
+        // same idempotency key, so an unknown outcome is never paid twice within 24 h.
+        if (claimMarker && typeof e.statusCode === 'number' && e.statusCode >= 400 && e.statusCode < 500) {
+          await supabaseAdmin.from(table).update({ stripe_transfer_id: null }).eq('id', x.id).eq('stripe_transfer_id', claimMarker);
+        }
+      }
+    }
+
     console.log(
       `settle-pending-payouts: seller=${user.id} settled=${settledCount} ` +
       `total=${totalTransferredCents}¢ skipped=${skipped.length} errors=${errors.length}`
@@ -287,7 +348,7 @@ serve(async (req) => {
       settled:     settledCount,
       total_cents: totalTransferredCents,
       not_ready:   false,
-      held_cents:  heldCents,
+      held_cents:  heldCents + extraHeldCents,
       held_count:  held.length,
       hold_days:   HOLD_DAYS,
       next_release_at: nextReleaseAt,

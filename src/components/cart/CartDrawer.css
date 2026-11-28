@@ -124,3 +124,17 @@
   color: var(--color-text-secondary);
   gap: var(--space-md);
 }
+
+/* v2: promo code + withdrawal choice */
+.cart-discount { color: var(--color-success, #16a34a); }
+.cart-discount span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.cart-coupon-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-text-secondary); margin: 2px 0 10px; background: none; border: 0; padding: 0; cursor: pointer; }
+.cart-coupon-link:hover { color: var(--color-text-primary); }
+.cart-coupon { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 4px 0 12px; }
+.cart-coupon input { height: 36px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg-secondary); color: var(--color-text-primary); padding: 0 12px; font: inherit; text-transform: uppercase; letter-spacing: .04em; }
+.cart-waive { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 1px solid var(--color-border); background: var(--color-bg-secondary); cursor: pointer; margin-bottom: 4px; text-align: left; }
+.cart-waive.on { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border)); }
+.cart-waive input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-accent); flex-shrink: 0; }
+.cart-waive b { display: block; font-size: 13px; line-height: 1.35; }
+.cart-waive small { display: block; font-size: 12px; color: var(--color-text-secondary); margin-top: 3px; line-height: 1.4; }
+.cart-waive-more { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-tertiary, var(--color-text-secondary)); margin: 0 0 12px 2px; }

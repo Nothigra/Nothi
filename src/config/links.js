@@ -8,3 +8,6 @@ export const SOCIAL_LINKS = {
   instagram: '',
   twitter: '',
 };
+
+/** Nothi Labs site (the design lab). Empty = the footer link is hidden. Put the real address here. */
+export const NOTHI_LABS_URL = '';

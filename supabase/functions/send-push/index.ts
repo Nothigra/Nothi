@@ -19,7 +19,50 @@ const json = (body: unknown, status = 200) =>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_AGE_MS = 10 * 60 * 1000;
 
-type Push = { userId: string; title: string; body: string; path: string };
+type Push = { userId: string; title: string; body: string; path: string; sound?: boolean };
+type Prefs = Record<string, boolean>;
+
+// The person's choices (asked when they create their account / first sign in on the phone).
+async function prefsOf(db: ReturnType<typeof admin>, userId: string): Promise<{ prefs: Prefs; locale: string }> {
+  const { data } = await db.from('profiles').select('notif_prefs, locale').eq('id', userId).maybeSingle();
+  return { prefs: (data?.notif_prefs ?? {}) as Prefs, locale: String(data?.locale ?? 'en').slice(0, 2) };
+}
+const on = (prefs: Prefs, key: string) => prefs[key] !== false;
+
+// Texts for in-app notifications that also go to the phone
+const T: Record<string, Record<string, (d: any) => [string, string, string]>> = {
+  en: {
+    new_product:   (d) => [`New from @${d.creator}`, d.title, `/product/${d.product_id}`],
+    price_drop:    (d) => ['Price drop on a saved pack', `${d.title} · now ${d.sale_price} €`, `/product/${d.product_id}`],
+    new_version:   (d) => ['Update available', `${d.title} v${d.version} — download it again for free`, '/dashboard/purchases'],
+    idea_status:   (d) => ['An idea you voted for moved', `${d.title}`, `/ideas/${d.idea_id}`],
+    idea_10_votes: () => ['Your idea reached 10 votes', '+10 XP', '/ideas'],
+    shop_ready:    () => ['Your shop is open', 'Your parent said yes. You can publish now.', '/dashboard/upload'],
+    order:         (d) => ['Order update', d.title, `/dashboard/orders/${d.order_id}`],
+  },
+  fr: {
+    new_product:   (d) => [`Nouveau chez @${d.creator}`, d.title, `/product/${d.product_id}`],
+    price_drop:    (d) => ['Promo sur un pack enregistré', `${d.title} · ${d.sale_price} € au lieu de ${d.price} €`, `/product/${d.product_id}`],
+    new_version:   (d) => ['Mise à jour disponible', `${d.title} v${d.version} — re-télécharge-le gratuitement`, '/dashboard/purchases'],
+    idea_status:   (d) => ['Une idée que tu as votée avance', `${d.title}`, `/ideas/${d.idea_id}`],
+    idea_10_votes: () => ['Ton idée a 10 votes', '+10 XP', '/ideas'],
+    shop_ready:    () => ['Ta boutique est ouverte', 'Ton parent a dit oui. Tu peux publier.', '/dashboard/upload'],
+    order:         (d) => ['Commande mise à jour', d.title, `/dashboard/orders/${d.order_id}`],
+  },
+};
+
+async function buildNotification(db: ReturnType<typeof admin>, id: string): Promise<Push | null> {
+  const { data: n } = await db.from('notifications').select('user_id, category, kind, data, created_at').eq('id', id).maybeSingle();
+  if (!n || n.category === 'sales' || !fresh(n.created_at)) return null; // sales have their own push
+  const { prefs, locale } = await prefsOf(db, n.user_id);
+  if (!on(prefs, n.category)) return null;
+  const lang = T[locale] ? locale : 'en';
+  const key = n.kind.startsWith('order_') ? 'order' : n.kind;
+  const make = T[lang][key];
+  if (!make) return null;
+  const [title, body, path] = make({ ...(n.data ?? {}), title: titleOf(n.data?.title) });
+  return { userId: n.user_id, title, body, path, sound: on(prefs, 'sounds') };
+}
 
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -42,12 +85,15 @@ async function buildSale(db: ReturnType<typeof admin>, id: string): Promise<Push
     .select('seller_id, product_id, status, is_free, purchased_at, seller_amount_cents, price_paid, currency')
     .eq('id', id).maybeSingle();
   if (!p || p.status !== 'completed' || p.is_free || !fresh(p.purchased_at)) return null;
+  const { prefs } = await prefsOf(db, p.seller_id);
+  if (!on(prefs, 'sales')) return null;
   const { data: prod } = await db.from('products').select('title').eq('id', p.product_id).maybeSingle();
   return {
     userId: p.seller_id,
     title: 'New sale 🎉',
     body: `${titleOf(prod?.title)} · you earn ${money(p.seller_amount_cents, p.price_paid, (p.currency || 'EUR').toUpperCase())}`,
     path: '/dashboard',
+    sound: on(prefs, 'sounds'),
   };
 }
 
@@ -55,6 +101,8 @@ async function buildMessage(db: ReturnType<typeof admin>, id: string): Promise<P
   const { data: m } = await db.from('messages')
     .select('sender_id, receiver_id, content, attachment_url, created_at').eq('id', id).maybeSingle();
   if (!m || !m.receiver_id || m.receiver_id === m.sender_id || !fresh(m.created_at)) return null;
+  const { prefs } = await prefsOf(db, m.receiver_id);
+  if (!on(prefs, 'messages')) return null;
   const { data: sender } = await db.from('profiles').select('username').eq('id', m.sender_id).maybeSingle();
   const text = (m.content || '').trim();
   return {
@@ -62,6 +110,7 @@ async function buildMessage(db: ReturnType<typeof admin>, id: string): Promise<P
     title: sender?.username ? `@${sender.username}` : 'New message',
     body: text ? (text.length > 140 ? text.slice(0, 137) + '…' : text) : (m.attachment_url ? 'Sent you an attachment' : 'Sent you a message'),
     path: '/dashboard/messages',
+    sound: on(prefs, 'sounds'),
   };
 }
 
@@ -98,7 +147,8 @@ async function sendFcm(token: string, p: Push): Promise<'ok' | 'gone' | 'skip' |
         token,
         notification: { title: p.title, body: p.body },
         data: { path: p.path },
-        android: { priority: 'high', notification: { sound: 'default', channel_id: 'default' } },
+        android: { priority: 'high', notification: p.sound === false
+          ? { channel_id: 'silent' } : { sound: 'default', channel_id: 'default' } },
       },
     }),
   });
@@ -131,7 +181,7 @@ async function sendApns(token: string, p: Push): Promise<'ok' | 'gone' | 'skip' 
       'apns-priority': '10',
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ aps: { alert: { title: p.title, body: p.body }, sound: 'default' }, path: p.path }),
+    body: JSON.stringify({ aps: { alert: { title: p.title, body: p.body }, ...(p.sound === false ? {} : { sound: 'default' }) }, path: p.path }),
   });
   if (res.ok) return 'ok';
   const txt = await res.text();
@@ -142,10 +192,12 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   try {
     const { type, id } = await req.json().catch(() => ({}));
-    if (!['sale', 'message'].includes(type) || !UUID.test(String(id))) return json({ error: 'bad request' }, 400);
+    if (!['sale', 'message', 'notification'].includes(type) || !UUID.test(String(id))) return json({ error: 'bad request' }, 400);
 
     const db = admin();
-    const push = type === 'sale' ? await buildSale(db, id) : await buildMessage(db, id);
+    const push = type === 'sale' ? await buildSale(db, id)
+      : type === 'message' ? await buildMessage(db, id)
+      : await buildNotification(db, id);
     if (!push) return json({ skipped: 'not_eligible' });
 
     // At most once per event

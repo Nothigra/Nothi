@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ShoppingBag, X, ArrowRight } from 'lucide-react';
+import { ShoppingBag, X, ArrowRight, Tag, Info } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -10,6 +10,9 @@ import { getLocalizedString } from '../../utils/i18nHelpers';
 import { createPurchase, getProductById } from '../../api/productApi';
 import { supabase, isMockMode, invokeFunction, withTimeoutSafety } from '../../lib/supabase';
 import { getThumbnailUrl } from '../../utils/mediaHelpers';
+import LivingCapy from '../capy/LivingCapy';
+import useS from '../../lib/useS';
+import { checkCoupon, guessCountry, withdrawalDays } from '../../api/v2Api';
 import './CartDrawer.css';
 
 export default function CartDrawer() {
@@ -22,6 +25,26 @@ export default function CartDrawer() {
 
   const [isCheckingOut, setIsCheckingOut] = React.useState(false);
   const [checkoutError, setCheckoutError] = React.useState(null);
+  const s = useS();
+  // Withdrawal right: ticked = "download now, I give up my right to cancel" (the law needs an explicit choice)
+  const [waive, setWaive] = React.useState(true);
+  const country = React.useMemo(() => guessCountry(profile), [profile]);
+  const days = withdrawalDays(country);
+  // Promo code
+  const [couponOpen, setCouponOpen] = React.useState(false);
+  const [coupon, setCoupon] = React.useState('');
+  const [couponOff, setCouponOff] = React.useState({}); // productId -> percent
+  const [couponMsg, setCouponMsg] = React.useState('');
+  const priceOf = (item) => Number(item.chosenPrice ?? item.salePrice ?? item.sale_price ?? item.price);
+  const discount = items.reduce((sum, item) => sum + (couponOff[item.id] ? priceOf(item) * couponOff[item.id] / 100 : 0), 0);
+  const applyCoupon = async () => {
+    const code = coupon.trim().toUpperCase();
+    if (!code) return;
+    const rows = await checkCoupon(code, items.map((i) => i.id));
+    const map = Object.fromEntries(rows.map((r) => [r.product_id, Number(r.percent_off)]));
+    setCouponOff(map);
+    setCouponMsg(rows.length ? s('cart.couponOk', { n: rows.length }) : s('cart.couponBad'));
+  };
 
   const handleCheckout = async () => {
     if (!profile) {
@@ -71,6 +94,10 @@ export default function CartDrawer() {
       if (paidItems.length > 0 && !isMockMode) {
         const data = await invokeFunction('create-checkout-session', {
           productIds: paidItems.map(p => p.id),
+          waiveWithdrawal: waive,
+          country,
+          coupon: Object.keys(couponOff).length ? coupon.trim().toUpperCase() : undefined,
+          prices: Object.fromEntries(items.filter((i) => i.chosenPrice).map((i) => [i.id, i.chosenPrice])),
         });
         if (data?.error) throw new Error(data.error);
         // Don't clear the cart yet — the buyer may cancel on Stripe's page.
@@ -135,7 +162,7 @@ export default function CartDrawer() {
             <div className="cart-drawer-content">
               {items.length === 0 ? (
                 <div className="cart-drawer-empty">
-                  <ShoppingBag size={48} className="text-muted" style={{ opacity: 0.5 }} />
+                  <LivingCapy mood="sleep" size={84} label={s('cart.sleepingCapy')} />
                   <h3>{t('cart.empty', 'Your cart is empty')}</h3>
                   <p className="text-muted text-sm">{t('cart.emptyDesc', 'Looks like you haven\'t added anything yet.')}</p>
                   <button className="btn btn-primary mt-sm" onClick={closeCart}>
@@ -171,7 +198,7 @@ export default function CartDrawer() {
                         </div>
                       </div>
                       <div className="cart-drawer-item-price">
-                        {(item.salePrice ?? item.sale_price) != null ? (
+                        {item.chosenPrice ? formatPrice(item.chosenPrice) : (item.salePrice ?? item.sale_price) != null ? (
                           <>
                             <s style={{ opacity: 0.6, marginRight: 6, fontWeight: 400 }}>{formatPrice(item.price)}</s>
                             {formatPrice(item.salePrice ?? item.sale_price)}
@@ -190,9 +217,42 @@ export default function CartDrawer() {
                   <span>{t('cart.subtotal', 'Subtotal')}</span>
                   <span>{formatPrice(subtotal)}</span>
                 </div>
+                {discount > 0 && (
+                  <div className="cart-drawer-summary-row cart-discount">
+                    <span><Tag size={14} /> {coupon.toUpperCase()}</span>
+                    <span>−{formatPrice(discount)}</span>
+                  </div>
+                )}
+                {discount > 0 && (
+                  <div className="cart-drawer-summary-row" style={{ fontWeight: 700 }}>
+                    <span>{s('cart.total')}</span>
+                    <span>{formatPrice(subtotal - discount)}</span>
+                  </div>
+                )}
+                {!couponOpen ? (
+                  <button type="button" className="cart-coupon-link" onClick={() => setCouponOpen(true)}>
+                    <Tag size={14} /> {s('cart.haveCoupon')}
+                  </button>
+                ) : (
+                  <div className="cart-coupon">
+                    <input value={coupon} onChange={(e) => { setCoupon(e.target.value); setCouponMsg(''); }}
+                      onKeyDown={(e) => e.key === 'Enter' && applyCoupon()}
+                      placeholder={s('cart.couponPlaceholder')} maxLength={24} aria-label={s('cart.couponPlaceholder')} />
+                    <button type="button" className="btn btn-outline btn-sm" onClick={applyCoupon}>{s('cart.apply')}</button>
+                    {couponMsg && <p className="text-xs text-secondary" style={{ gridColumn: '1 / -1', margin: 0 }}>{couponMsg}</p>}
+                  </div>
+                )}
+                <label className={`cart-waive ${waive ? 'on' : ''}`}>
+                  <input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} />
+                  <span>
+                    <b>{s('cart.waiveTitle')}</b>
+                    <small>{waive ? s('cart.waiveOn') : s('cart.waiveOff', { days })}</small>
+                  </span>
+                </label>
+                <Link to="/refunds" className="cart-waive-more" onClick={closeCart}><Info size={12} /> {s('cart.waiveMore')}</Link>
                 {isConverted && subtotal > 0 && (
                   <p className="text-xs text-secondary mb-sm" style={{ textAlign: 'right' }}>
-                    {t('product.chargedInEur', { amount: formatEur(subtotal), defaultValue: 'Charged in EUR: {{amount}}' })}
+                    {t('product.chargedInEur', { amount: formatEur(subtotal - discount), defaultValue: 'Charged in EUR: {{amount}}' })}
                   </p>
                 )}
                 <p className="text-xs text-secondary mb-sm" style={{ textAlign: 'right' }}>Card, PayPal, Apple Pay &amp; more · secured by Stripe</p>

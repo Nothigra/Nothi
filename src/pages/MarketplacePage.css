@@ -620,3 +620,8 @@
   }
   .filter-nav-btn:active { transform: scale(0.98); }
 }
+
+/* v2: Packs | Services */
+.mk-tabs { display: inline-flex; width: fit-content; gap: 4px; padding: 4px; border-radius: 14px; background: var(--color-bg-secondary); border: 1px solid var(--color-border); margin: 0 0 16px; }
+.mk-tab { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 10px; border: 0; background: none; color: var(--color-text-secondary); font-weight: 700; font-size: 14px; cursor: pointer; transition: all .15s; }
+.mk-tab.on { background: var(--color-bg-card); color: var(--color-text-primary); box-shadow: 0 2px 8px rgba(0,0,0,.08); }

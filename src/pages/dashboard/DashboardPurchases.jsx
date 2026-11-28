@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Download, ShoppingBag, ExternalLink, MessageSquare, AlertCircle } from 'lucide-react';
+import { Download, ShoppingBag, ExternalLink, MessageSquare, AlertCircle, Clock, Undo2, Film, RefreshCw } from 'lucide-react';
+import LivingCapy from '../../components/capy/LivingCapy';
+import { capySay } from '../../components/capy/CapyToastHost';
+import useS from '../../lib/useS';
+import { waiveWithdrawal } from '../../api/v2Api';
+import RefundModal from '../../components/v2/RefundModal';
+import ShareEditModal from '../../components/v2/ShareEditModal';
 import { useAuth } from '../../context/AuthContext';
 import { messagingService } from '../../lib/MessagingService';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -34,6 +40,12 @@ export default function DashboardPurchases() {
   const [isLoading, setIsLoading] = useState(() => !readLibraryCache(cacheKey));
   const [downloadingId, setDownloadingId] = useState(null);
   const [downloadError, setDownloadError] = useState('');
+  const [refundFor, setRefundFor] = useState(null);
+  const [shareFor, setShareFor] = useState(null);
+  const s = useS();
+  const pendingWithdrawal = (p) => p.withdrawal_waived === false && p.withdrawal_deadline && new Date(p.withdrawal_deadline) > new Date();
+  const fmtDate = (d) => new Date(d).toLocaleDateString(s.lang, { day: 'numeric', month: 'long' });
+  const markLocal = (id, patch) => setPurchasedProducts((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
   useEffect(() => {
     async function loadData() {
@@ -50,11 +62,13 @@ export default function DashboardPurchases() {
         const allProducts = await getPublicProducts(isMockMode);
         const mockPurchased = profile.purchases.map(id => 
           allProducts.find(p => String(p.id) === String(id))
-        ).filter(Boolean).map(product => ({ 
+        ).filter(Boolean).map((product, idx) => ({ 
           id: `mock-${product.id}`, 
           product, 
           price_paid: product.salePrice || product.price, 
-          purchased_at: new Date().toISOString() 
+          purchased_at: new Date().toISOString(),
+          // test data: the first one shows the "withdrawal right kept" state
+          ...(idx === 0 ? { withdrawal_waived: false, withdrawal_deadline: new Date(Date.now() + 12 * 86400000).toISOString() } : { withdrawal_waived: true }),
         }));
         setPurchasedProducts(mockPurchased);
       } else if (purchases) {
@@ -95,15 +109,23 @@ export default function DashboardPurchases() {
     );
   }
 
-  const handleDownload = async (purchase) => {
+  const handleDownload = async (purchase, { waiveFirst = false } = {}) => {
     const productId = purchase.product?.id;
     if (!productId) return;
     setDownloadingId(purchase.id);
     setDownloadError('');
     try {
+      if (waiveFirst) {
+        await waiveWithdrawal(purchase.id);
+        markLocal(purchase.id, { withdrawal_waived: true, waived_at: new Date().toISOString() });
+      }
+      capySay('carry', s('purchases.onItsWay'), 2200);
+      if (isMockMode) { markLocal(purchase.id, { first_download_at: new Date().toISOString() }); return; }
       const { downloadUrl } = await requestDownloadUrl(productId);
       await downloadFile(downloadUrl); // system browser in the app, <a> on the web
+      markLocal(purchase.id, { first_download_at: purchase.first_download_at || new Date().toISOString() });
     } catch (err) {
+      if (err.error === 'withdrawal_pending') { setDownloadError(s('purchases.stillPending', { date: fmtDate(err.until) })); return; }
       if (err.error === 'no_file') {
         setDownloadError(`"${purchase.product?.title ? (typeof purchase.product.title === 'string' ? purchase.product.title : Object.values(purchase.product.title)[0]) : 'This product'}" — the seller hasn't uploaded a file yet. Contact them for assistance.`);
       } else {
@@ -153,9 +175,12 @@ export default function DashboardPurchases() {
         </div>
       )}
 
+      {refundFor && <RefundModal purchase={refundFor} onClose={() => setRefundFor(null)}
+        onDone={(res) => { if (res?.refunded) markLocal(refundFor.id, { status: 'refunded' }); }} />}
+      {shareFor && <ShareEditModal productId={shareFor.product?.id} onClose={() => setShareFor(null)} />}
       {purchasedProducts.length === 0 ? (
         <div className="dashboard-card text-center py-2xl">
-          <ShoppingBag size={48} className="mb-md text-secondary" style={{ opacity: 0.3 }} />
+          <LivingCapy mood="sleep" size={84} className="mb-md" />
           <p className="text-secondary mb-md">You haven't purchased any products yet.</p>
           <Link to="/marketplace" className="btn btn-primary">Browse Marketplace</Link>
         </div>
@@ -219,7 +244,25 @@ export default function DashboardPurchases() {
                   {getLocalizedString(product.title, baseLang)}
                 </h3>
                 
+                {purchase.status === 'refunded' ? (
+                  <p className="purchase-note"><Undo2 size={14} /> {s('purchases.refunded')}</p>
+                ) : pendingWithdrawal(purchase) ? (
+                  <p className="purchase-note"><Clock size={14} /> {s('purchases.waitingNote', { date: fmtDate(purchase.withdrawal_deadline) })}</p>
+                ) : product.version && product.version !== '1.0' ? (
+                  <p className="purchase-note"><RefreshCw size={14} /> {s('purchases.versionNote', { v: product.version })}</p>
+                ) : null}
                 <div className="mt-auto flex gap-md">
+                  {purchase.status === 'refunded' ? null : pendingWithdrawal(purchase) ? (
+                  <button
+                    className="btn btn-primary flex-1 flex-center gap-sm font-bold"
+                    onClick={() => handleDownload(purchase, { waiveFirst: true })}
+                    disabled={downloadingId === purchase.id}
+                    style={{ height: '48px' }}
+                    title={s('purchases.downloadNowHint')}
+                  >
+                    <Download size={18} /> {s('purchases.downloadNow')}
+                  </button>
+                  ) : (
                   <button 
                     className="btn btn-primary flex-1 flex-center gap-sm font-bold" 
                     onClick={() => handleDownload(purchase)}
@@ -227,10 +270,11 @@ export default function DashboardPurchases() {
                     style={{ height: '48px' }}
                   >
                     {downloadingId === purchase.id
-                      ? <><span className="loader spin" style={{ width: 16, height: 16, borderWidth: 2 }} /> Preparing…</>
-                      : <><Download size={18} /> Download</>
+                      ? <><LivingCapy mood="carry" size={22} /> {s('purchases.preparing')}</>
+                      : <><Download size={18} /> {s('purchases.download')}</>
                     }
                   </button>
+                  )}
                   <Link 
                     to={`/product/${product.id}`} 
                     className="btn btn-outline flex-center" 
@@ -246,6 +290,14 @@ export default function DashboardPurchases() {
                 >
                   <MessageSquare size={16} /> Contact Seller
                 </button>
+                {purchase.status !== 'refunded' && (
+                  <div className="purchase-links">
+                    {purchase.first_download_at && <button type="button" onClick={() => setShareFor(purchase)}><Film size={14} /> {s('purchases.shareEdit')}</button>}
+                    {!purchase.is_free && Number(purchase.price_paid) > 0 && (
+                      <button type="button" onClick={() => setRefundFor(purchase)}><Undo2 size={14} /> {pendingWithdrawal(purchase) && !purchase.first_download_at ? s('purchases.cancelRefund') : s('purchases.problem')}</button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )})}

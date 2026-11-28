@@ -1,6 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { shrinkImage } from '../../utils/mediaHelpers';
-import { User, Palette, DollarSign, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Camera } from 'lucide-react';
+import { User, Palette, DollarSign, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Camera, Bell, ShieldCheck } from 'lucide-react';
+import NotificationPrefs from '../../components/v2/NotificationPrefs';
+import TwoFactor from '../../components/v2/TwoFactor';
 import { resolveCustomTheme, THEME_PRESETS } from '../../utils/themeUtils';
 import AppearancePanel from '../../components/settings/AppearancePanel';
 import { useAuth } from '../../context/AuthContext';
@@ -22,7 +24,7 @@ export default function DashboardSettings() {
   const { setTheme, setPreviewCustom } = useTheme();
   const { currency, changeCurrency } = useCurrency();
   
-  const [activeTab, setActiveTab] = useState('profile');
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'profile');
   // App: one section per screen (?section=profile), with a list of sections first
   const [searchParams] = useSearchParams();
   const appSection = isNativeApp ? searchParams.get('section') : null;
@@ -282,6 +284,8 @@ export default function DashboardSettings() {
     { id: 'style', label: 'Style Preferences', icon: Layers, hint: 'What you like to see first' },
     { id: 'theme', label: 'Appearance', icon: Palette, hint: 'Light, dark or your own colours' },
     { id: 'currency', label: 'Currency & Localization', icon: DollarSign, hint: 'Prices shown in your currency' },
+    { id: 'notifications', label: 'Notifications', icon: Bell, hint: 'What you hear about, sounds, emails' },
+    { id: 'security', label: 'Security', icon: ShieldCheck, hint: 'Two-step sign-in' },
   ];
   const currentTab = appSection || activeTab;
 
@@ -519,6 +523,9 @@ export default function DashboardSettings() {
               onEditing={() => setIsEditingTheme(true)}
             />
           )}
+
+          {currentTab === 'notifications' && <NotificationPrefs />}
+          {currentTab === 'security' && <TwoFactor />}
 
           {currentTab === 'currency' && (
             <div className="settings-card m-0">

@@ -19,6 +19,9 @@ import MobileTabBar from './MobileTabBar';
 import InstallApp, { IosInstallSheet } from './InstallApp';
 import { useInstallApp } from '../../lib/installApp';
 import './SideNav.css';
+import { Lightbulb, Briefcase, Ticket, ShieldAlert } from 'lucide-react';
+import useS from '../../lib/useS';
+import { amIAdmin } from '../../api/v2Api';
 
 
 /* one menu line */
@@ -78,6 +81,9 @@ export default function SideNav() {
   const { items: wishlistItems } = useWishlist();
   const { gamificationState, hasUnclaimedReward } = useGamification();
   const { isAuthenticated, profile, logout } = useAuth();
+  const sv = useS();
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => { if (isAuthenticated) amIAdmin().then(setIsAdmin); else setIsAdmin(false); }, [isAuthenticated]);
   const unread = useUnreadMessages();
 
   // closed by default (a rail of icons); it opens over the page while the mouse is on it,
@@ -227,6 +233,7 @@ export default function SideNav() {
             <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} />
             <Item {...p} to="/best-sellers" icon={Trophy} label={t('nav.bestSellers', 'Best Sellers')} />
             <Item {...p} to="/rewards" icon={Gift} label={t('nav.rewards', 'Rewards')} dot={isAuthenticated && (hasUnclaimedReward || hasNewXp || hasNewBadges)} />
+            <Item {...p} to="/ideas" icon={Lightbulb} label={sv('nav.ideas')} />
             {!isAuthenticated && <Item {...p} to="/pricing" icon={Tag} label={t('nav.pricing', 'Pricing')} />}
           </div>
 
@@ -236,6 +243,7 @@ export default function SideNav() {
               <Item {...p} to="/dashboard/purchases" icon={ShoppingBag} label={t('sb.purchases', 'Purchases')} />
               <Item {...p} to="/dashboard/wishlist" icon={Heart} label={t('sb.wishlist', 'Wishlist')} count={wishlistItems.length} />
               <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
+              <Item {...p} to="/dashboard/orders" icon={Briefcase} label={sv('nav.orders')} />
               <Item {...p} to="/dashboard/following" icon={Users} label={t('sb.following', 'Following')} />
             </div>
           )}
@@ -246,12 +254,15 @@ export default function SideNav() {
               <Item {...p} to="/dashboard" exact icon={LayoutDashboard} label={t('nav.dashboard', 'Dashboard')} />
               <Item {...p} to="/dashboard/upload" icon={Plus} label={t('sb.publish', 'Publish a product')} />
               <Item {...p} to="/dashboard/products" icon={Package} label={t('sb.products', 'My products')} />
+              <Item {...p} to="/dashboard/services" icon={Briefcase} label={sv('nav.myServices')} />
               <Item {...p} to="/dashboard/analytics" icon={BarChart3} label={t('sb.analytics', 'Analytics')} />
+              <Item {...p} to="/dashboard/promo" icon={Ticket} label={sv('nav.promo')} />
               <Item {...p} to="/dashboard/payouts" icon={Wallet} label={t('sb.payouts', 'Payouts')} />
               <Item {...p} to="/dashboard/subscription" icon={Crown} label={profile?.plan === 'pro' || profile?.plan === 'premium' ? t('sb.pro', 'Nothi Pro') : t('sb.goPro', 'Go Pro')} />
               {profile?.username && (
                 <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={t('sb.shop', 'My shop')} />
               )}
+              {isAdmin && <Item {...p} to="/dashboard/admin" icon={ShieldAlert} label={sv('nav.admin')} />}
             </div>
           )}
         </nav>

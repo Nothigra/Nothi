@@ -1,0 +1,39 @@
+.iceu { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.iceu-block { position: relative; width: 170px; height: 170px; border: 0; padding: 0; cursor: pointer; border-radius: 34px; background: none; transition: transform .12s; }
+.iceu.is-broken .iceu-block { position: absolute; pointer-events: none; }
+.iceu-inner { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(150deg, rgba(255,255,255,.95), rgba(203,228,255,.75) 45%, rgba(150,200,255,.55));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.9), inset 0 -18px 40px rgba(90,150,230,.28), 0 24px 50px rgba(60,120,200,.25), 0 0 0 1px rgba(255,255,255,.6);
+  animation: iceu-float 3s ease-in-out infinite; }
+html.dark .iceu-inner { background: linear-gradient(150deg, rgba(220,236,255,.28), rgba(110,170,240,.22) 50%, rgba(60,110,190,.2)); box-shadow: inset 0 2px 0 rgba(255,255,255,.25), inset 0 -18px 40px rgba(90,150,230,.25), 0 24px 50px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.14); }
+html.mono .iceu-inner { background: linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); }
+.iceu-inner::before { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.7) 50%, transparent 60%); animation: iceu-shine 3.2s ease-in-out infinite; }
+.iceu-gift { filter: blur(2.5px); opacity: .55; color: #1d3b66; transition: filter .3s, opacity .3s; }
+html.dark .iceu-gift { color: #dbeafe; }
+.iceu-block.hit-1 .iceu-gift { filter: blur(1.8px); opacity: .65; }
+.iceu-block.hit-2 .iceu-gift { filter: blur(1px); opacity: .8; }
+.iceu-block:active:not(:disabled) { transform: scale(.96) rotate(-1.5deg); }
+.iceu-block.hit-1 { animation: iceu-shake .3s; }
+.iceu-block.hit-2 { animation: iceu-shake2 .3s; }
+.iceu-cracks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.iceu-cracks path { fill: none; stroke: rgba(255,255,255,.95); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px rgba(60,120,200,.8)); stroke-dasharray: 140; stroke-dashoffset: 140; transition: stroke-dashoffset .35s ease-out; }
+.iceu-block.hit-1 .c1, .iceu-block.hit-2 .c1, .iceu-block.hit-2 .c2, .iceu-block.hit-3 path { stroke-dashoffset: 0; }
+.iceu.is-broken .iceu-inner, .iceu.is-broken .iceu-cracks { opacity: 0; transition: opacity .12s; }
+.iceu-shard { position: absolute; inset: 0; border-radius: 34px; background: linear-gradient(150deg, rgba(255,255,255,.95), rgba(170,210,255,.7));
+  animation: iceu-fly .9s cubic-bezier(.2,.7,.3,1) forwards; }
+html.dark .iceu-shard { background: linear-gradient(150deg, rgba(220,236,255,.45), rgba(110,170,240,.3)); }
+.iceu-shard:nth-child(odd) { --dx: -1; } .iceu-shard:nth-child(even) { --dx: 1; }
+.iceu-reveal { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: iceu-reveal .5s .15s cubic-bezier(.2,.9,.3,1.2) both; min-height: 170px; justify-content: center; }
+.iceu-capy { color: var(--color-text-primary); }
+.iceu-xp { font: 800 22px/1 var(--font-display, inherit); padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent); animation: iceu-xp .6s .4s cubic-bezier(.2,.9,.3,1.4) both; }
+html.mono .iceu-xp { background: var(--color-text-primary); color: var(--color-bg); }
+.iceu-hint { font-size: 13px; color: var(--color-text-secondary); margin: 0; }
+@keyframes iceu-float { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+@keyframes iceu-shine { 0%, 60% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+@keyframes iceu-shake { 25% { transform: translateX(-5px) rotate(-2deg); } 75% { transform: translateX(5px) rotate(2deg); } }
+@keyframes iceu-shake2 { 25% { transform: translateX(6px) rotate(3deg); } 75% { transform: translateX(-6px) rotate(-3deg); } }
+@keyframes iceu-fly { to { opacity: 0; transform: translate(calc(var(--dx) * (60px + var(--i) * 14px)), calc(-40px + var(--i) * 26px)) rotate(calc(var(--dx) * (40deg + var(--i) * 12deg))) scale(.7); } }
+@keyframes iceu-reveal { from { opacity: 0; transform: scale(.8) translateY(10px); } }
+@keyframes iceu-xp { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .iceu *, .iceu-block { animation: none !important; transition: none !important; } }
+.checkout-success-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }

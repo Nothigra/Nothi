@@ -2,6 +2,8 @@ import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
 import { useEffect, useState, Suspense } from 'react';
 import { lazyPage, preloadPages } from './lib/lazyPage';
 import PageLoader from './components/common/PageLoader';
+import CapyToastHost from './components/capy/CapyToastHost';
+import { rememberReferrer, applyReferrer } from './api/v2Api';
 
 // Layouts
 import Layout from './components/layout/Layout';
@@ -55,6 +57,21 @@ const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'));
 
 // Fallback
 const NotFoundPage = lazyPage(() => import('./pages/NotFoundPage'));
+// v2
+const IdeasPage = lazyPage(() => import('./pages/v2/IdeasPage'));
+const ServicesIndexPage = lazyPage(() => import('./pages/v2/ServicesPages').then((m) => ({ default: m.ServicesIndexPage })));
+const ServicePage = lazyPage(() => import('./pages/v2/ServicesPages').then((m) => ({ default: m.ServicePage })));
+const DashboardOrders = lazyPage(() => import('./pages/v2/ServicesPages').then((m) => ({ default: m.DashboardOrders })));
+const OrderPage = lazyPage(() => import('./pages/v2/ServicesPages').then((m) => ({ default: m.OrderPage })));
+const DashboardServices = lazyPage(() => import('./pages/v2/ServicesPages').then((m) => ({ default: m.DashboardServices })));
+const OpenShopPage = lazyPage(() => import('./pages/v2/ShopPages').then((m) => ({ default: m.OpenShopPage })));
+const ParentConsentPage = lazyPage(() => import('./pages/v2/ShopPages').then((m) => ({ default: m.ParentConsentPage })));
+const LicensePage = lazyPage(() => import('./pages/v2/LegalPages').then((m) => ({ default: m.LicensePage })));
+const RefundsPage = lazyPage(() => import('./pages/v2/LegalPages').then((m) => ({ default: m.RefundsPage })));
+const AdminPage = lazyPage(() => import('./pages/v2/AdminPage'));
+const ContestPage = lazyPage(() => import('./pages/v2/ContestPage'));
+const DashboardPromo = lazyPage(() => import('./pages/v2/SellerTools').then((m) => ({ default: m.DashboardPromo })));
+const DashboardReferral = lazyPage(() => import('./pages/v2/SellerTools').then((m) => ({ default: m.DashboardReferral })));
 
 import { useAuth } from './context/AuthContext';
 
@@ -103,7 +120,23 @@ function AuthCallback() {
 function AppRoot() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   useRouteTitles();
-  useEffect(() => { preloadPages(); }, []);
+  useEffect(() => { preloadPages(); rememberReferrer(); }, []);
+  const { profile: rootProfile } = useAuth();
+  useEffect(() => { if (rootProfile?.id) applyReferrer(); }, [rootProfile?.id]);
+  // "/" anywhere (outside a text field) → search
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = document.activeElement;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const field = document.querySelector('.hero-search-input, .marketplace-search-input input, input.marketplace-search-input');
+      e.preventDefault();
+      if (field) field.focus();
+      else setIsCommandPaletteOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return (
     <>
       <Suspense fallback={<PageLoader full />}>
@@ -111,6 +144,7 @@ function AppRoot() {
       </Suspense>
       {!isNativeApp && <CookieBanner />}
       <XPGainPopup />
+      <CapyToastHost />
       <ConfirmHost />
       {!isNativeApp && <CommandPalette isOpen={isCommandPaletteOpen} setIsOpen={setIsCommandPaletteOpen} />}
     </>
@@ -137,6 +171,14 @@ const sitePages = [
   { path: "auth/verify", element: <VerifyEmailPage /> },
   { path: "auth/reset-password", element: <ResetPasswordPage /> },
   { path: "notifications", element: <NotificationsPage /> },
+  { path: "ideas", element: <IdeasPage /> },
+  { path: "ideas/:id", element: <IdeasPage /> },
+  { path: "services", element: <ServicesIndexPage /> },
+  { path: "services/:id", element: <ServicePage /> },
+  { path: "license", element: <LicensePage /> },
+  { path: "refunds", element: <RefundsPage /> },
+  { path: "contest", element: <ContestPage /> },
+  { path: "parent/:token", element: <ParentConsentPage /> },
 ];
 
 const dashboardPages = [
@@ -152,6 +194,13 @@ const dashboardPages = [
   { path: "badges", element: <DashboardBadges /> },
   { path: "subscription", element: <DashboardSubscription /> },
   { path: "messages", element: <MessagesPage /> },
+  { path: "shop", element: <OpenShopPage /> },
+  { path: "services", element: <DashboardServices /> },
+  { path: "orders", element: <DashboardOrders /> },
+  { path: "orders/:id", element: <OrderPage /> },
+  { path: "promo", element: <DashboardPromo /> },
+  { path: "referral", element: <DashboardReferral /> },
+  { path: "admin", element: <AdminPage /> },
 ];
 
 // App versions of account screens (same URL as on the website)

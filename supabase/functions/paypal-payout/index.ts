@@ -69,7 +69,9 @@ function chargeProblem(charge: Stripe.Charge | string | null, sellerCents: numbe
   if (!charge || typeof charge === 'string') return 'no_charge';
   if (charge.status !== 'succeeded') return `charge_${charge.status}`;
   if (charge.currency !== 'eur') return `charge_currency_${charge.currency}`;
-  if (charge.refunded || (charge.amount_refunded ?? 0) > 0) return 'charge_refunded';
+  if (charge.refunded) return 'charge_refunded';
+  // A cart can be partly refunded (one pack): the rest stays payable if the charge still covers it
+  if (charge.amount - (charge.amount_refunded ?? 0) < sellerCents) return 'charge_refunded';
   if (charge.disputed) return 'charge_disputed';
   if (charge.amount < sellerCents) return 'charge_too_small';
   return null;
@@ -191,7 +193,7 @@ serve(async (req) => {
 
     const { data: unpaid, error: fetchError } = await admin
       .from('purchases')
-      .select('id, seller_amount_cents, stripe_payment_intent_id, purchased_at')
+      .select('id, seller_amount_cents, stripe_payment_intent_id, purchased_at, withdrawal_waived, withdrawal_deadline')
       .eq('seller_id', user.id)
       .eq('status', 'completed')
       .eq('is_free', false)
@@ -200,7 +202,11 @@ serve(async (req) => {
       .gt('seller_amount_cents', 0);
     if (fetchError) throw new Error(fetchError.message);
 
-    const releaseOf = (p: { purchased_at: string }) => new Date(p.purchased_at).getTime() + HOLD_DAYS * 86400000;
+    // A sale the buyer can still cancel (withdrawal right not given up) waits until that period ends.
+    const releaseOf = (p: { purchased_at: string; withdrawal_waived?: boolean | null; withdrawal_deadline?: string | null }) => Math.max(
+      new Date(p.purchased_at).getTime() + HOLD_DAYS * 86400000,
+      p.withdrawal_waived === false && p.withdrawal_deadline ? new Date(p.withdrawal_deadline).getTime() : 0,
+    );
     const now = Date.now();
     const ready = (unpaid ?? []).filter((p) => releaseOf(p) <= now);
     const held = (unpaid ?? []).filter((p) => releaseOf(p) > now);
