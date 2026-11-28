@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { shrinkImage } from '../../utils/mediaHelpers';
-import { User, Palette, DollarSign, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Camera, Bell, ShieldCheck } from 'lucide-react';
+import { User, Palette, Globe, Monitor, Layers, Check, CheckCircle2, Loader2, XCircle, Camera, Bell, ShieldCheck } from 'lucide-react';
 import NotificationPrefs from '../../components/v2/NotificationPrefs';
 import TwoFactor from '../../components/v2/TwoFactor';
 import { resolveCustomTheme, THEME_PRESETS } from '../../utils/themeUtils';
@@ -18,11 +18,17 @@ import { Link, useSearchParams } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { isNativeApp, tap } from '../../lib/native';
 import { useScreenTitle } from '../../lib/screenTitle';
+import { useTranslation } from 'react-i18next';
+import { languages } from '../../config/i18n';
+import useS from '../../lib/useS';
 
 export default function DashboardSettings() {
   const { profile, updateProfile } = useAuth();
   const { setTheme, setPreviewCustom } = useTheme();
   const { currency, changeCurrency } = useCurrency();
+  const { i18n } = useTranslation();
+  const sv = useS();
+  const curLang = (i18n.language || 'en').split('-')[0];
   
   const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'profile');
   // App: one section per screen (?section=profile), with a list of sections first
@@ -279,13 +285,13 @@ export default function DashboardSettings() {
     setActiveTab(tabId);
   };
   const tabs = [
-    { id: 'profile', label: 'Public Profile', icon: User, hint: 'Photo, name, bio, links' },
-    { id: 'software', label: 'Software Filters', icon: Monitor, hint: 'The tools you edit with' },
-    { id: 'style', label: 'Style Preferences', icon: Layers, hint: 'What you like to see first' },
-    { id: 'theme', label: 'Appearance', icon: Palette, hint: 'Light, dark or your own colours' },
-    { id: 'currency', label: 'Currency & Localization', icon: DollarSign, hint: 'Prices shown in your currency' },
-    { id: 'notifications', label: 'Notifications', icon: Bell, hint: 'What you hear about, sounds, emails' },
-    { id: 'security', label: 'Security', icon: ShieldCheck, hint: 'Two-step sign-in' },
+    { id: 'profile', label: sv('set.tab.profile'), icon: User, hint: sv('set.hint.profile') },
+    { id: 'software', label: sv('set.tab.software'), icon: Monitor, hint: sv('set.hint.software') },
+    { id: 'style', label: sv('set.tab.style'), icon: Layers, hint: sv('set.hint.style') },
+    { id: 'theme', label: sv('set.tab.theme'), icon: Palette, hint: sv('set.hint.theme') },
+    { id: 'currency', label: sv('set.tab.currency'), icon: Globe, hint: sv('set.hint.currency') },
+    { id: 'notifications', label: sv('set.tab.notifications'), icon: Bell, hint: sv('set.hint.notifications') },
+    { id: 'security', label: sv('set.tab.security'), icon: ShieldCheck, hint: sv('set.hint.security') },
   ];
   const currentTab = appSection || activeTab;
 
@@ -530,10 +536,26 @@ export default function DashboardSettings() {
           {currentTab === 'currency' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
-                <h3 className="card-title text-lg">Currency & Localization</h3>
-                <p className="text-sm text-secondary mt-xs">Prices across the marketplace will be displayed in this currency.</p>
+                <h3 className="card-title text-lg">{sv('set.langTitle')}</h3>
+                <p className="text-sm text-secondary mt-xs">{sv('set.langText')}</p>
               </div>
               <div className="card-body pt-xl">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md mb-xl">
+                  {languages.map((l) => {
+                    const on = curLang === l.code;
+                    return (
+                      <button key={l.code} type="button" aria-pressed={on}
+                        className={`flex items-center gap-md p-md border rounded-lg transition-all ${on ? 'border-accent bg-accent-subtle shadow-sm' : 'border-border bg-bg-card hover:border-tertiary'}`}
+                        onClick={() => i18n.changeLanguage(l.code)}>
+                        <span className="w-10 h-10 rounded-full flex-center text-lg bg-bg-tertiary" aria-hidden="true">{l.flag}</span>
+                        <span className={`text-left flex-1 font-bold ${on ? 'text-accent' : 'text-primary'}`}>{l.name}</span>
+                        {on && <CheckCircle2 size={20} className="text-accent" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <h4 className="font-bold mb-xs">{sv('set.curTitle')}</h4>
+                <p className="text-sm text-secondary mb-md">{sv('set.curText')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
                   {CURRENCY_LIST.map((curr) => {
                     const isSelected = currency === curr.code;

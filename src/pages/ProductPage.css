@@ -634,12 +634,14 @@
   min-width: 0;
 }
 .pl-left .product-main-content { margin-top: 0; }
-.pl-right .product-sidebar { display: flex; flex-direction: column; gap: var(--space-6); }
+.pl-left .product-sidebar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--space-6); align-items: start; }
+.pl-right { position: sticky; top: 24px; }
 
 @media (max-width: 1024px) {
   /* Phone/tablet order: gallery → buy box → description → creator/details */
   .product-layout { display: flex; flex-direction: column; gap: var(--space-8); }
-  .pl-left, .pl-right { display: contents; }
+  .pl-left, .pl-right { display: contents; position: static; }
+  .pl-left .product-sidebar { display: flex; flex-direction: column; }
   .product-gallery-modern { order: 1; width: 100%; }
   .product-info { order: 2; }
   .product-main-content { order: 3; }

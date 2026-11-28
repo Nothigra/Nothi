@@ -238,7 +238,7 @@ export default function UploadProductPage() {
     }
     if (fileError) return;
     if (v2Ready && shopStatus !== 'ready') { setPublishError('Open your shop first (Dashboard → Open my shop).'); return; }
-    if (v2Ready && !extras.rights) { setPublishError('Please confirm you own the rights to everything in this pack.'); return; }
+    if (v2Ready && !extras.rights) { setPublishError('Please confirm you own the rights to everything in this asset.'); return; }
 
     const promoProblem = validatePromo(formData);
     if (promoProblem) {

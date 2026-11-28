@@ -70,7 +70,7 @@ export default function AppearancePanel({ mode, colors, onMode, onColors, onEdit
       <section className="settings-card m-0 ap-card">
         <header className="ap-h">
           <h3>{t('appearance.theme', 'Theme')}</h3>
-          <p>{t('appearance.themeText', 'Light, dark, or your own colours for the whole site.')}</p>
+          <p>{t('appearance.themeText', 'Light, dark, or black & white for the whole site.')}</p>
         </header>
 
         <div className="ap-modes" role="radiogroup" aria-label={t('appearance.theme', 'Theme')}>
@@ -78,7 +78,6 @@ export default function AppearancePanel({ mode, colors, onMode, onColors, onEdit
             { id: 'light', label: t('appearance.light', 'Light'), c: LIGHT },
             { id: 'dark', label: t('appearance.dark', 'Dark'), c: DARK },
             { id: 'mono', label: t('appearance.mono', 'Black & white'), c: MONO },
-            { id: 'custom', label: t('appearance.custom', 'My colours'), c },
           ].map((m) => (
             <button
               key={m.id}
@@ -97,7 +96,7 @@ export default function AppearancePanel({ mode, colors, onMode, onColors, onEdit
           ))}
         </div>
 
-        {mode === 'custom' && (
+        {false && mode === 'custom' && (
           <div className="ap-custom">
             <div className="ap-sub">
               <h4>{t('appearance.presets', 'Start from a palette')}</h4>

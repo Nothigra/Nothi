@@ -3,6 +3,7 @@ import PageLoader from '../common/PageLoader';
 import { Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import SideNav from './SideNav';
+import HubTabs from '../hub/HubTabs';
 import CartDrawer from '../cart/CartDrawer';
 import IceBackdrop from '../ice/IceBackdrop';
 import './DashboardLayout.css';
@@ -36,7 +37,8 @@ export default function DashboardLayout() {
     <div className="app-col is-dash">
       <IceBackdrop />
       <SideNav />
-      <main className="dashboard-content-area">
+      <main className="dashboard-content-area has-hub">
+        <HubTabs />
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>

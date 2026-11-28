@@ -12,7 +12,9 @@ import { GamificationProvider } from './context/GamificationContext.jsx';
 import './config/i18n.js';
 import './fonts.css';
 import './index.css';
+import './styles/foundation.css';
 import './styles/ice.css';
+import './styles/fields.css';
 import { isNativeApp, platform, startNativeApp } from './lib/native';
 import { supabase } from './lib/supabase';
 

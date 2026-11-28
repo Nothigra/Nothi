@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Store, ShieldCheck, Mail, Check } from 'lucide-react';
+import Pick from '../../components/v2/Pick';
 import useS from '../../lib/useS';
 import LivingCapy from '../../components/capy/LivingCapy';
 import { getSellerStatus, getSellerIdentity, openShop, confirmGuardian, ageFrom } from '../../api/v2Api';
@@ -62,9 +63,8 @@ export function OpenShopPage() {
             <input className="v2-input" value={form.legalName} maxLength={120} onChange={(e) => setForm({ ...form, legalName: e.target.value })} autoComplete="name" /></label>
           <div className="v2-row">
             <label className="v2-label">{s('shop.country')}
-              <select className="v2-select" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })}>
-                {countries.map((c) => <option key={c} value={c}>{names.of(c)}</option>)}
-              </select></label>
+              <Pick search value={form.country} onChange={(v) => setForm({ ...form, country: v })}
+                options={countries.map((c) => ({ value: c, label: names.of(c) })).sort((a, b) => a.label.localeCompare(b.label, s.lang))} /></label>
             <label className="v2-label">{s('shop.birthdate')}
               <input className="v2-input" type="date" value={form.birthdate} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setForm({ ...form, birthdate: e.target.value })} /></label>
           </div>

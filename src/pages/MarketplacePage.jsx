@@ -319,11 +319,11 @@ export default function MarketplacePage() {
           onClick={() => setIsFiltersOpen(!isFiltersOpen)}
         >
           <SlidersHorizontal size={14} /> 
-          <span>{isFiltersOpen ? 'Hide Filters' : 'Filters'}</span>
+          <span>{isFiltersOpen ? sv('mkf.hide') : sv('mkf.show')}</span>
         </button>
 
         <span className="toolbar-results text-muted">
-          {totalCount ?? filteredProducts.length} results
+          {sv('mkf.results', { n: totalCount ?? filteredProducts.length })}
         </span>
 
         <div className="toolbar-spacer"></div>
@@ -351,13 +351,13 @@ export default function MarketplacePage() {
           </div>
 
           <div className="filter-group">
-            <h4 className="filter-title">{t('marketplace.priceType', 'Price')}</h4>
+            <h4 className="filter-title">{sv('mkf.price')}</h4>
             <div className="filter-options">
               <div style={{ marginBottom: '8px' }}>
-                <Checkbox label="Paid" checked={showPaid} onChange={() => setShowPaid(v => !v)} />
+                <Checkbox label={sv('mkf.paid')} checked={showPaid} onChange={() => setShowPaid(v => !v)} />
               </div>
               <div style={{ marginBottom: '8px' }}>
-                <Checkbox label="Free" checked={showFree} onChange={() => setShowFree(v => !v)} />
+                <Checkbox label={sv('mkf.free')} checked={showFree} onChange={() => setShowFree(v => !v)} />
               </div>
             </div>
           </div>
@@ -366,7 +366,7 @@ export default function MarketplacePage() {
           {/* (categories are already the pills above the grid) */}
           <div className="filter-sections-flat">
           <div className="filter-group">
-            <h4 className="filter-title">Software</h4>
+            <h4 className="filter-title">{sv('mkf.software')}</h4>
             <div className="filter-options">
               {softwareList.map(sw => (
                 <div key={sw} style={{ marginBottom: '8px' }}>
@@ -381,7 +381,7 @@ export default function MarketplacePage() {
           </div>
 
           <div className="filter-group">
-            <h4 className="filter-title">Style</h4>
+            <h4 className="filter-title">{sv('mkf.style')}</h4>
             <div className="filter-options">
               {styleList.map(st => (
                 <div key={st} style={{ marginBottom: '8px' }}>
@@ -404,21 +404,21 @@ export default function MarketplacePage() {
               <motion.div key="main" className="filter-group" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <div className="filter-nav-list">
                   <button className="filter-nav-btn" onClick={() => setFilterView('category')}>
-                    <span>Category</span>
+                    <span>{sv('mkf.category')}</span>
                     <span className="filter-nav-btn-right">
                       {selectedCategory !== 'all' && <span className="filter-nav-count">1</span>}
                       <ChevronRight size={18} />
                     </span>
                   </button>
                   <button className="filter-nav-btn" onClick={() => setFilterView('software')}>
-                    <span>Software</span>
+                    <span>{sv('mkf.software')}</span>
                     <span className="filter-nav-btn-right">
                       {selectedSoftware.length > 0 && <span className="filter-nav-count">{selectedSoftware.length}</span>}
                       <ChevronRight size={18} />
                     </span>
                   </button>
                   <button className="filter-nav-btn" onClick={() => setFilterView('style')}>
-                    <span>Style</span>
+                    <span>{sv('mkf.style')}</span>
                     <span className="filter-nav-btn-right">
                       {selectedStyle.length > 0 && <span className="filter-nav-count">{selectedStyle.length}</span>}
                       <ChevronRight size={18} />
@@ -431,7 +431,7 @@ export default function MarketplacePage() {
             {filterView === 'category' && (
               <motion.div key="category" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <button className="filter-back-btn" onClick={() => setFilterView('main')}>
-                  <ArrowLeft size={16} /> Category
+                  <ArrowLeft size={16} /> {sv('mkf.category')}
                 </button>
                 <div className="filter-options">
                   <button 
@@ -459,7 +459,7 @@ export default function MarketplacePage() {
             {filterView === 'software' && (
               <motion.div key="software" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <button className="filter-back-btn" onClick={() => setFilterView('main')}>
-                  <ArrowLeft size={16} /> Software
+                  <ArrowLeft size={16} /> {sv('mkf.software')}
                 </button>
                 <div className="filter-options">
                   {softwareList.map(sw => (
@@ -478,7 +478,7 @@ export default function MarketplacePage() {
             {filterView === 'style' && (
               <motion.div key="style" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                 <button className="filter-back-btn" onClick={() => setFilterView('main')}>
-                  <ArrowLeft size={16} /> Style
+                  <ArrowLeft size={16} /> {sv('mkf.style')}
                 </button>
                 <div className="filter-options">
                   {styleList.map(st => (

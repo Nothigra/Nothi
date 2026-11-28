@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useEffect, useCallback, useRef } f
 import { createPortal, flushSync } from 'react-dom';
 import { useAuth } from './AuthContext';
 import * as store from '../lib/accountStore';
-import { applyCustomTheme, clearCustomTheme } from '../utils/themeUtils';
+import { clearCustomTheme } from '../utils/themeUtils';
 import { supabase, withTimeoutSafety } from '../lib/supabase';
 
 const ThemeContext = createContext();
@@ -15,9 +15,9 @@ export function ThemeProvider({ children }) {
   const dismissTimer = useRef(null);
 
   const [theme, setThemeState] = useState(() => {
-    if (profile?.custom_theme) return 'custom';
+    // Only 3 themes now (light, dark, black & white): old custom colours fall back to light
     if (profile?.theme) {
-      if (['light', 'dark', 'mono', 'custom'].includes(profile.theme)) {
+      if (['light', 'dark', 'mono'].includes(profile.theme)) {
         return profile.theme;
       }
       // Migrate legacy 'dim' theme to 'dark'
@@ -35,6 +35,9 @@ export function ThemeProvider({ children }) {
     return stored === 'dim' ? 'dark' : (stored || 'light');
   });
 
+  // Old "my colours" theme no longer exists
+  useEffect(() => { if (theme === 'custom') setThemeState('light'); }, [theme]);
+
   // Apply theme to DOM
   useEffect(() => {
     // Remembered for the next launch: index.html applies it before the first paint
@@ -48,9 +51,6 @@ export function ThemeProvider({ children }) {
       if (theme === 'mono') document.documentElement.classList.add('mono');
       document.documentElement.setAttribute('data-theme', 'dark');
       clearCustomTheme();
-    } else if (theme === 'custom') {
-      applyCustomTheme(previewCustom || profile?.custom_theme || { bg: '#14151F', accent: '#2563EB' });
-      document.documentElement.setAttribute('data-theme', 'custom');
     } else {
       clearCustomTheme();
       document.documentElement.setAttribute('data-theme', theme);
@@ -120,11 +120,7 @@ export function ThemeProvider({ children }) {
       setTheme(explicitTheme);
       return;
     }
-    if (profile?.custom_theme) {
-      setTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'custom' : 'light');
-    } else {
-      setTheme(theme === 'light' ? 'dark' : 'light');
-    }
+    setTheme(theme === 'light' ? 'dark' : 'light');
   }, [theme, setTheme, profile?.custom_theme]);
 
   return (

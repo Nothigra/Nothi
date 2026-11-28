@@ -7,6 +7,7 @@ import Words from '../ui/Words';
 import { supabase, isMockMode } from '../../lib/supabase';
 import { MOCK_PRODUCTS } from '../../lib/seed';
 import './FeaturedProducts.css';
+import useS from '../../lib/useS';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -24,6 +25,7 @@ const itemVariants = {
  */
 export default function FeaturedProducts({ sort = 'popular', title, description, compact = false }) {
   const { t } = useTranslation();
+  const sv = useS();
   const [popularProducts, setPopularProducts] = useState([]);
   
   useEffect(() => {
@@ -51,12 +53,12 @@ export default function FeaturedProducts({ sort = 'popular', title, description,
         <div className="nl-wrap">
           <div className="featured-header">
             <div className="section-title-wrapper">
-              <span className="nl-eyebrow" data-reveal>{sort === 'new' ? 'Fresh' : 'Popular'}</span>
-              <h2 className="featured-title nl-words"><Words text={title || t('sections.mostPopular', 'Most Popular')} /></h2>
-              <p className="section-desc" data-reveal style={{ '--d': '.15s' }}>{description || t('sections.mostPopularDesc', 'What editors are getting right now.')}</p>
+              <span className="nl-eyebrow" data-reveal>{sv(sort === 'new' ? 'home.newKicker' : 'home.popKicker')}</span>
+              <h2 className="featured-title nl-words"><Words text={title || sv(sort === 'new' ? 'home.newTitle' : 'home.popTitle')} /></h2>
+              <p className="section-desc" data-reveal style={{ '--d': '.15s' }}>{description || sv(sort === 'new' ? 'home.newDesc' : 'home.popDesc')}</p>
             </div>
-            <Link to={sort === 'new' ? '/marketplace' : '/marketplace'} className="view-all-link" data-reveal>
-              {t('sections.viewAll')} →
+            <Link to={sort === 'new' ? '/marketplace?sort=newest' : '/marketplace?sort=popular'} className="view-all-link" data-reveal>
+              {sv('home.seeAll')} <span aria-hidden="true">→</span>
             </Link>
           </div>
   

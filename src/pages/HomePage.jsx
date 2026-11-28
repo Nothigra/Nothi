@@ -12,7 +12,7 @@ export default function HomePage() {
       {/* Products first: a marketplace should show what it sells on the first screen */}
       <FeaturedProducts sort="popular" compact />
       <Categories />
-      <FeaturedProducts sort="new" title="New arrivals" description="Freshly published by creators." />
+      <FeaturedProducts sort="new" />
     </div>
   );
 }

@@ -592,6 +592,104 @@ export default function ProductPage() {
               )}
             </div>
           </div>
+          <MadeWithPack productId={product.id} canShare={hasPurchased && !isOwnProduct} />
+          {/* Sidebar */}
+          <div className="product-sidebar">
+            <div className="creator-card glass-card p-xl flex flex-col items-center text-center">
+              {product.creator_avatar ? (
+                <img src={product.creator_avatar} alt={product.creatorName} className="w-24 h-24 rounded-full border-4 border-bg mb-md shadow-md object-cover" />
+              ) : (
+                <div className="w-24 h-24 rounded-full border-4 border-bg mb-md shadow-md bg-secondary flex-center text-3xl font-bold">
+                  {(product.creatorName || '?').charAt(0).toUpperCase()}
+                </div>
+              )}
+              <h3 className="font-bold text-xl flex items-center justify-center gap-xs mb-xs">
+                {product.creatorName} {product.creator_is_pro && <ProBadge />}
+              </h3>
+              <p className="text-sm text-muted mb-lg" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                {product.creator_bio || 'Creator on Nothi'}
+              </p>
+              
+              <div className="w-full flex justify-around mb-lg pb-lg border-b border-border">
+                <div className="text-center">
+                  <div className="font-bold text-lg">{creatorStats.rating ? creatorStats.rating.toFixed(1) : '—'}</div>
+                  <div className="text-xs text-muted">Rating</div>
+                </div>
+                <div className="text-center">
+                  <div className="font-bold text-lg">{creatorStats.products ?? '—'}</div>
+                  <div className="text-xs text-muted">Products</div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-sm w-full">
+                {(!user || user.id !== product.creator_id) && (
+                  <button 
+                    className={`btn w-full flex-center gap-sm ${profile?.following?.find(f => f.creatorId === product.creator_id) ? 'btn-secondary text-accent' : 'btn-outline'}`}
+                    onClick={() => {
+                      if (!user) {
+                        navigate('/login');
+                        return;
+                      }
+                      if (profile?.following?.find(f => f.creatorId === product.creator_id)) {
+                        unfollowCreator(product.creator_id);
+                      } else {
+                        followCreator(product.creator_id);
+                      }
+                    }}
+                  >
+                    <UserPlus size={16} /> 
+                    {profile?.following?.find(f => f.creatorId === product.creator_id) ? 'Following' : 'Follow Creator'}
+                  </button>
+                )}
+                <Link to={`/creator/${product.creatorName}`} className="btn btn-primary w-full flex-center gap-sm">
+                  View Full Store
+                </Link>
+                {hasPurchased && !isOwnProduct && (
+                  <button 
+                    className="btn btn-secondary w-full flex-center gap-sm mt-xs"
+                    onClick={() => {
+                      navigate('/dashboard/messages', {
+                        state: {
+                          startNewChat: true,
+                          sellerId: product.seller_id || product.creator_id,
+                          sellerName: product.creatorName,
+                          productId: product.id,
+                          productTitle: typeof product.title === 'string' ? product.title : Object.values(product.title)[0]
+                        }
+                      });
+                    }}
+                  >
+                    <MessageSquare size={16} /> Message Seller
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="glass-card p-xl mt-lg">
+              <h4 className="font-bold mb-md">Product Details</h4>
+              <ul className="space-y-sm text-sm">
+{[
+                  ['Published', product.created_at ? new Date(product.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null],
+                  ['Updated', product.updated_at && product.created_at && new Date(product.updated_at) - new Date(product.created_at) > 86400000
+                    ? new Date(product.updated_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null],
+                  ['Category', product.category ? t(`categories.${product.category}`, { defaultValue: product.category }) : null],
+                  ['Format', product.format || null],
+                  ['File size', product.file_size || null],
+                ].filter(([, v]) => v).map(([label, value]) => (
+                  <li key={label} className="flex justify-between border-b border-border pb-sm"><span className="text-muted">{label}</span> <span className="font-medium">{value}</span></li>
+                ))}
+              </ul>
+              <button 
+                className="mt-lg w-full text-sm text-secondary hover:text-red-500 transition-colors flex items-center justify-center gap-xs py-sm border border-transparent hover:bg-bg-secondary hover:border-border rounded-lg"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsReportModalOpen(true);
+                }}
+              >
+                <Flag size={14} /> Report Product
+              </button>
+            </div>
+          </div>
           </div>
           <div className="pl-right">
 
@@ -700,107 +798,8 @@ export default function ProductPage() {
             </div>
           </div>
 
-          {/* Sidebar */}
-          <div className="product-sidebar">
-            <div className="creator-card glass-card p-xl flex flex-col items-center text-center">
-              {product.creator_avatar ? (
-                <img src={product.creator_avatar} alt={product.creatorName} className="w-24 h-24 rounded-full border-4 border-bg mb-md shadow-md object-cover" />
-              ) : (
-                <div className="w-24 h-24 rounded-full border-4 border-bg mb-md shadow-md bg-secondary flex-center text-3xl font-bold">
-                  {(product.creatorName || '?').charAt(0).toUpperCase()}
-                </div>
-              )}
-              <h3 className="font-bold text-xl flex items-center justify-center gap-xs mb-xs">
-                {product.creatorName} {product.creator_is_pro && <ProBadge />}
-              </h3>
-              <p className="text-sm text-muted mb-lg" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                {product.creator_bio || 'Creator on Nothi'}
-              </p>
-              
-              <div className="w-full flex justify-around mb-lg pb-lg border-b border-border">
-                <div className="text-center">
-                  <div className="font-bold text-lg">{creatorStats.rating ? creatorStats.rating.toFixed(1) : '—'}</div>
-                  <div className="text-xs text-muted">Rating</div>
-                </div>
-                <div className="text-center">
-                  <div className="font-bold text-lg">{creatorStats.products ?? '—'}</div>
-                  <div className="text-xs text-muted">Products</div>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-sm w-full">
-                {(!user || user.id !== product.creator_id) && (
-                  <button 
-                    className={`btn w-full flex-center gap-sm ${profile?.following?.find(f => f.creatorId === product.creator_id) ? 'btn-secondary text-accent' : 'btn-outline'}`}
-                    onClick={() => {
-                      if (!user) {
-                        navigate('/login');
-                        return;
-                      }
-                      if (profile?.following?.find(f => f.creatorId === product.creator_id)) {
-                        unfollowCreator(product.creator_id);
-                      } else {
-                        followCreator(product.creator_id);
-                      }
-                    }}
-                  >
-                    <UserPlus size={16} /> 
-                    {profile?.following?.find(f => f.creatorId === product.creator_id) ? 'Following' : 'Follow Creator'}
-                  </button>
-                )}
-                <Link to={`/creator/${product.creatorName}`} className="btn btn-primary w-full flex-center gap-sm">
-                  View Full Store
-                </Link>
-                {hasPurchased && !isOwnProduct && (
-                  <button 
-                    className="btn btn-secondary w-full flex-center gap-sm mt-xs"
-                    onClick={() => {
-                      navigate('/dashboard/messages', {
-                        state: {
-                          startNewChat: true,
-                          sellerId: product.seller_id || product.creator_id,
-                          sellerName: product.creatorName,
-                          productId: product.id,
-                          productTitle: typeof product.title === 'string' ? product.title : Object.values(product.title)[0]
-                        }
-                      });
-                    }}
-                  >
-                    <MessageSquare size={16} /> Message Seller
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="glass-card p-xl mt-lg">
-              <h4 className="font-bold mb-md">Product Details</h4>
-              <ul className="space-y-sm text-sm">
-{[
-                  ['Published', product.created_at ? new Date(product.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null],
-                  ['Updated', product.updated_at && product.created_at && new Date(product.updated_at) - new Date(product.created_at) > 86400000
-                    ? new Date(product.updated_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null],
-                  ['Category', product.category ? t(`categories.${product.category}`, { defaultValue: product.category }) : null],
-                  ['Format', product.format || null],
-                  ['File size', product.file_size || null],
-                ].filter(([, v]) => v).map(([label, value]) => (
-                  <li key={label} className="flex justify-between border-b border-border pb-sm"><span className="text-muted">{label}</span> <span className="font-medium">{value}</span></li>
-                ))}
-              </ul>
-              <button 
-                className="mt-lg w-full text-sm text-secondary hover:text-red-500 transition-colors flex items-center justify-center gap-xs py-sm border border-transparent hover:bg-bg-secondary hover:border-border rounded-lg"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsReportModalOpen(true);
-                }}
-              >
-                <Flag size={14} /> Report Product
-              </button>
-            </div>
-          </div>
           </div>
         </div>
-
-        <MadeWithPack productId={product.id} canShare={hasPurchased && !isOwnProduct} />
 
         {/* Related Products */}
         {relatedProducts.length > 0 && (

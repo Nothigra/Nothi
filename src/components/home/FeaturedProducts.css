@@ -93,3 +93,11 @@
 .view-all-link:hover { background: var(--color-bg-tertiary); transform: translateX(2px); }
 .product-grid { gap: clamp(10px, 1.4vw, 20px); }
 @media (min-width: 1500px) { .featured-products .product-grid { gap: 22px; } }
+
+/* v2: one heading style for every home section, sized to sit calmly under the hero */
+.featured-title { font-size: clamp(26px, 2.8vw, 40px) !important; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0; }
+.featured-header { align-items: flex-end; }
+.view-all-link { flex-shrink: 0; }
+.view-all-link span { transition: transform var(--m-med) var(--m-ease); }
+.view-all-link:hover span { transform: translateX(3px); }
+.view-all-link:hover { transform: none; }

@@ -1008,3 +1008,85 @@ html.sb-right .top .menu {
     height: 38px;
   }
 }
+
+/* ── Buy / Sell switch ── */
+.sb-mode {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  margin: 0 0 16px; padding: 3px; border-radius: 11px;
+  background: rgba(var(--ice-P), 0.06); border: 1px solid var(--ice-line);
+}
+.sb-mode-k {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
+  border-radius: 8px; background: var(--color-bg-card);
+  box-shadow: 0 1px 2px rgba(16, 52, 82, .12), 0 4px 10px -6px rgba(16, 52, 82, .3);
+  transition: transform .38s var(--m-ease, cubic-bezier(.22,1,.36,1));
+}
+.sb-mode[data-m="sell"] .sb-mode-k { transform: translateX(100%); }
+.sb-mode button {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 32px; border-radius: 8px; font-size: 13px; font-weight: 550;
+  color: var(--color-text-secondary); transition: color .2s;
+}
+.sb-mode button[aria-checked="true"] { color: var(--color-text-primary); }
+.sb-mode button:hover { color: var(--color-text-primary); }
+.sb-mode button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+/* ── folding groups: title + a discreet arrow ── */
+.grp-h {
+  display: flex; align-items: center; width: 100%; padding: 0; margin: 0;
+  background: none; border: 0; cursor: pointer; text-align: left; color: inherit;
+  border-radius: 6px;
+}
+.grp-h h6 { flex: 1; }
+.grp-c {
+  margin: 0 10px 6px 0; color: var(--color-text-tertiary); opacity: 0;
+  transition: transform .3s var(--m-ease, ease), opacity .2s;
+}
+.grp-h:hover .grp-c, .grp-h:focus-visible .grp-c, .grp.shut .grp-c { opacity: .9; }
+.grp.shut .grp-c { transform: rotate(-90deg); }
+.grp-h:hover h6 { color: var(--color-text-secondary); }
+.grp-h:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.grp-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .32s var(--m-ease, ease), opacity .25s; }
+.grp-b > div { overflow: hidden; min-height: 0; }
+.grp.shut .grp-b { grid-template-rows: 0fr; opacity: 0; }
+@media (hover: none) { .grp-c { opacity: .7; } }
+
+/* ── account row: name → plans, arrows → menu ── */
+.me { padding: 0; gap: 2px; }
+.me:hover { background: none; }
+.me-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 6px 4px; border-radius: 9px; color: inherit; text-decoration: none;
+  transition: background .2s;
+}
+.me-main:hover { background: rgba(var(--ice-P), 0.06); }
+.me-more {
+  flex: none; width: 30px; height: 34px; display: grid; place-items: center;
+  border-radius: 8px; color: var(--color-text-tertiary); transition: background .2s, color .2s;
+}
+.me-more:hover, .me-more[aria-expanded="true"] { background: rgba(var(--ice-P), 0.06); color: var(--color-text-primary); }
+.sb-gear { margin-left: auto; padding: 0; width: 30px; }
+.sb-gear[aria-current="page"] { color: var(--ice); border-color: var(--ice-line2); }
+
+/* rail: the switch becomes two stacked icons, groups always open, no arrows */
+html.sb-col .sb:not(.peek) .sb-mode { grid-template-columns: 1fr; width: 46px; margin: 0 auto 12px; }
+html.sb-col .sb:not(.peek) .sb-mode-k { width: calc(100% - 6px); height: calc(50% - 3px); bottom: auto; }
+html.sb-col .sb:not(.peek) .sb-mode[data-m="sell"] .sb-mode-k { transform: translateY(100%); }
+html.sb-col .sb:not(.peek) .sb-mode span { display: none; }
+html.sb-col .sb:not(.peek) .grp-c { display: none; }
+html.sb-col .sb:not(.peek) .grp-b { grid-template-rows: 1fr; opacity: 1; }
+html.sb-col .sb:not(.peek) .me-more { display: none; }
+html.sb-col .sb:not(.peek) .me-main { padding: 4px; flex: none; }
+html.sb-col .sb:not(.peek) .sb-gear { margin: 0; }
+@media (max-width: 899px) {
+  html.sb-col .sb:not(.peek) .sb-mode { grid-template-columns: 1fr 1fr; width: auto; margin: 0 0 16px; }
+  html.sb-col .sb:not(.peek) .sb-mode-k { width: calc(50% - 3px); height: auto; bottom: 3px; transform: none; }
+  html.sb-col .sb:not(.peek) .sb-mode[data-m="sell"] .sb-mode-k { transform: translateX(100%); }
+  html.sb-col .sb:not(.peek) .sb-mode span, html.sb-col .sb:not(.peek) .grp-c { display: revert; }
+  html.sb-col .sb:not(.peek) .grp.shut .grp-b { grid-template-rows: 0fr; opacity: 0; }
+  html.sb-col .sb:not(.peek) .me { display: flex; padding: 0; }
+  html.sb-col .sb:not(.peek) .me-main { flex: 1; padding: 6px 4px; }
+  html.sb-col .sb:not(.peek) .me-t { display: flex; }
+  html.sb-col .sb:not(.peek) .me-more { display: grid; }
+  html.sb-col .sb:not(.peek) .sb-gear { margin-left: auto; }
+}

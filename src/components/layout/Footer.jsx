@@ -2,7 +2,6 @@ import useS from '../../lib/useS';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { SOCIAL_LINKS, NOTHI_LABS_URL } from '../../config/links';
-import Words from '../ui/Words';
 import './Footer.css';
 
 export default function Footer() {
@@ -86,7 +85,6 @@ export default function Footer() {
           <p>&copy; {new Date().getFullYear()} Nothi. {t('footer.rights')}</p>
         </div>
         </div>
-        <div className="footer-mark nl-words" aria-hidden="true"><Words text="Nothi" /></div>
       </div>
     </footer>
   );

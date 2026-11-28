@@ -1,0 +1,55 @@
+/* ============================================================
+   Text fields, selects — one calm style for the whole site.
+   Label above the field (no more floating label overlapping the
+   "@" or jumping around), one surface colour, one focus ring.
+   ============================================================ */
+:root { --field-bg: var(--color-bg-card); --field-line: var(--color-border); --field-ring: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+[data-theme="dark"], .dark { --field-bg: color-mix(in srgb, var(--color-bg-card) 85%, #000); }
+
+/* containers */
+.digi-input-container, .digi-textarea-container {
+  background: var(--field-bg) !important;
+  border: 1px solid var(--field-line) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  transition: border-color var(--m-fast) ease, box-shadow var(--m-med) var(--m-ease) !important;
+}
+.digi-input-container:hover:not(.disabled), .digi-textarea-container:hover:not(.disabled) { border-color: var(--color-border-strong, var(--field-line)) !important; }
+.digi-input-container.focused:not(.disabled), .digi-textarea-container.focused:not(.disabled) {
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 4px var(--field-ring) !important;
+  background: var(--field-bg) !important;
+}
+.digi-input-size-md { min-height: 48px !important; }
+.digi-input-size-lg { min-height: 54px !important; }
+
+/* the label sits above the field */
+.digi-input-wrapper:has(.digi-label-floating), .digi-textarea-wrapper:has(.digi-textarea-label) { padding-top: 24px; }
+.digi-label-floating, .digi-textarea-label {
+  position: absolute !important;
+  top: -24px !important; left: 2px !important;
+  transform: none !important;
+  font-size: 13px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+  color: var(--color-text-secondary) !important;
+}
+.digi-input-container.focused .digi-label-floating, .digi-textarea-container.focused .digi-textarea-label { color: var(--color-text-primary) !important; }
+
+/* the text inside: no own box, no offset */
+.digi-input, .digi-textarea {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  padding-top: 0 !important; padding-bottom: 0 !important;
+}
+.digi-textarea { padding: 12px 14px !important; }
+.digi-input::placeholder, .digi-textarea::placeholder { color: var(--color-text-tertiary) !important; }
+.digi-input-prefix { color: var(--color-text-tertiary); margin: 0 2px 0 0 !important; padding-left: 14px !important; font-weight: 500; align-self: center; }
+.digi-input-has-prefix .digi-input { padding-left: 2px !important; }
+.digi-textarea-footer { background: transparent !important; border: 0 !important; padding: 0 12px 8px !important; }
+
+/* native selects (where still used): same box, own arrow */
+select.v2-select, .select-input, select.select-input {
+  appearance: none; -webkit-appearance: none;
+  background-color: var(--field-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 12px center !important;
+  padding-right: 34px !important;
+}

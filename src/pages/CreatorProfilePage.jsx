@@ -29,6 +29,7 @@ import './CreatorProfilePage.css';
 import ProBadge from '../components/common/ProBadge';
 import Checkbox from '../components/ui/Checkbox';
 import { usePageTitle } from '../lib/pageTitle';
+import useS from '../lib/useS';
 import { notify } from '../components/common/ConfirmHost';
 import SocialIcon from '../components/common/SocialIcon';
 import { SOCIAL_PLATFORMS, MAX_SOCIAL_LINKS, normalizeUrl, detectPlatform, cleanLinks } from '../lib/socialLinks';
@@ -37,6 +38,7 @@ export default function CreatorProfilePage() {
   const navigate = useNavigate();
   const { user, profile, updateProfile, isMockMode, followCreator, unfollowCreator, markCreatorViewed, isLoading: isAuthLoading } = useAuth();
   const { t, i18n } = useTranslation();
+  const sv = useS();
   const baseLang = (i18n.language || 'en').split('-')[0];
 
   const [creator, setCreator] = useState(null);
@@ -993,7 +995,7 @@ export default function CreatorProfilePage() {
       >
         {isEditing && (
           <>
-            <div className="absolute top-md right-md flex gap-sm z-20">
+            <div className="absolute flex gap-sm z-20" style={{ right: 48, bottom: 96 }}>
               <button 
                 className="edit-mode-indicator relative top-auto right-auto" 
                 onClick={() => bannerInputRef.current?.click()}
@@ -1026,20 +1028,18 @@ export default function CreatorProfilePage() {
           
           {isEditing && (
             <PortalWhen active>
-            <div className="edit-action-panel-wrapper">
-              <div className="edit-action-panel-inner">
-                <button 
-                  className="btn w-full flex-center justify-center gap-sm transition-transform hover:scale-105 rounded-lg py-sm px-md shadow-md mb-xs"
-                  style={{ background: 'var(--color-accent)', color: 'var(--color-accent-text)', border: '1px solid var(--color-border-strong)' }}
-                  onClick={() => openEditSection('appearance')}
-                >
-                  <Palette size={16} />
-                  <span className="font-bold">Appearance</span>
+            <div className="shop-edit-bar" role="toolbar" aria-label={sv('shopEdit.title')}>
+              <div className="shop-edit-bar-label">
+                <span className="shop-edit-dot" aria-hidden="true" />
+                <span><b>{sv('shopEdit.title')}</b><small>{hasGlobalUnsavedChanges() ? sv('shopEdit.unsaved') : sv('shopEdit.hint')}</small></span>
+              </div>
+              <div className="shop-edit-bar-actions">
+                <button className="btn btn-sm btn-outline" onClick={() => openEditSection('appearance')}>
+                  <Palette size={15} /> {sv('shopEdit.look')}
                 </button>
-                <div className="h-px bg-border w-full my-xs"></div>
-                <button className="btn btn-outline w-full rounded-lg" onClick={cancelEdit}>Cancel</button>
-                <button className="btn btn-primary w-full rounded-lg" onClick={handleSave} disabled={isSaving}>
-                  {isSaving ? <span className="loader spin" style={{width: 14, height: 14}}></span> : 'Done'}
+                <button className="btn btn-sm btn-ghost" onClick={cancelEdit}>{sv('shopEdit.cancel')}</button>
+                <button className="btn btn-sm btn-primary" onClick={handleSave} disabled={isSaving}>
+                  {isSaving ? <Loader2 size={15} className="spin" /> : <Check size={15} />} {sv('shopEdit.save')}
                 </button>
               </div>
             </div>
@@ -1078,7 +1078,7 @@ export default function CreatorProfilePage() {
             {!isEditing && isOwner && (
               <div className="mt-md hidden md:flex justify-start gap-sm">
                 <button className="btn btn-sm btn-outline flex-center gap-xs" onClick={() => setIsEditing(true)}>
-                  <Edit2 size={14} /> Edit My Shop
+                  <Edit2 size={14} /> {sv('shopEdit.open')}
                 </button>
               </div>
             )}
@@ -1246,7 +1246,7 @@ export default function CreatorProfilePage() {
             >
               <div className="flex items-center justify-between mb-lg relative z-30">
                 <div className="flex items-center gap-sm">
-                  <h2 className="text-xl font-bold">Featured</h2>
+                  <h2 className="text-xl font-bold">{sv('shopEdit.featured')}</h2>
                   {shopSettings.show_featured === false && (
                     <span className="text-xs font-bold uppercase tracking-wider text-secondary border border-border px-xs py-1 rounded">Hidden</span>
                   )}
@@ -1259,13 +1259,13 @@ export default function CreatorProfilePage() {
                       title={shopSettings.show_featured === false ? 'Click to make Visible' : 'Click to Hide'}
                     >
                       {shopSettings.show_featured === false ? <EyeOff size={16} /> : <Eye size={16} />} 
-                      {shopSettings.show_featured === false ? 'Section Hidden' : 'Section Visible'}
+                      {shopSettings.show_featured === false ? sv('shopEdit.hidden') : sv('shopEdit.visible')}
                     </button>
                   </div>
                 )}
               </div>
               {creatorProducts.length === 0 ? (
-                 <p className="text-secondary relative z-30">No products available to feature.</p>
+                 <p className="text-secondary relative z-30">{sv('shopEdit.noFeature')}</p>
               ) : (shopSettings.featured_products || []).length === 0 ? (
                  <p className="text-secondary relative z-30">No products have been featured yet. Edit your shop to select featured products.</p>
               ) : (
@@ -1305,14 +1305,14 @@ export default function CreatorProfilePage() {
 
         {/* All Product Grid */}
         <div className="profile-content">
-          <h2 className="text-xl font-bold mb-lg">All Products</h2>
+          <h2 className="text-xl font-bold mb-lg">{sv('shopEdit.all')}</h2>
           {creatorProducts.length === 0 ? (
             <div className="premium-empty-state">
               <div className="empty-illustration">
                 <LayoutDashboard size={48} />
               </div>
-              <h3 className="text-lg font-bold mb-xs">No products yet</h3>
-              <p className="text-secondary max-w-sm mx-auto mb-lg">This creator hasn't published any products to their shop yet.</p>
+              <h3 className="text-lg font-bold mb-xs">{sv('shopEdit.none')}</h3>
+              <p className="text-secondary max-w-sm mx-auto mb-lg">{sv('shopEdit.noneText')}</p>
               {isOwner && !isEditing && (
                 <Link to="/dashboard/upload" className="btn btn-primary">
                   Publish your first product

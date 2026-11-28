@@ -3,6 +3,7 @@
    before/after for LUTs, bundles, pay what you want, rights, and the listing score. */
 import { useEffect, useState } from 'react';
 import { FileArchive, Cpu, Layers, ShieldCheck, Gauge, Check, Circle, Tag } from 'lucide-react';
+import Pick from './Pick';
 import useS from '../../lib/useS';
 import { myProductsLite } from '../../api/v2Api';
 import './v2.css';
@@ -142,8 +143,8 @@ export default function UploadExtras({ value, onChange, productFile, form, media
         <div className="up-section">
           <div className="upx-head"><Layers size={16} /><h3>{s('upx.ba')}</h3></div>
           <div className="v2-row">
-            <label className="v2-label">{s('product.before')}<select className="v2-select" value={x.before} onChange={(e) => set({ before: e.target.value })}><option value="">—</option>{media.filter((m) => m.type !== 'video').map((m, i) => <option key={m.url} value={m.url}>{s('upx.image', { n: i + 1 })}</option>)}</select></label>
-            <label className="v2-label">{s('product.after')}<select className="v2-select" value={x.after} onChange={(e) => set({ after: e.target.value })}><option value="">—</option>{media.filter((m) => m.type !== 'video').map((m, i) => <option key={m.url} value={m.url}>{s('upx.image', { n: i + 1 })}</option>)}</select></label>
+            <label className="v2-label">{s('product.before')}<Pick value={x.before} onChange={(v) => set({ before: v })} options={[{ value: '', label: '—' }, ...media.filter((m) => m.type !== 'video').map((m, i) => ({ value: m.url, label: s('upx.image', { n: i + 1 }) }))]} /></label>
+            <label className="v2-label">{s('product.after')}<Pick value={x.after} onChange={(v) => set({ after: v })} options={[{ value: '', label: '—' }, ...media.filter((m) => m.type !== 'video').map((m, i) => ({ value: m.url, label: s('upx.image', { n: i + 1 }) }))]} /></label>
           </div>
         </div>
       )}

@@ -19,8 +19,8 @@ export default function WebFrame() {
         <div className="wf-brand"><CapyMark size={34} stroke={3} /> <b>nothi</b></div>
         <h1>{fr ? 'L\'appli Nothi' : 'The Nothi app'}</h1>
         <p>{fr
-          ? 'Voici l\'appli telle qu\'elle sera sur le téléphone. Tout marche : tu peux te connecter, chercher, ouvrir un pack, écrire à un créateur.'
-          : 'This is the app as it runs on a phone. Everything works: sign in, search, open a pack, message a creator.'}</p>
+          ? 'Voici l\'appli telle qu\'elle sera sur le téléphone. Tout marche : tu peux te connecter, chercher, ouvrir un asset, écrire à un créateur.'
+          : 'This is the app as it runs on a phone. Everything works: sign in, search, open an asset, message a creator.'}</p>
         <ul>
           <li>{fr ? 'Clique et fais glisser comme avec un doigt' : 'Click and drag like a finger'}</li>
           <li>{fr ? 'Sur ton téléphone, ouvre ce même lien' : 'On your phone, open this same link'}</li>

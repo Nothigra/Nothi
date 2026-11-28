@@ -39,3 +39,5 @@ html.mono .pex-wave-bars i.on { background: var(--color-text-primary); }
 .pex-made-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .pex-made-item { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
 .pex-made-item iframe { width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 16px; background: var(--color-bg-secondary); }
+.pl-left .pex-made { margin-top: 0; }
+@media (max-width: 1024px) { .pex-made { order: 3; } }

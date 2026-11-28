@@ -5,6 +5,7 @@ import { Package, Sparkles, FolderArchive, Contrast, Music, MoveRight, LayoutTem
 import { useTranslation } from 'react-i18next';
 import Words from '../ui/Words';
 import './Categories.css';
+import useS from '../../lib/useS';
 
 const categories = [
   { id: 'packs', name: 'Packs', icon: Package, description: 'Bundles & Kits', color: '#3b82f6' }, // Blue
@@ -20,6 +21,7 @@ const categories = [
 
 export default function Categories() {
   const { t } = useTranslation();
+  const sv = useS();
   const [expanded, setExpanded] = useState(false);
   // Phones show 6 categories; the other 3 sit in a second grid that opens
   // and closes with a CSS height animation (desktop always shows all).
@@ -42,9 +44,9 @@ export default function Categories() {
     <section className="categories-section section">
       <div className="nl-wrap">
         <div className="section-header cat-head">
-          <span className="nl-eyebrow" data-reveal>Categories</span>
-          <h2 className="nl-words"><Words text={t('sections.browseCategories', 'Browse by Categories')} /></h2>
-          <p className="text-muted" data-reveal style={{ '--d': '.15s' }}>{t('sections.browseCategoriesDesc', 'Find the perfect assets for your next video project.')}</p>
+          <span className="nl-eyebrow" data-reveal>{sv('home.catKicker')}</span>
+          <h2 className="featured-title nl-words"><Words text={sv('home.catTitle')} /></h2>
+          <p className="section-desc" data-reveal style={{ '--d': '.15s' }}>{sv('home.catDesc')}</p>
         </div>
         
         <div className="categories-grid" data-reveal style={{ '--d': '.2s' }}>

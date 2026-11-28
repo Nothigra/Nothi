@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Home, Compass, Trophy, Gift, Tag, ShoppingBag, Heart, MessageSquare, Bell, Users, Shield,
-  LayoutDashboard, Plus, Package, Wallet, Store, Settings, LogOut, ShoppingCart, Search,
-  X, ChevronsUpDown, Palette, Globe, BarChart3, Crown,
+  Home, Compass, Trophy, Tag, ShoppingBag, Heart, MessageSquare, Bell,
+  LayoutDashboard, Plus, Package, Store, Settings, LogOut, ShoppingCart, Search,
+  X, ChevronsUpDown, ChevronDown, Crown,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useGamification } from '../../context/GamificationContext';
@@ -12,21 +12,22 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
-import { languages } from '../../config/i18n';
 import CapyMark from '../ice/CapyMark';
 import { useUiPrefs } from '../../lib/uiPrefs';
 import MobileTabBar from './MobileTabBar';
 import InstallApp, { IosInstallSheet } from './InstallApp';
 import { useInstallApp } from '../../lib/installApp';
 import './SideNav.css';
-import { Lightbulb, Briefcase, Ticket, ShieldAlert } from 'lucide-react';
+import { Lightbulb, ShieldAlert } from 'lucide-react';
+import { findHub } from '../hub/hubs';
 import useS from '../../lib/useS';
 import { amIAdmin } from '../../api/v2Api';
 
 
-/* one menu line */
-function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathname }) {
-  const active = exact ? pathname === to : pathname === to || pathname.startsWith(to + '/');
+/* one menu line (a "hub" entry stays lit on every tab of its merged page) */
+function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathname, search, hub }) {
+  const inHub = hub ? findHub(pathname, search)?.id === hub : false;
+  const active = inHub || (exact ? pathname === to : pathname === to || pathname.startsWith(to + '/'));
   return (
     <Link
       to={to}
@@ -42,6 +43,19 @@ function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathna
       {count > 0 && <span className="ct">{count > 99 ? '99+' : count}</span>}
       {!count && dot && <span className="dt" aria-hidden="true" />}
     </Link>
+  );
+}
+
+/* a menu group whose title folds it (open by default, remembered on this device) */
+function Group({ id, title, shut, onToggle, toggleLabel, children }) {
+  return (
+    <div className={`grp${shut ? ' shut' : ''}`}>
+      <button type="button" className="grp-h" onClick={() => onToggle(id)} aria-expanded={!shut} title={toggleLabel}>
+        <h6>{title}</h6>
+        <ChevronDown className="grp-c" size={13} strokeWidth={2} aria-hidden="true" />
+      </button>
+      <div className="grp-b"><div>{children}</div></div>
+    </div>
   );
 }
 
@@ -73,10 +87,9 @@ function ThemeSwitch({ vertical }) {
  * Phone / tablet: hidden, opened from the menu button of the top bar.
  */
 export default function SideNav() {
-  const { t, i18n } = useTranslation();
-  const { pathname } = useLocation();
+  const { t } = useTranslation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
   const { items: cartItems, openCart } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { gamificationState, hasUnclaimedReward } = useGamification();
@@ -97,15 +110,12 @@ export default function SideNav() {
   const hoverT = useRef(null);
   const [open, setOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
   const meRef = useRef(null);
-  const langRef = useRef(null);
 
   const hasNewXp = gamificationState && gamificationState.xp > (gamificationState.lastSeenXp || 0);
   const hasNewBadges =
     gamificationState && gamificationState.unlockedBadges.length > (gamificationState.lastSeenBadgesCount || 0);
   const isPremium = profile?.plan === 'premium';
-  const lang = (i18n.language || 'en').split('-')[0];
 
   // the page column follows the width of the menu
   useEffect(() => {
@@ -125,7 +135,6 @@ export default function SideNav() {
     setLastPath(pathname);
     setOpen(false);
     setMeOpen(false);
-    setLangOpen(false);
   }
 
   // no page scroll behind the open phone menu; Escape closes it
@@ -137,16 +146,15 @@ export default function SideNav() {
     return () => removeEventListener('keydown', onKey);
   }, [open]);
 
-  // click outside closes the account / language popovers
+  // click outside closes the account popover
   useEffect(() => {
-    if (!meOpen && !langOpen) return undefined;
+    if (!meOpen) return undefined;
     const onDown = (e) => {
       if (meRef.current && !meRef.current.contains(e.target)) setMeOpen(false);
-      if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
-  }, [meOpen, langOpen]);
+  }, [meOpen]);
 
   // "[" folds / unfolds the menu, like in the original design
   useEffect(() => {
@@ -173,9 +181,23 @@ export default function SideNav() {
     hoverT.current = setTimeout(() => { pending.current = null; setHover(false); }, 220);
   };
   // the rail opens while hovered, focused with the keyboard, or while a little menu is open
-  const peek = !pinned && (hover || meOpen || langOpen);
+  const peek = !pinned && (hover || meOpen);
 
-  const p = { pathname };
+  const p = { pathname, search };
+  // Buy / Sell: the menu only shows what you need right now (remembered on this device)
+  const sellHub = ['dashboard', 'products'].includes(findHub(pathname, search)?.id) || pathname.startsWith('/dashboard/upload') || pathname.startsWith('/dashboard/admin');
+  const mode = prefs.mode === 'sell' ? 'sell' : 'buy';
+  const shown = isAuthenticated ? mode : 'buy';
+  // landing on a seller page switches the menu to Sell (and back), so the page is always in the menu
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const buyHub = ['purchases', 'favorites'].includes(findHub(pathname, search)?.id);
+    if (sellHub && mode !== 'sell') setPrefs({ mode: 'sell' });
+    else if (buyHub && mode !== 'buy') setPrefs({ mode: 'buy' });
+  }, [pathname, search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const collapsed = prefs.collapsed || {};
+  const toggleGroup = (id) => setPrefs({ collapsed: { ...collapsed, [id]: !collapsed[id] } });
+  const g = { onToggle: toggleGroup, toggleLabel: sv('sb2.toggle') };
   const avatar =
     profile?.avatar_url ||
     profile?.shop_settings?.profile_image_url ||
@@ -226,44 +248,44 @@ export default function SideNav() {
           </button>
         </div>
 
+        {isAuthenticated && (
+          <div className="sb-mode" role="radiogroup" aria-label={sv('sb2.mode')} data-m={mode}>
+            <i className="sb-mode-k" aria-hidden="true" />
+            <button type="button" role="radio" aria-checked={mode === 'buy'} title={sv('sb2.buy')} onClick={() => { setPrefs({ mode: 'buy' }); if (sellHub) navigate('/'); }}>
+              <ShoppingBag size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.buy')}</span>
+            </button>
+            <button type="button" role="radio" aria-checked={mode === 'sell'} title={sv('sb2.sell')} onClick={() => { setPrefs({ mode: 'sell' }); if (!sellHub) navigate('/dashboard'); }}>
+              <Store size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.sell')}</span>
+            </button>
+          </div>
+        )}
+
         <nav className="sb-nav">
-          <div className="grp">
-            <h6>{t('nav.marketplace', 'Marketplace')}</h6>
+          <Group id="market" title={t('nav.marketplace', 'Marketplace')} shut={collapsed.market} {...g}>
             <Item {...p} to="/" exact icon={Home} label={t('nav.home', 'Home')} />
             <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} />
-            <Item {...p} to="/best-sellers" icon={Trophy} label={t('nav.bestSellers', 'Best Sellers')} />
-            <Item {...p} to="/rewards" icon={Gift} label={t('nav.rewards', 'Rewards')} dot={isAuthenticated && (hasUnclaimedReward || hasNewXp || hasNewBadges)} />
-            <Item {...p} to="/ideas" icon={Lightbulb} label={sv('nav.ideas')} />
+            <Item {...p} to="/rewards" hub="rewards" icon={Trophy} label={sv('hub.title.rewards')} dot={isAuthenticated && (hasUnclaimedReward || hasNewXp || hasNewBadges)} />
             {!isAuthenticated && <Item {...p} to="/pricing" icon={Tag} label={t('nav.pricing', 'Pricing')} />}
-          </div>
+          </Group>
 
-          {isAuthenticated && (
-            <div className="grp">
-              <h6>{t('sb.you', 'My space')}</h6>
-              <Item {...p} to="/dashboard/purchases" icon={ShoppingBag} label={t('sb.purchases', 'Purchases')} />
-              <Item {...p} to="/dashboard/wishlist" icon={Heart} label={t('sb.wishlist', 'Wishlist')} count={wishlistItems.length} />
+          {isAuthenticated && shown === 'buy' && (
+            <Group id="me" title={t('sb.you', 'My space')} shut={collapsed.me} {...g}>
+              <Item {...p} to="/dashboard/purchases" hub="purchases" icon={ShoppingBag} label={sv('hub.title.purchases')} />
+              <Item {...p} to="/dashboard/wishlist" hub="favorites" icon={Heart} label={sv('hub.title.favorites')} count={wishlistItems.length} />
               <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
-              <Item {...p} to="/dashboard/orders" icon={Briefcase} label={sv('nav.orders')} />
-              <Item {...p} to="/dashboard/following" icon={Users} label={t('sb.following', 'Following')} />
-            </div>
+            </Group>
           )}
 
-          {isAuthenticated && (
-            <div className="grp">
-              <h6>{t('sb.creator', 'Creator')}</h6>
-              <Item {...p} to="/dashboard" exact icon={LayoutDashboard} label={t('nav.dashboard', 'Dashboard')} />
-              <Item {...p} to="/dashboard/upload" icon={Plus} label={t('sb.publish', 'Publish a product')} />
-              <Item {...p} to="/dashboard/products" icon={Package} label={t('sb.products', 'My products')} />
-              <Item {...p} to="/dashboard/services" icon={Briefcase} label={sv('nav.myServices')} />
-              <Item {...p} to="/dashboard/analytics" icon={BarChart3} label={t('sb.analytics', 'Analytics')} />
-              <Item {...p} to="/dashboard/promo" icon={Ticket} label={sv('nav.promo')} />
-              <Item {...p} to="/dashboard/payouts" icon={Wallet} label={t('sb.payouts', 'Payouts')} />
-              <Item {...p} to="/dashboard/subscription" icon={Crown} label={profile?.plan === 'pro' || profile?.plan === 'premium' ? t('sb.pro', 'Nothi Pro') : t('sb.goPro', 'Go Pro')} />
+          {isAuthenticated && shown === 'sell' && (
+            <Group id="creator" title={t('sb.creator', 'Creator')} shut={collapsed.creator} {...g}>
+              <Item {...p} to="/dashboard" exact hub="dashboard" icon={LayoutDashboard} label={sv('hub.title.dashboard')} />
+              <Item {...p} to="/dashboard/products" hub="products" icon={Package} label={sv('hub.title.products')} />
+              <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
               {profile?.username && (
-                <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={t('sb.shop', 'My shop')} />
+                <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={sv('sb2.myShop')} />
               )}
               {isAdmin && <Item {...p} to="/dashboard/admin" icon={ShieldAlert} label={sv('nav.admin')} />}
-            </div>
+            </Group>
           )}
         </nav>
 
@@ -278,52 +300,45 @@ export default function SideNav() {
               {t('app.installTitle', 'Install the Nothi app')}
             </button>
           )}
-          {/* one small card: sell (guests) or the Creator plan (free accounts) */}
+          {/* guests: one small card to start selling (the plans are behind the name) */}
           {!isAuthenticated ? (
             <div className="team-card">
               <b><CapyMark />{t('sb.sellTitle', 'Sell on Nothi')}</b>
               <p>{t('sb.sellText', 'Open your shop in a minute and sell your presets, LUTs and templates.')}</p>
               <Link className="tlink" to="/login">{t('sb.sellLink', 'Start selling')} →</Link>
             </div>
-          ) : !isPremium ? (
-            <div className="team-card is-plan">
-              <b><CapyMark />{t('sb.planTitle', 'Creator plan')}</b>
-              <p>{t('sb.planText', 'Unlimited products, 500 MB files and a better spot in the ranking.')}</p>
-              <Link className="tlink" to="/pricing">{t('sb.planLink', 'See the plans')} →</Link>
-            </div>
           ) : null}
 
           {isAuthenticated ? (
             <div className="me-wrap" ref={meRef}>
-              <button
-                type="button"
-                className="me"
-                onClick={() => setMeOpen((o) => !o)}
-                aria-haspopup="menu"
-                aria-expanded={meOpen}
-                title={name}
-              >
-                <span className="av">
-                  {avatar ? <img src={avatar} alt="" /> : name.slice(0, 1).toUpperCase()}
-                  {(hasNewBadges || unread > 0) && <i className="av-dot" aria-hidden="true" />}
-                </span>
-                <span className="me-t">
-                  <b>{name}</b>
-                  <small>{isPremium ? t('sb.planCreator', 'Creator plan') : t('sb.planFree', 'Free plan')}</small>
-                </span>
-                <ChevronsUpDown className="me-c" size={15} aria-hidden="true" />
-              </button>
+              <div className="me">
+                <Link to="/dashboard/subscription" className="me-main" title={isPremium ? t('sb.planCreator', 'Creator plan') : t('sb.planFree', 'Free plan')}>
+                  <span className="av">
+                    {avatar ? <img src={avatar} alt="" /> : name.slice(0, 1).toUpperCase()}
+                    {(hasNewBadges || unread > 0) && <i className="av-dot" aria-hidden="true" />}
+                  </span>
+                  <span className="me-t">
+                    <b>{name}</b>
+                    <small>{isPremium ? t('sb.planCreator', 'Creator plan') : t('sb.planFree', 'Free plan')}</small>
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="me-more"
+                  onClick={() => setMeOpen((o) => !o)}
+                  aria-haspopup="menu"
+                  aria-expanded={meOpen}
+                  aria-label={sv('sb2.account')}
+                  title={sv('sb2.account')}
+                >
+                  <ChevronsUpDown className="me-c" size={15} aria-hidden="true" />
+                </button>
+              </div>
               {meOpen && (
                 <div className="sb-pop me-pop" role="menu">
                   <Link role="menuitem" to="/dashboard/settings"><Settings size={15} />{t('nav.settings', 'Settings')}</Link>
-                  {profile?.username && (
-                    <Link role="menuitem" to={`/creator/${profile.username}`}><Store size={15} />{t('sb.shop', 'My shop')}</Link>
-                  )}
-                  <Link role="menuitem" to="/dashboard/badges">
-                    <Shield size={15} />{t('sb.badges', 'Badges')}
-                    {hasNewBadges && <i className="pop-dot" aria-hidden="true" />}
-                  </Link>
-                  <Link role="menuitem" to="/pricing"><Tag size={15} />{t('nav.pricing', 'Pricing')}</Link>
+                  <Link role="menuitem" to="/dashboard/subscription"><Crown size={15} />{t('sb.pro', 'Nothi Pro')}</Link>
+                  <Link role="menuitem" to="/ideas"><Lightbulb size={15} />{sv('sb2.ideas')}</Link>
                   <hr />
                   <button role="menuitem" type="button" className="danger" onClick={signOut}>
                     <LogOut size={15} />{t('nav.signOut', 'Sign Out')}
@@ -340,45 +355,9 @@ export default function SideNav() {
 
           <div className="sb-prefs">
             <ThemeSwitch />
-            {profile?.custom_theme && (
-              <button
-                type="button"
-                className={`sb-ic${theme === 'custom' ? ' on' : ''}`}
-                onClick={() => toggleTheme(theme === 'custom' ? 'dark' : 'custom')}
-                aria-label="Custom theme"
-                title="Custom theme"
-              >
-                <Palette size={15} />
-              </button>
-            )}
-            <div className="sb-lang" ref={langRef}>
-              <button
-                type="button"
-                className="sb-ic sb-lang-b"
-                onClick={() => setLangOpen((o) => !o)}
-                aria-haspopup="menu"
-                aria-expanded={langOpen}
-                title={t('sb.language', 'Language')}
-              >
-                <Globe size={15} />
-                <span>{lang.toUpperCase()}</span>
-              </button>
-              {langOpen && (
-                <div className="sb-pop lang-pop" role="menu">
-                  {languages.map((l) => (
-                    <button
-                      key={l.code}
-                      role="menuitemradio"
-                      aria-checked={lang === l.code}
-                      type="button"
-                      onClick={() => { i18n.changeLanguage(l.code); setLangOpen(false); }}
-                    >
-                      <span>{l.flag}</span>{l.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <Link to="/dashboard/settings" className="sb-ic sb-gear" aria-label={sv('sb2.settings')} title={sv('sb2.settings')} aria-current={pathname === '/dashboard/settings' ? 'page' : undefined}>
+              <Settings size={15} />
+            </Link>
           </div>
         </div>
       </aside>

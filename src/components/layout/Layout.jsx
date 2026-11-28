@@ -20,6 +20,20 @@ export default function Layout() {
     return () => (window.cancelIdleCallback || clearTimeout)(id);
   }, []);
 
+  // reveal on scroll ([data-reveal] blocks and word-by-word titles)
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return undefined;
+    document.documentElement.classList.add('reveal-on');
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('nl-in'); io.unobserve(e.target); }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    const watch = (root) => root.querySelectorAll?.('[data-reveal]:not(.nl-in), .nl-words:not(.nl-in)').forEach((el) => io.observe(el));
+    watch(document);
+    const mo = new MutationObserver((list) => { for (const m of list) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches?.('[data-reveal], .nl-words')) io.observe(n); watch(n); } }); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, []);
+
   // a new page starts at the top
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });

@@ -1,0 +1,94 @@
+/* ============================================================
+   Foundation — tokens and helpers several components rely on
+   (they lived in the old glass.css, which is no longer loaded:
+   without them page widths broke and hovers lost their easing).
+   ============================================================ */
+:root {
+  --nl-glass: rgba(255, 255, 255, .62);
+  --nl-glass-2: rgba(250, 251, 253, .84);
+  --nl-glass-line: rgba(14, 20, 28, .09);
+  --nl-glass-hi: rgba(255, 255, 255, .75);
+  --nl-blur: blur(20px) saturate(150%);
+  --nl-sky: #3D79B4;
+  --nl-g1: #B5D0EA; --nl-g2: #FFFFFF; --nl-g3: #7EA8D2; --nl-g-o: .62;
+  --nl-grain: #000; --nl-grain-a: .065;
+  --nl-dots-o: .2;
+  --nl-ease: cubic-bezier(.22, 1, .36, 1);
+  --nl-ease-2: cubic-bezier(.65, 0, .35, 1);
+  /* one motion language for the whole site */
+  --m-fast: .18s;
+  --m-med: .32s;
+  --m-ease: cubic-bezier(.22, 1, .36, 1);
+}
+[data-theme="dark"], .dark {
+  --nl-glass: rgba(19, 25, 34, .5);
+  --nl-glass-2: rgba(15, 20, 27, .86);
+  --nl-glass-line: rgba(205, 228, 250, .1);
+  --nl-glass-hi: rgba(230, 242, 255, .07);
+  --nl-sky: #A8D1F4;
+  --nl-g1: #4F8FCB; --nl-g2: #1A3554; --nl-g3: #CBE6FC; --nl-g-o: .55;
+  --nl-grain: #FFF; --nl-grain-a: .12;
+  --nl-dots-o: .3;
+}
+html.mono {
+  --nl-glass-line: rgba(255, 255, 255, .12);
+  --nl-sky: #FFFFFF;
+}
+
+/* page width: same side margins everywhere (sections used .nl-wrap without styles) */
+.nl-wrap { width: 100%; max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3.2vw, 48px); box-sizing: border-box; }
+
+/* small label above a section title */
+.nl-eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 11.5px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .14em; text-transform: uppercase; color: var(--color-text-secondary); }
+.nl-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--nl-sky); }
+
+/* reveal on scroll (only once JS is ready, so nothing stays hidden if it isn't) */
+html.reveal-on [data-reveal]:not(.nl-in) { opacity: 0; transform: translate3d(0, 16px, 0); }
+[data-reveal] { transition: opacity .7s var(--m-ease), transform .8s var(--m-ease); transition-delay: var(--d, 0s); }
+.nl-words .w { display: inline-block; overflow: clip; overflow-clip-margin: .2em; vertical-align: top; padding-bottom: .06em; }
+html.reveal-on .nl-words:not(.nl-in) .w > span { transform: translate3d(0, 105%, 0); }
+.nl-words .w > span { display: inline-block; transition: transform .8s var(--m-ease); transition-delay: calc(var(--i, 0) * 45ms); }
+
+/* ── Calm, consistent motion on everything you can press ── */
+.btn, button, a, .card, .glass-card, .product-card, .category-card, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+.btn {
+  transition: background-color var(--m-fast) ease, border-color var(--m-fast) ease, color var(--m-fast) ease,
+              box-shadow var(--m-med) var(--m-ease), transform var(--m-med) var(--m-ease), opacity var(--m-fast) ease !important;
+  will-change: auto;
+}
+@media (hover: hover) {
+  .btn:not(:disabled):hover { transform: translateY(-1px); }
+}
+.btn:not(:disabled):active { transform: translateY(0) scale(.98); transition-duration: .08s !important; }
+.btn:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-accent) 60%, transparent); outline-offset: 2px; }
+
+/* the page loader: never a white flash */
+.page-loader, .page-loader-full { background: transparent !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.reveal-on [data-reveal]:not(.nl-in), html.reveal-on .nl-words:not(.nl-in) .w > span { opacity: 1 !important; transform: none !important; }
+  .btn { transition: none !important; }
+}
+
+/* Quiet text button */
+.btn-ghost { background: transparent; border: 1px solid transparent; color: var(--color-text-secondary); }
+.btn-ghost:hover { background: var(--color-bg-secondary); color: var(--color-text-primary); }
+
+/* ── calm motion everywhere: lift on hover, settle on press ── */
+@media (hover: hover) {
+  .product-card:hover { box-shadow: inset 0 1px 0 var(--nl-glass-hi), 0 22px 44px -28px rgba(9, 22, 29, .38); }
+  .v2-chip:hover, .filter-btn:hover, .category-pill:hover, .cat-pill:hover { transform: translateY(-1px); }
+  .v2-card:is(a, button):hover, a.v2-card:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -26px rgba(9, 22, 29, .35); }
+}
+.product-card:active { transform: translateY(-1px) scale(.995); transition-duration: .15s; }
+.v2-chip, .filter-btn, .category-pill, .cat-pill, .v2-card, .hub-tab, .nv, .me-main, .sb-mode button {
+  transition-property: transform, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: var(--m-med);
+  transition-timing-function: var(--m-ease);
+}
+.v2-chip:active, .filter-btn:active, .category-pill:active, .hub-tab:active, .nv:active { transform: scale(.97); transition-duration: .12s; }
+@media (prefers-reduced-motion: reduce) {
+  .product-card, .v2-chip, .filter-btn, .v2-card, .hub-tab, .nv { transition: none !important; transform: none !important; }
+}

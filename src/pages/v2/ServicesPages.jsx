@@ -5,13 +5,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Star, Clock, RefreshCw, ShieldCheck, Check, Send, Paperclip, Package, Plus, Trash2, ArrowLeft, AlertTriangle, Briefcase, Pencil } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import Pick from '../../components/v2/Pick';
+import { SOFTWARE_LIST } from '../../lib/seed';
 import useS from '../../lib/useS';
 import LivingCapy from '../../components/capy/LivingCapy';
 import Modal from '../../components/v2/Modal';
 import { capySay } from '../../components/capy/CapyToastHost';
 import {
   listServices, getService, orderService, listOrders, getOrder, orderAction, subscribeOrder,
-  myServices, saveService, deleteService, getSellerStatus, SERVICE_CATEGORIES,
+  myServices, saveService, deleteService, getSellerStatus, SERVICE_CATEGORIES, v2Ready,
 } from '../../api/v2Api';
 import './v2pages.css';
 
@@ -59,7 +61,12 @@ export function ServicesBrowse({ query = '' }) {
         {SERVICE_CATEGORIES.map((c) => <button key={c} className={`v2-chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)}>{s(`svc.cat.${c}`)}</button>)}
       </div>
       {rows === null ? <div className="svc-grid">{[1, 2, 3, 4].map((i) => <div key={i} className="svc-card skeleton" style={{ height: 280 }} />)}</div>
-        : rows.length === 0 ? <div className="v2-empty"><LivingCapy mood="sleep" size={80} /><h3>{s('svc.emptyTitle')}</h3><p>{s('svc.emptyText')}</p></div>
+        : rows.length === 0 ? (
+          <div className="v2-empty v2-fade"><LivingCapy mood="sleep" size={80} />
+            <h3>{v2Ready.value ? s('svc.emptyTitle') : s('svc.soonTitle')}</h3>
+            <p>{v2Ready.value ? s('svc.emptyText') : s('svc.soonText')}</p>
+            <Link to="/dashboard/services" className="btn btn-outline btn-sm">{s('svc.offerYours')}</Link></div>
+        )
           : <div className="svc-grid">{rows.map((svc) => <ServiceCard key={svc.id} svc={svc} />)}</div>}
     </div>
   );
@@ -191,7 +198,7 @@ export function DashboardOrders() {
         <h1 className="dashboard-title">{s('orders.title')}</h1>
         <p className="dashboard-subtitle">{s('orders.subtitle')}</p>
       </div></div>
-      <div className="v2-chips" style={{ marginBottom: 16 }}>
+      <div className="v2-chips v2-orders-roles" style={{ marginBottom: 16 }}>
         {['buying', 'selling'].map((r) => <button key={r} className={`v2-chip ${role === r ? 'on' : ''}`} onClick={() => setParams({ role: r })}>{s(`orders.${r}`)}</button>)}
       </div>
       {rows === null ? <div className="skeleton" style={{ height: 120, borderRadius: 18 }} />
@@ -408,9 +415,8 @@ function ServiceEditor({ initial, onClose, onSaved }) {
   const setP = (i, k, v) => setPkgs((l) => l.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   return (
     <Modal title={initial.id ? s('mysvc.edit') : s('mysvc.new')} onClose={onClose} width={640} footer={<>
-      <select className="v2-select v2-select-sm" value={svc.status} onChange={(e) => setSvc({ ...svc, status: e.target.value })}>
-        <option value="published">{s('mysvc.st.published')}</option><option value="paused">{s('mysvc.st.paused')}</option><option value="draft">{s('mysvc.st.draft')}</option>
-      </select>
+      <div style={{ width: 150 }}><Pick size="sm" value={svc.status} onChange={(v) => setSvc({ ...svc, status: v })}
+        options={['published', 'paused', 'draft'].map((v) => ({ value: v, label: s(`mysvc.st.${v}`) }))} /></div>
       <span style={{ flex: 1 }} />
       <button className="btn btn-outline" onClick={onClose}>{s('common.cancel')}</button>
       <button className="btn btn-primary" disabled={!valid || busy} onClick={save}>{s('common.save')}</button></>}>
@@ -418,11 +424,10 @@ function ServiceEditor({ initial, onClose, onSaved }) {
         <input className="v2-input" value={svc.title} maxLength={90} onChange={(e) => setSvc({ ...svc, title: e.target.value })} placeholder={s('mysvc.fTitlePh')} /></label>
       <div className="v2-row">
         <label className="v2-label">{s('mysvc.fCat')}
-          <select className="v2-select" value={svc.category} onChange={(e) => setSvc({ ...svc, category: e.target.value })}>
-            {SERVICE_CATEGORIES.map((c) => <option key={c} value={c}>{s(`svc.cat.${c}`)}</option>)}
-          </select></label>
+          <Pick value={svc.category} onChange={(v) => setSvc({ ...svc, category: v })} options={SERVICE_CATEGORIES.map((c) => ({ value: c, label: s(`svc.cat.${c}`) }))} /></label>
         <label className="v2-label">{s('mysvc.fSoftware')}
-          <input className="v2-input" value={(svc.software || []).join(', ')} onChange={(e) => setSvc({ ...svc, software: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="After Effects, CapCut" /></label>
+          <Pick multiple search value={svc.software || []} onChange={(v) => setSvc({ ...svc, software: v })} placeholder={s('mysvc.pickSoftware')}
+            options={SOFTWARE_LIST.filter((x) => x !== 'Other').map((x) => ({ value: x, label: x }))} /></label>
       </div>
       <label className="v2-label">{s('mysvc.fDesc')}
         <textarea className="v2-textarea" rows={4} maxLength={5000} value={svc.description} onChange={(e) => setSvc({ ...svc, description: e.target.value })} /></label>

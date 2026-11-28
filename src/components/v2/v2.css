@@ -58,3 +58,10 @@ html.mono .v2-pill[class*=" s-"] { background: transparent; color: var(--color-t
 html.mono .v2-switch input:checked + span { background: var(--color-text-primary); }
 .v2-switch input:checked + span::after { transform: translateX(18px); }
 .v2-switch input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* loading placeholders: soft, never a white block */
+.skeleton { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent) !important; border: 0 !important; position: relative; overflow: hidden; border-radius: 18px; animation: v2-sk-in .3s .15s both; }
+.skeleton::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-bg-card) 55%, transparent), transparent); animation: v2-shimmer 1.4s ease-in-out infinite; }
+@keyframes v2-shimmer { to { transform: translateX(100%); } }
+@keyframes v2-sk-in { from { opacity: 0; } }
+.v2-fade { animation: v2-fade .35s ease both; }

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Tag, Plus, Trash2, Copy, Check, Gift, Filter } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import Pick from '../../components/v2/Pick';
 import useS from '../../lib/useS';
 import LivingCapy from '../../components/capy/LivingCapy';
 import Modal from '../../components/v2/Modal';
@@ -53,10 +54,8 @@ export function DashboardPromo() {
             <label className="v2-label">{s('promo.expires')}<input className="v2-input" type="date" value={edit.expires_at} onChange={(e) => setEdit({ ...edit, expires_at: e.target.value })} /></label>
           </div>
           <label className="v2-label">{s('promo.which')}
-            <select className="v2-select" value={edit.product_id} onChange={(e) => setEdit({ ...edit, product_id: e.target.value })}>
-              <option value="">{s('promo.all')}</option>
-              {products.map((p) => <option key={p.id} value={p.id}>{typeof p.title === 'string' ? p.title : Object.values(p.title || {})[0]}</option>)}
-            </select></label>
+            <Pick value={edit.product_id} onChange={(v) => setEdit({ ...edit, product_id: v })} search={products.length > 8}
+              options={[{ value: '', label: s('promo.all') }, ...products.map((p) => ({ value: p.id, label: typeof p.title === 'string' ? p.title : Object.values(p.title || {})[0] }))]} /></label>
         </Modal>
       )}
     </div>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronUp, MessageCircle, Plus, Lightbulb, Send, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import Pick from '../../components/v2/Pick';
 import useS from '../../lib/useS';
 import LivingCapy from '../../components/capy/LivingCapy';
 import Modal from '../../components/v2/Modal';
@@ -89,11 +90,8 @@ export default function IdeasPage() {
                 <button key={k} role="tab" aria-selected={sort === k} className={`v2-chip ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)}>{s(`ideas.sort.${k}`)}</button>
               ))}
             </div>
-            <select className="v2-select v2-select-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label={s('ideas.statusFilter')}>
-              <option value="open">{s('ideas.st.open')}</option>
-              {IDEA_STATUSES.map((st) => <option key={st} value={st}>{s(`ideas.st.${st}`)}</option>)}
-              <option value="all">{s('ideas.st.all')}</option>
-            </select>
+            <div style={{ width: 190 }}><Pick size="sm" value={status} onChange={setStatus} ariaLabel={s('ideas.statusFilter')}
+              options={[{ value: 'open', label: s('ideas.st.open') }, ...IDEA_STATUSES.map((st) => ({ value: st, label: s(`ideas.st.${st}`) })), { value: 'all', label: s('ideas.st.all') }]} /></div>
           </div>
           <div className="v2-chips" style={{ marginBottom: 16 }}>
             <button className={`v2-chip ${category === 'all' ? 'on' : ''}`} onClick={() => setCategory('all')}>{s('ideas.cat.all')}</button>
@@ -225,9 +223,7 @@ function IdeaDetail({ idea, voted, onVote, onClose, isAdmin, onChanged }) {
       {idea.official_note && <div className="idea-official"><ShieldCheck size={16} /> <span><b>Nothi</b> · {idea.official_note}</span></div>}
       {isAdmin && (
         <div className="idea-admin">
-          <select className="v2-select" value={adminStatus} onChange={(e) => setAdminStatus(e.target.value)}>
-            {IDEA_STATUSES.map((st) => <option key={st} value={st}>{s(`ideas.st.${st}`)}</option>)}
-          </select>
+          <Pick value={adminStatus} onChange={setAdminStatus} options={IDEA_STATUSES.map((st) => ({ value: st, label: s(`ideas.st.${st}`) }))} />
           <input className="v2-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={s('ideas.adminNote')} />
           <button className="btn btn-outline btn-sm" onClick={async () => { await setIdeaStatus(idea.id, adminStatus, note); onChanged?.(); }}>{s('common.save')}</button>
         </div>

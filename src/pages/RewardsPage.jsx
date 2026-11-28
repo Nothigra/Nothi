@@ -1,3 +1,4 @@
+import HubTabs from '../components/hub/HubTabs';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { Zap, Shield, Flame, Lock, Gift, Check, ChevronRight, ChevronLeft, Calendar, ShoppingBag, Package, Star, MessageSquare, Award, Crown, Trophy, Medal } from 'lucide-react';
 import { m as motion, useSpring, useTransform, AnimatePresence } from 'framer-motion';
@@ -205,7 +206,7 @@ const RewardsPage = () => {
 
   return (
     <div className="page-container rewards-page-wrap pb-2xl overflow-x-hidden">
-      
+      <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 8 }}><HubTabs /></div>
 
       {/* Hero Section */}
       <div className="relative mb-xl flex flex-col items-center justify-center text-center py-xl">
