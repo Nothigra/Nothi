@@ -85,6 +85,8 @@ const en = {
   'common.loginFirst': 'Sign in first', 'common.by': 'by',
 };
 
+import { fr as frV2, en as enV2 } from './i18nV2';
+Object.assign(fr, frV2); Object.assign(en, enV2);
 const DICTS = { fr, en };
 const I18n = createContext(null);
 

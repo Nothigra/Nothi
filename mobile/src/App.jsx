@@ -19,6 +19,7 @@ import Creator from './screens/Creator';
 import Chat from './screens/Chat';
 import Auth from './screens/Auth';
 import Onboarding from './screens/Onboarding';
+import { NotifAsk, NotifSettings, Seller, Ideas, Orders, useNeedsNotifAsk } from './screens/V2';
 
 const TABS = [
   { path: '/', icon: House, label: 'tab.home', el: <Home /> },
@@ -100,6 +101,22 @@ export default function App() {
   const [settled, setSettled] = useState(null); // the slide-in of a pushed screen has finished
   const [lastTab, setLastTab] = useState(isTab(path) ? path : '/');
   const [visited, setVisited] = useState(() => new Set([isTab(path) ? path : '/']));
+  const [needAsk, doneAsk] = useNeedsNotifAsk();
+  // tapping a phone notification opens the right screen (website paths → app screens)
+  useEffect(() => {
+    const h = (e) => {
+      const p = String(e.detail || '');
+      const m = p.match(/^\/product\/(.+)/);
+      if (m) nav(`/p/${m[1]}`);
+      else if (p.startsWith('/dashboard/messages')) nav('/inbox');
+      else if (p.startsWith('/dashboard/orders')) nav('/orders');
+      else if (p.startsWith('/dashboard/purchases')) nav('/library');
+      else if (p.startsWith('/ideas')) nav('/ideas');
+      else if (p.startsWith('/dashboard')) nav('/seller');
+    };
+    window.addEventListener('nothi:open', h);
+    return () => window.removeEventListener('nothi:open', h);
+  }, [nav]);
 
   useEffect(() => {
     if (isTab(path)) {
@@ -123,6 +140,8 @@ export default function App() {
 
   if (!onboarded) return <div className="app"><IceSmoke /><Onboarding onDone={() => setOnboarded(true)} /></div>;
 
+  if (needAsk && !path.startsWith('/auth')) return <div className="app"><IceSmoke /><NotifAsk onDone={doneAsk} /></div>;
+
   const stacked = !isTab(path);
   const activeTab = stacked ? lastTab : path;
   const full = matchPath('/auth', path);
@@ -144,6 +163,10 @@ export default function App() {
             <Route path="/u/:id" element={<Creator />} />
             <Route path="/chat/:partner/:product" element={<Chat />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/seller" element={<Seller />} />
+            <Route path="/orders" element={<Orders />} />
+            <Route path="/ideas" element={<Ideas />} />
+            <Route path="/notifs" element={<NotifSettings />} />
             <Route path="*" element={<Home />} />
           </Routes>
           </EagerImages.Provider>

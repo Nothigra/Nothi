@@ -6,7 +6,7 @@ import { useT } from '../lib/i18n';
 import { DEMO, supabase, WEBSITE } from '../lib/supa';
 import { fetchMessages, fetchPurchases, toConversations, useQuery } from '../lib/data';
 import { openUrl, tap } from '../lib/native';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, TrendingUp, Briefcase, Lightbulb, Bell } from 'lucide-react';
 import { Avatar, CapyMark, Screen } from '../components/ui';
 
 function Item({ icon: Icon, label, sub, onClick, danger, right }) {
@@ -71,6 +71,16 @@ export default function Me() {
           <button type="button" onClick={() => nav('/inbox')}><MessageCircle size={18} /><b>{unread}</b><small>{t('in.unread')}</small></button>
         </div>
       )}
+
+      {me && (<>
+        <h4 className="group-h">{t('v2.mySpace')}</h4>
+        <div className="group">
+          <Item icon={TrendingUp} label={t('v2.seller')} sub={t('v2.sellerSub')} onClick={() => nav('/seller')} />
+          <Item icon={Briefcase} label={t('v2.orders')} sub={t('v2.ordersSub')} onClick={() => nav('/orders')} />
+          <Item icon={Lightbulb} label={t('v2.ideas')} sub={t('v2.ideasSub')} onClick={() => nav('/ideas')} />
+          <Item icon={Bell} label={t('v2.notifs')} sub={t('v2.notifsSub')} onClick={() => nav('/notifs')} />
+        </div>
+      </>)}
 
       <h4 className="group-h">{t('me.appearance')}</h4>
       <div className="group pad">

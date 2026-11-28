@@ -1,3 +1,7 @@
+import { Smartphone, Briefcase } from 'lucide-react';
+import { useServices } from './V2';
+import { openUrl } from '../lib/native';
+import { WEBSITE } from '../lib/supa';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { Search, Sparkles, Wand2, Shuffle, Palette, AudioLines, Layers, LayoutTemplate, Film, Code2, Package, BadgeCheck } from 'lucide-react';
@@ -55,6 +59,9 @@ export default function Home() {
   const featured = useMemo(() => [...all].sort((a, b) => (b.is_boosted - a.is_boosted) || ((b.popular_score || 0) - (a.popular_score || 0))).slice(0, 6), [all]);
   const trending = useMemo(() => [...all].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0) || (b.rating || 0) - (a.rating || 0)).slice(0, 10), [all]);
   const free = useMemo(() => all.filter((p) => priceOf(p) === 0).slice(0, 10), [all]);
+  const MOBILE_APPS = ['CapCut', 'Alight Motion', 'VN', 'Blurrr', 'iMovie', 'InShot', 'KineMaster'];
+  const phone = useMemo(() => all.filter((p) => (p.software || []).some((s) => MOBILE_APPS.includes(s))).slice(0, 10), [all]); // eslint-disable-line react-hooks/exhaustive-deps
+  const services = useServices();
   const cats = useMemo(() => {
     const present = new Set(all.map((p) => p.category));
     return Object.keys(CAT_ICONS).sort((a, b) => present.has(b) - present.has(a));
@@ -98,6 +105,23 @@ export default function Home() {
           <Featured items={featured} />
 
           {trending.length > 2 && <><SectionHead title={t('home.trending')} action={t('home.seeAll')} onAction={() => nav('/explore?sort=popular')} /><Shelf items={trending} /></>}
+
+          {phone.length > 0 && <><SectionHead title={<><Smartphone size={17} /> {t('h.phone')}</>} action={t('home.seeAll')} onAction={() => nav('/explore?software=CapCut')} /><Shelf items={phone} /></>}
+
+          {services.length > 0 && (
+            <>
+              <SectionHead title={<><Briefcase size={17} /> {t('h.hire')}</>} />
+              <div className="svc-rail hscroll">
+                {services.map((v) => (
+                  <button key={v.id} type="button" className="svc-chip" onClick={() => { tap(); openUrl(`${WEBSITE}/services/${v.id}`); }}>
+                    <b className="clamp2">{v.title}</b>
+                    <small>@{v.seller_username}{v.reviews_count ? ` · ★ ${Number(v.rating).toFixed(1)}` : ''}</small>
+                    <span>{t('h.from')} {Number(v.from_price)} €</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {free.length > 0 && <><SectionHead title={t('home.free')} action={t('home.seeAll')} onAction={() => nav('/explore?price=free')} /><Shelf items={free} /></>}
 

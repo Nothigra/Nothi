@@ -5,9 +5,10 @@ import { ChevronLeft, Share2, Star, Download, MessageCircle, BadgeCheck, Shoppin
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { callFn, WEBSITE } from '../lib/supa';
+import { checkout, phoneCountry, withdrawalDays, waiveAndDownload } from '../lib/v2';
 import { ago, claimFree, fetchProduct, fetchProducts, fetchPurchases, fetchReviews, invalidate, isFollowing, mediaOf, onSale, priceOf, setFollow, text, useQuery } from '../lib/data';
 import { isNative, openUrl, share, tap } from '../lib/native';
-import { Avatar, Empty, FavButton, Img, Price, Tile } from '../components/ui';
+import { Avatar, Empty, FavButton, Img, Price, Sheet, Tile } from '../components/ui';
 import { CAT_ICONS } from './Home';
 
 function Gallery({ media, title }) {
@@ -43,6 +44,9 @@ export default function Product() {
   const all = useQuery('products', fetchProducts);
   const buys = useQuery(`purchases:${me}`, () => fetchPurchases(me), { enabled: !!me });
   const [busy, setBusy] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [waive, setWaive] = useState(true);
+  const [pending, setPending] = useState(null); // purchase kept with withdrawal right
   const [more, setMore] = useState(false);
   const [solid, setSolid] = useState(false);
   const [follow, setFollowState] = useState(false);
@@ -100,8 +104,13 @@ export default function Product() {
     setBusy(true);
     try {
       if (owned) {
-        const { downloadUrl } = await callFn('generate-download-url', { productId: p.id });
-        await openUrl(downloadUrl);
+        try {
+          const { downloadUrl } = await callFn('generate-download-url', { productId: p.id });
+          await openUrl(downloadUrl);
+        } catch (err) {
+          if (err.message !== 'withdrawal_pending') throw err;
+          setPending((buys.data || []).find((b) => b.product_id === p.id) || null);
+        }
       } else if (price === 0) {
         await claimFree(me, p);
         invalidate(`purchases:${me}`);
@@ -109,10 +118,7 @@ export default function Product() {
         tap('Heavy');
         say(t('p.added'));
       } else {
-        say(t('p.paying'));
-        const { url } = await callFn('create-checkout-session', { productId: p.id });
-        await openUrl(url);
-        setTimeout(() => say(t('p.payBack')), 1500);
+        setPayOpen(true); // choose: download now, or keep the right to cancel
       }
     } catch (e) {
       if (e.message === 'auth') needLogin(); else say(e.message === 'demo' ? t('common.demo') : t('p.err'));
@@ -216,6 +222,24 @@ export default function Product() {
           <div style={{ height: 120 }} />
         </div>
       </div>
+
+      <Sheet open={payOpen} onClose={() => setPayOpen(false)} title={t('w.title')}
+        footer={<button type="button" className="btn primary block" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try { say(t('p.paying')); const { url } = await checkout([p.id], waive); setPayOpen(false); await openUrl(url); setTimeout(() => say(t('p.payBack')), 1500); }
+          catch (e) { say(e.message === 'demo' ? t('common.demo') : t('p.err')); } finally { setBusy(false); }
+        }}>{t('w.pay')} · <Price p={p} /></button>}>
+        <label className={`waive ${waive ? 'on' : ''}`}>
+          <input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} />
+          <span><b>{t('w.box')}</b><small>{waive ? t('w.on') : t('w.off', { d: withdrawalDays(phoneCountry()) })}</small></span>
+        </label>
+      </Sheet>
+      <Sheet open={!!pending} onClose={() => setPending(null)} title={t('p.download')}
+        footer={<button type="button" className="btn primary block" onClick={async () => {
+          try { const { downloadUrl } = await waiveAndDownload(pending.id, p.id); setPending(null); await openUrl(downloadUrl); } catch { say(t('p.err')); }
+        }}>{t('w.now')}</button>}>
+        <p className="muted">{t('w.pending')}</p>
+      </Sheet>
 
       <div className="buybar">
         <div className="buybar-price">

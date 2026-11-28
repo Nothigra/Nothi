@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronLeft, Heart, Star, BadgeCheck, ArrowRight } from 'lucide-react';
@@ -87,8 +88,16 @@ export function FavButton({ p, className = '' }) {
 export function Tile({ p }) {
   const nav = useNavigate();
   const { t, lang } = useT();
+  const [peek, setPeek] = useState(false);
+  const timer = useRef(null);
+  const long = useRef(false);
+  const start = () => { long.current = false; timer.current = setTimeout(() => { long.current = true; setPeek(true); }, 420); };
+  const stop = () => clearTimeout(timer.current);
   return (
-    <article className="tile" onClick={() => { tap(); nav(`/p/${p.id}`); }}>
+    <>
+    <article className="tile" onClick={() => { if (long.current) { long.current = false; return; } tap(); nav(`/p/${p.id}`); }}
+      onTouchStart={start} onTouchEnd={stop} onTouchMove={stop} onTouchCancel={stop}
+      onContextMenu={(e) => { e.preventDefault(); stop(); long.current = true; setPeek(true); }}>
       <div className="tile-media">
         <Img src={thumbOf(p)} />
         <FavButton p={p} />
@@ -103,6 +112,17 @@ export function Tile({ p }) {
         {p.creator_username && <span className="by">@{p.creator_username}{p.creator_is_pro && <BadgeCheck size={12} />}</span>}
       </div>
     </article>
+    {/* long press: a quick look, without leaving the list (no vibration) */}
+    <Sheet open={peek} onClose={() => setPeek(false)}
+      footer={<button type="button" className="btn primary block" onClick={() => { setPeek(false); nav(`/p/${p.id}`); }}>{t('pv.open')}<span className="sq"><ArrowRight size={17} /></span></button>}>
+      <div className="peek">
+        <Img src={thumbOf(p)} className="peek-img" eager />
+        <div className="peek-row"><h3>{text(p.title, lang)}</h3><FavButton p={p} className="inline" /></div>
+        <div className="peek-row"><Price p={p} big />{p.creator_username && <span className="by">@{p.creator_username}</span>}</div>
+        {(p.software || []).length > 0 && <div className="peek-sw">{p.software.slice(0, 4).map((s) => <span key={s}>{s}</span>)}</div>}
+      </div>
+    </Sheet>
+    </>
   );
 }
 
@@ -213,7 +233,11 @@ export function Screen({ title, right, back = false, onRefresh, children, classN
       <div className="scroll" ref={ref} onScroll={onScroll} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         {onRefresh && (
           <div className={`ptr ${busy ? 'busy' : ''}`} style={{ height: pull, opacity: Math.min(1, pull / 50) }}>
-            <span className="spinner" style={{ transform: `rotate(${pull * 4}deg)` }} />
+            {/* the capybara glides on the ice while it refreshes */}
+            <span className="ptr-capy" style={busy ? undefined : { transform: `translateX(${(pull - 55) * 0.9}px) rotate(${(pull - 55) / 6}deg)` }}>
+              <CapyMark size={30} stroke={3} />
+            </span>
+            <span className="ptr-ice" />
           </div>
         )}
         {!back && title && <h1 className="big-title">{title}</h1>}
@@ -231,7 +255,8 @@ export function Sheet({ open, onClose, title, children, footer }) {
   const y0 = useRef(null);
   useEffect(() => (open ? onBack(onClose) : undefined), [open, onBack, onClose]);
   if (!open) return null;
-  return (
+  // drawn at the top of the app, so it always covers the tab bar
+  return createPortal(
     <div className="sheet-scrim" onClick={onClose}>
       <div className="sheet" style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: dy ? 'none' : undefined }}
         onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
@@ -245,7 +270,8 @@ export function Sheet({ open, onClose, title, children, footer }) {
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-foot">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.app') || document.body,
   );
 }
 
