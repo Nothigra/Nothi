@@ -49,7 +49,7 @@
 
   --color-text-primary: #0A1824;
   --color-text-secondary: #2F4456;
-  --color-text-tertiary: #566C7D;
+  --color-text-tertiary: #4A6072;
 
   --color-accent: #0C2233;
   --color-accent-hover: #183A52;
@@ -96,7 +96,7 @@
 
   --color-text-primary: #E6F6FA;
   --color-text-secondary: #8BA6B0;
-  --color-text-tertiary: #5C7883;
+  --color-text-tertiary: #7895A1;
 
   --color-accent: #FFFFFF;
   --color-accent-hover: #E3EEF2;
@@ -608,7 +608,7 @@ html.mono {
   --color-border-strong: rgba(255, 255, 255, 0.18);
   --color-text-primary: #F2F2F2;
   --color-text-secondary: #A3A3A3;
-  --color-text-tertiary: #6E6E6E;
+  --color-text-tertiary: #8C8C8C;
   --color-accent: #FFFFFF;
   --color-accent-hover: #E6E6E6;
   --color-accent-subtle: rgba(255, 255, 255, 0.07);

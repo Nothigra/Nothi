@@ -9,6 +9,7 @@ import { getUserPurchases, getPublicProducts, requestDownloadUrl } from '../api/
 import { getLocalizedString } from '../utils/i18nHelpers';
 import './DownloadsPage.css';
 import { downloadFile } from '../lib/native';
+import tx from '../lib/tx';
 
 export default function DownloadsPage() {
   const { t, i18n } = useTranslation();
@@ -112,8 +113,8 @@ export default function DownloadsPage() {
             return (
               <div key={download.id} className="download-card glass-card p-xl text-center" style={{ border: '2px dashed var(--color-border)' }}>
                  <div className="flex-center mb-md"><ShoppingBag size={24} className="text-muted" /></div>
-                 <h3 className="font-bold mb-xs text-secondary">Product Unavailable</h3>
-                 <p className="text-muted text-sm mb-md">This product is no longer available.</p>
+                 <h3 className="font-bold mb-xs text-secondary">{tx('Product Unavailable')}</h3>
+                 <p className="text-muted text-sm mb-md">{tx('This product is no longer available.')}</p>
                  <span className="text-muted text-sm block mb-md">{t('purchases.purchaseDate')}: {formatDate(download.purchased_at)}</span>
                  <button className="btn btn-primary w-full flex-center gap-sm" disabled>
                    <CloudDownload size={18} /> Unavailable

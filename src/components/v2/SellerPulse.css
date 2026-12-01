@@ -23,3 +23,13 @@ html.mono .spulse-away { background: #0b0b0b; }
 .spulse-live-nums span { font-size: 13px; color: var(--color-text-secondary); }
 .spulse-card { width: 160px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
 @media (prefers-reduced-motion: reduce) { .spulse-live.bump, .spulse-dot svg { animation: none; } }
+/* phone: nothing can push the card wider than the screen */
+.spulse > * { min-width: 0; }
+.spulse-live-nums { min-width: 0; }
+.spulse-live-nums b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .spulse-live { flex-wrap: wrap; padding: 14px; gap: 10px; }
+  .spulse-dot { flex-basis: calc(100% - 52px); }
+  .spulse-live-nums { order: 3; flex-basis: 100%; }
+  .spulse-live-nums b { font-size: 18px; text-align: left; }
+}

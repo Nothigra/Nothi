@@ -15,6 +15,7 @@ import PageFallback from '../common/PageFallback';
 import { useScreenTitleFor } from '../../lib/screenTitle';
 import { startChat, useChat } from '../../lib/chatStore';
 import './AppShell.css';
+import tx from '../../lib/tx';
 
 /**
  * AppShell — the mobile app's chrome (Capacitor build only).
@@ -319,7 +320,7 @@ export default function AppShell() {
             </button>
           )}
           {pathname === '/me' && isAuthenticated && (
-            <Link to="/menu" className="app-icon-btn" aria-label="Settings" onClick={() => tap()}><Settings size={21} /></Link>
+            <Link to="/menu" className="app-icon-btn" aria-label={tx('Settings')} onClick={() => tap()}><Settings size={21} /></Link>
           )}
         </div>
       </header>

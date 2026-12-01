@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import './ProductCard.css';
 
 import ProBadge from '../common/ProBadge';
+import tx from '../../lib/tx';
 const CAT_STYLES = {
   'presets': { var: '--cat-presets', Icon: Sliders },
   'transitions': { var: '--cat-transitions', Icon: MoveRight },
@@ -144,7 +145,7 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove }) {
           />
         )}
         {previewVideo && !previewing && (
-          <span className="video-badge" aria-label="Has a video preview"><Play size={11} fill="currentColor" /></span>
+          <span className="video-badge" aria-label={tx('Has a video preview')}><Play size={11} fill="currentColor" /></span>
         )}
         <div className="category-badge">
           {t(`categories.${catKey}`, { defaultValue: product.category })}
@@ -204,7 +205,7 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove }) {
               <span className="review-count">({reviewCount})</span>
             </div>
           ) : (
-            <span className="product-new">New</span>
+            <span className="product-new">{tx('New')}</span>
           )}
         </div>
       </div>

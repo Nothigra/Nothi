@@ -12,6 +12,7 @@ import { tap, notify, openExternal } from '../../lib/native';
 import AppSheet from './AppSheet';
 import './AppChat.css';
 import { openAttachment, useAttachmentUrl } from '../../lib/attachments';
+import tx from '../../lib/tx';
 
 function ChatImage({ url, onOpen }) {
   const src = useAttachmentUrl(url);
@@ -172,7 +173,7 @@ export default function AppChatPage() {
             </div>
             {g.lastOfRun && (
               <div className={`bubble-meta ${g.m.mine ? 'mine' : ''}`}>
-                {g.m.failed ? <span className="bubble-failed">Not sent · tap to retry</span> : (
+                {g.m.failed ? <span className="bubble-failed">{tx('Not sent · tap to retry')}</span> : (
                   <>
                     {time(g.m.createdAt)}
                     {g.m.mine && !g.m.pending && lastMineRead?.id === g.m.id && (g.m.read ? <> · <CheckCheck size={13} /> Seen</> : <> · <Check size={13} /></>)}
@@ -190,7 +191,7 @@ export default function AppChatPage() {
           {error && <p className="chat-error">{error}</p>}
           <div className="chat-composer-row">
             <input ref={fileRef} type="file" className="hidden" onChange={attach} />
-            <button type="button" className="chat-icon-btn" aria-label="Attach a file" disabled={uploading} onClick={() => { tap(); fileRef.current?.click(); }}>
+            <button type="button" className="chat-icon-btn" aria-label={tx('Attach a file')} disabled={uploading} onClick={() => { tap(); fileRef.current?.click(); }}>
               {uploading ? <Loader2 size={20} className="spin" /> : <Paperclip size={20} />}
             </button>
             <textarea
@@ -216,11 +217,11 @@ export default function AppChatPage() {
         </div>
       )}
 
-      <AppSheet open={!!failedMenu} onClose={() => setFailedMenu(null)} title="Message not sent">
+      <AppSheet open={!!failedMenu} onClose={() => setFailedMenu(null)} title={tx('Message not sent')}>
         {failedMenu && (
           <>
-            <button type="button" className="app-sheet-row" onClick={() => { retryFailed(conv, failedMenu.id); setFailedMenu(null); }}><RotateCcw size={19} /> Try again</button>
-            <button type="button" className="app-sheet-row danger" onClick={() => { dropFailed(failedMenu.id); setFailedMenu(null); }}><Trash2 size={19} /> Delete</button>
+            <button type="button" className="app-sheet-row" onClick={() => { retryFailed(conv, failedMenu.id); setFailedMenu(null); }}><RotateCcw size={19} /> {tx('Try again')}</button>
+            <button type="button" className="app-sheet-row danger" onClick={() => { dropFailed(failedMenu.id); setFailedMenu(null); }}><Trash2 size={19} /> {tx('Delete')}</button>
           </>
         )}
       </AppSheet>

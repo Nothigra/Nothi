@@ -8,6 +8,7 @@ import { getLocalizedString } from '../../utils/i18nHelpers';
 import { tap } from '../../lib/native';
 import './AppPages.css';
 import './AppChat.css';
+import tx from '../../lib/tx';
 
 function when(iso) {
   if (!iso) return '';
@@ -67,7 +68,7 @@ export default function AppConversationsPage() {
       {conversations.length > 3 && (
         <label className="app-search-field chat-search">
           <Search size={17} />
-          <input type="search" placeholder="Search messages" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder={tx('Search messages')} value={q} onChange={(e) => setQ(e.target.value)} />
           {q && <button type="button" className="app-search-clear" aria-label="Clear" onClick={() => setQ('')}><X size={15} /></button>}
         </label>
       )}
@@ -75,8 +76,8 @@ export default function AppConversationsPage() {
       {conversations.length === 0 ? (
         <div className="app-empty-card">
           <span className="app-empty-icon"><MessageCircle size={26} /></span>
-          <h3>No messages yet</h3>
-          <p>Questions about a product you own, or from your buyers, land here. You'll get a notification for each new message.</p>
+          <h3>{tx('No messages yet')}</h3>
+          <p>{tx('Questions about a product you own, or from your buyers, land here. You\'ll get a notification for each new message.')}</p>
         </div>
       ) : list.length === 0 ? (
         <p className="app-quiet">No conversation matches “{q}”.</p>

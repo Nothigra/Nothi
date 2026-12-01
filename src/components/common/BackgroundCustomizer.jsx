@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import ColorPicker from './ColorPicker';
 import './BackgroundCustomizer.css';
 import { Check } from 'lucide-react';
+import tx from '../../lib/tx';
 
 const GRADIENT_PRESETS = [
   { name: 'Ocean', colorA: '#0284C7', colorB: '#0369A1', angle: 135 },
@@ -58,7 +59,7 @@ export default function BackgroundCustomizer({ value, onChange }) {
           className={`bg-type-btn ${activeTab === 'solid' ? 'active' : ''}`}
           onClick={() => handleTypeChange('solid')}
         >
-          Solid Color
+          {tx('Solid Color')}
         </button>
         <button 
           className={`bg-type-btn ${activeTab === 'gradient' ? 'active' : ''}`}
@@ -71,12 +72,12 @@ export default function BackgroundCustomizer({ value, onChange }) {
       {activeTab === 'solid' && (
         <div className="bg-solid-editor">
           <div className="flex items-center justify-between p-lg border border-border rounded-xl bg-bg-secondary mb-md">
-            <span className="text-base font-semibold">Current Color</span>
+            <span className="text-base font-semibold">{tx('Current Color')}</span>
             <button 
               className={`w-12 h-12 rounded-xl border border-border shadow-sm flex items-center justify-center transition-all cursor-pointer ${activePicker === 'solid' ? 'ring-2 ring-accent scale-105' : 'hover:scale-105'}`}
               style={{ backgroundColor: solidColor }}
               onClick={() => setActivePicker(activePicker === 'solid' ? null : 'solid')}
-              title="Click to edit color"
+              title={tx('Click to edit color')}
             />
           </div>
           {activePicker === 'solid' && (
@@ -110,20 +111,20 @@ export default function BackgroundCustomizer({ value, onChange }) {
                 onClick={() => setActivePicker(activePicker === 'gradientA' ? null : 'gradientA')}
               >
                 <div className="stop-color" style={{ backgroundColor: gradient.colorA }}></div>
-                <span className="text-sm font-semibold">Color A</span>
+                <span className="text-sm font-semibold">{tx('Color A')}</span>
               </button>
               <button 
                 className={`stop-btn ${activePicker === 'gradientB' ? 'active' : ''}`}
                 onClick={() => setActivePicker(activePicker === 'gradientB' ? null : 'gradientB')}
               >
                 <div className="stop-color" style={{ backgroundColor: gradient.colorB }}></div>
-                <span className="text-sm font-semibold">Color B</span>
+                <span className="text-sm font-semibold">{tx('Color B')}</span>
               </button>
             </div>
             
             <div className="angle-selector">
               <div className="flex justify-between items-center mb-xs">
-                <span className="text-sm font-semibold text-secondary">Gradient Angle</span>
+                <span className="text-sm font-semibold text-secondary">{tx('Gradient Angle')}</span>
                 <span className="text-sm font-mono">{gradient.angle}°</span>
               </div>
               <input 

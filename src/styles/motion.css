@@ -102,3 +102,21 @@ img.nl-img.nl-img-ok { opacity: 1; }
   }
   img.nl-img { opacity: 1; transition: none; }
 }
+
+/* ---- Rows that scroll sideways fade at the edge that still has more ---- */
+@property --sf-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --sf-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes nothi-scroll-fade { from { --sf-l: 0px; --sf-r: 32px; } 6% { --sf-l: 32px; } 94% { --sf-r: 32px; } to { --sf-l: 32px; --sf-r: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .hub-tabs, .marketplace-cats, .filter-pills-row, .tab-nav-container, .app-chips, .app-rail-track, .shop-tabs {
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--sf-l), #000 calc(100% - var(--sf-r)), transparent 100%);
+    animation: nothi-scroll-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+/* ---- Phone: keep the end of every page clear of the floating bottom bar ---- */
+@media (max-width: 768px) {
+  .app-col:not(.is-dash) { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .dashboard-content-area { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
+}

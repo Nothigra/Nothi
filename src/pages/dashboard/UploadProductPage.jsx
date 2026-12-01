@@ -32,6 +32,7 @@ import {
   formatEur, MIN_SALE_PRICE, toDateInputValue, todayInputValue,
   validatePromo, promoPayload, BOOST_PLANS, ALLOWED_EXTENSIONS, fileFacts,
 } from '../../lib/productPublishing';
+import tx from '../../lib/tx';
 
 export default function UploadProductPage() {
   const navigate = useNavigate();
@@ -58,7 +59,7 @@ export default function UploadProductPage() {
     title: '',
     description: '',
     price: '',
-    category: CATEGORIES[0].id,
+    category: '',
     software: [],
     style: [],
     videoUrl: '',
@@ -436,48 +437,24 @@ export default function UploadProductPage() {
       {/* Page Header */}
       <div className="dashboard-page-header mb-xl">
         <div>
-          <h1 className="dashboard-title">{isEditing ? 'Edit Product' : 'Publish New Product'}</h1>
-          <p className="dashboard-subtitle">Create a professional listing to start selling.</p>
-        </div>
-      </div>
-
-      {/* Progress Steps */}
-      <div className="up-progress hidden md:flex">
-        <div className={`up-step ${hasGeneral ? 'completed' : 'active'}`}>
-          <div className="up-step-dot">{hasGeneral ? <Check size={14} /> : 1}</div>
-          <span className="up-step-label">General</span>
-        </div>
-        <div className={`up-step ${hasMedia ? 'completed' : (currentStep === 2 ? 'active' : '')}`}>
-          <div className="up-step-dot">{hasMedia ? <Check size={14} /> : 2}</div>
-          <span className="up-step-label">Media</span>
-        </div>
-        <div className={`up-step ${hasFiles ? 'completed' : (currentStep === 3 ? 'active' : '')}`}>
-          <div className="up-step-dot">{hasFiles ? <Check size={14} /> : 3}</div>
-          <span className="up-step-label">Files</span>
-        </div>
-        <div className={`up-step ${hasPricing ? 'completed' : (currentStep === 4 ? 'active' : '')}`}>
-          <div className="up-step-dot">{hasPricing ? <Check size={14} /> : 4}</div>
-          <span className="up-step-label">Pricing</span>
-        </div>
-        <div className={`up-step ${currentStep === 5 ? 'active' : ''}`}>
-          <div className="up-step-dot">5</div>
-          <span className="up-step-label">Publish</span>
+          <h1 className="dashboard-title">{isEditing ? tx('Edit Product') : tx('Publish an asset')}</h1>
+          <p className="dashboard-subtitle">{tx('Create a professional listing to start selling.')}</p>
         </div>
       </div>
 
       {atProductLimit && (
         <div className="max-w-3xl mx-auto mb-lg p-lg rounded-xl border border-border bg-bg-card flex flex-col gap-sm" role="alert">
-          <strong>You've reached the {MAX_PRODUCTS}-product limit of the Free plan.</strong>
-          <span className="text-secondary text-sm">Upgrade to Pro to publish unlimited products, upload files up to {formatFileSize(PLAN_LIMITS.pro.maxFileSizeMB)} and get monthly boosts.</span>
-          {!isNativeApp && <Link to="/pricing" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>See Pro</Link>}
+          <strong>{tx('You reached the {{n}}-asset limit of the free plan.', { n: MAX_PRODUCTS })}</strong>
+          <span className="text-secondary text-sm">{tx('Go Pro to publish without limit, send files up to {{size}} and get boosts every month.', { size: formatFileSize(PLAN_LIMITS.pro.maxFileSizeMB) })}</span>
+          {!isNativeApp && <Link to="/pricing" className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>{tx('See Pro')}</Link>}
         </div>
       )}
 
       {v2Ready && shopStatus !== 'ready' && <div className="max-w-3xl mx-auto mb-lg"><ShopNeeded status={shopStatus} /></div>}
       {draftRestored && (
         <div className="max-w-3xl mx-auto mb-lg v2-card" style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'space-between' }}>
-          <span className="text-sm">Draft restored from this device.</span>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => { localStorage.removeItem('nothi-upload-draft'); window.location.reload(); }}>Start over</button>
+          <span className="text-sm">{tx('Draft restored from this device.')}</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => { localStorage.removeItem('nothi-upload-draft'); window.location.reload(); }}>{tx('Start over')}</button>
         </div>
       )}
       <form className="max-w-3xl mx-auto flex flex-col gap-xl" onSubmit={handleSubmit} noValidate>
@@ -486,32 +463,32 @@ export default function UploadProductPage() {
         <div className="up-section">
           <div className="up-section-header">
             <div className="up-section-icon"><Type size={16} /></div>
-            <h3>General Information</h3>
+            <h3>{tx('General Information')}</h3>
           </div>
 
           <div className="up-field">
             <Input
               type="text"
               name="title"
-              placeholder="Product Title (e.g. Ultimate UI Kit 2026) *"
+              placeholder={tx('Product Title (e.g. Ultimate UI Kit 2026) *')}
               value={formData.title || ''}
               onChange={handleChange}
-              error={showValidationErrors && formData.title.length <= 2 ? "Title needs at least 3 characters" : null}
+              error={showValidationErrors && formData.title.length <= 2 ? tx('Title needs at least 3 characters') : null}
               required
             />
           </div>
 
           <div className="up-field">
             <div className="flex justify-end mb-xs">
-              <span className="text-xs text-secondary">Descriptions over 150 words convert 20% better.</span>
+              <span className="text-xs text-secondary">{tx('Descriptions over 150 words convert 20% better.')}</span>
             </div>
             <Textarea
               name="description"
               minRows={8}
-              placeholder="Description * (What's included? Who is it for?)"
+              placeholder={tx('Description * (What\'s included? Who is it for?)')}
               value={formData.description || ''}
               onChange={handleChange}
-              error={showValidationErrors && formData.description.length === 0 ? "Description is required" : null}
+              error={showValidationErrors && formData.description.length === 0 ? tx('Description is required') : null}
               required
             />
           </div>
@@ -523,8 +500,8 @@ export default function UploadProductPage() {
                 min="0"
                 currency="EUR"
                 currencies={[{ value: 'EUR', label: 'EUR', symbol: '€' }]}
-                hint="Prices are set and charged in euros (EUR)."
-                placeholder="Product Price *"
+                hint={tx('Prices are set and charged in euros (EUR).')}
+                placeholder={tx('Product Price *')}
                 value={formData.price}
                 onChange={handlePriceChange}
                 required
@@ -534,26 +511,26 @@ export default function UploadProductPage() {
             {revenue.gross > 0 && (
               <div className="up-revenue mt-md" style={{ maxWidth: 360 }}>
                 <div className="up-revenue-row text-sm text-secondary">
-                  <span>Platform fee (5%):</span>
+                  <span>{tx('Platform fee (5%):')}</span>
                   <span className="text-danger">-{formatEur(revenue.commission)}</span>
                 </div>
                 <div className="up-revenue-row text-sm text-secondary">
-                  <span>Estimated Stripe fee (~1.5% + €0.25):</span>
+                  <span>{tx('Estimated Stripe fee (~1.5% + €0.25):')}</span>
                   <span className="text-danger">-{formatEur(revenue.stripeFee)}</span>
                 </div>
                 <div className="up-revenue-row total mt-xs pt-xs border-t border-border">
-                  <span className="font-bold text-primary">You'll receive approximately:</span>
+                  <span className="font-bold text-primary">{tx('You\'ll receive approximately:')}</span>
                   <span className="text-success font-bold">{formatEur(revenue.net)}</span>
                 </div>
                 
                 <p className="mt-sm text-xs text-tertiary leading-relaxed">
-                  *Note: This is an estimate. Exact Stripe fees are confirmed at the time of purchase and may vary slightly by the buyer's card type and country.
+                  {tx('*Note: This is an estimate. Exact Stripe fees are confirmed at the time of purchase and may vary slightly by the buyer\'s card type and country.')}
                 </p>
 
                 {revenue.net <= 0 && (
                   <div className="mt-sm flex items-start gap-xs text-xs text-danger">
                     <AlertCircle size={14} className="shrink-0 mt-xs" />
-                    <p>Price is too low to cover fixed transaction fees. Please increase.</p>
+                    <p>{tx('Price is too low to cover fixed transaction fees. Please increase.')}</p>
                   </div>
                 )}
               </div>
@@ -562,7 +539,7 @@ export default function UploadProductPage() {
             {parseFloat(formData.price) > 0 && (
               <div className="up-promo mt-lg" style={{ maxWidth: 360 }}>
                 <Toggle
-                  label="Put this product on sale"
+                  label={tx('Put this product on sale')}
                   checked={formData.promoEnabled}
                   onChange={(e) => {
                     setPromoError('');
@@ -577,7 +554,7 @@ export default function UploadProductPage() {
                       min={MIN_SALE_PRICE}
                       currency="EUR"
                       currencies={[{ value: 'EUR', label: 'EUR', symbol: '€' }]}
-                      placeholder="Sale price *"
+                      placeholder={tx('Sale price *')}
                       value={formData.salePrice}
                       onChange={(e) => {
                         setPromoError('');
@@ -593,14 +570,14 @@ export default function UploadProductPage() {
                     />
                     <Input
                       type="date"
-                      label="Ends on (optional)"
+                      label={tx('Ends on (optional)')}
                       value={formData.saleEndsAt}
                       min={todayInputValue()}
                       onChange={(e) => {
                         setPromoError('');
                         setFormData(prev => ({ ...prev, saleEndsAt: e.target.value }));
                       }}
-                      hint={formData.saleEndsAt ? 'The sale stops at the end of this day.' : 'Leave empty to keep the sale running until you turn it off.'}
+                      hint={formData.saleEndsAt ? tx('The sale stops at the end of this day.') : tx('Leave empty to keep the sale running until you turn it off.')}
                     />
                   </div>
                 )}
@@ -618,35 +595,35 @@ export default function UploadProductPage() {
                 software: formData.software.length === 0 && ANY_SOFTWARE_CATEGORIES.includes(val) ? [SOFTWARE_ALL] : formData.software,
               })}
               options={CATEGORIES.map(c => ({ value: c.id, label: c.name }))}
-              placeholder="Select Category *"
+              placeholder={tx('Select Category *')}
               searchable={true}
-              error={showValidationErrors && !formData.category ? "Category is required" : null}
+              error={showValidationErrors && !formData.category ? tx('Category is required') : null}
             />
           </div>
 
           <div className="up-field">
-            <div className="up-field-label">Software Compatibility</div>
+            <div className="up-field-label">{tx('Software Compatibility')}</div>
             <Select
               multiple={true}
               searchable={true}
               value={formData.software}
               onChange={(val) => setFormData({...formData, software: toggleSoftwareSelection(val, formData.software)})}
               options={[{ value: SOFTWARE_ALL, label: `${SOFTWARE_ALL_LABEL} (SFX, music, images…)` }, ...SOFTWARE_LIST.map(sw => ({ value: sw, label: sw }))]}
-              placeholder="Select software tools..."
-              error={showValidationErrors && formData.software.length === 0 ? "Software is required" : null}
+              placeholder={tx('Select software tools...')}
+              error={showValidationErrors && formData.software.length === 0 ? tx('Software is required') : null}
             />
           </div>
 
           <div className="up-field">
-            <div className="up-field-label">Style of Editing</div>
+            <div className="up-field-label">{tx('Style of Editing')}</div>
             <Select
               multiple={true}
               searchable={true}
               value={formData.style}
               onChange={(val) => setFormData({...formData, style: toggleStyleSelection(val, formData.style)})}
               options={[{ value: STYLE_ALL, label: STYLE_ALL_LABEL }, ...STYLE_LIST.map(st => ({ value: st, label: st }))]}
-              placeholder="Select editing styles..."
-              error={showValidationErrors && formData.style.length === 0 ? "Style is required" : null}
+              placeholder={tx('Select editing styles...')}
+              error={showValidationErrors && formData.style.length === 0 ? tx('Style is required') : null}
             />
           </div>
         </div>
@@ -655,10 +632,10 @@ export default function UploadProductPage() {
         <div className="up-section">
           <div className="up-section-header">
             <div className="up-section-icon"><ImageIcon size={16} /></div>
-            <h3>Media & Assets</h3>
+            <h3>{tx('Media & Assets')}</h3>
           </div>
           <div className="up-field">
-            <div className="up-field-label">Gallery Images & Videos</div>
+            <div className="up-field-label">{tx('Gallery Images & Videos')}</div>
             <MediaUploader mediaItems={mediaItems} setMediaItems={setMediaItems} />
             {mediaError && <p className="text-sm text-danger mt-sm font-medium flex items-center gap-xs"><AlertCircle size={14}/> {mediaError}</p>}
           </div>
@@ -666,7 +643,7 @@ export default function UploadProductPage() {
           {/* Product File Upload */}
           <div className="up-field">
             <div className="up-field-label">
-              Product File <span style={{ fontWeight: 400, color: 'var(--color-text-tertiary)' }}>(The asset they buy)</span>
+              {tx('Product File')} <span style={{ fontWeight: 400, color: 'var(--color-text-tertiary)' }}>{tx('(The asset they buy)')}</span>
             </div>
             
             <div 
@@ -694,8 +671,8 @@ export default function UploadProductPage() {
                   <div className="up-dropzone-icon">
                     <File size={24} />
                   </div>
-                  <p className="up-dropzone-title">Upload your digital product</p>
-                  <p className="up-dropzone-sub">.ZIP, .MP4, .CUBE, .AEP, etc.</p>
+                  <p className="up-dropzone-title">{tx('Upload your digital product')}</p>
+                  <p className="up-dropzone-sub">{tx('.ZIP, .MP4, .CUBE, .AEP, etc.')}</p>
                 </>
               )}
               <input 
@@ -720,7 +697,7 @@ export default function UploadProductPage() {
             {isFileUploading && fileUploadProgress > 0 && fileUploadProgress < 100 && (
               <div className="mt-sm">
                 <div className="flex justify-between text-xs text-secondary mb-xs">
-                  <span>Uploading file...</span>
+                  <span>{tx('Uploading file...')}</span>
                   <span>{fileUploadProgress}%</span>
                 </div>
                 <div style={{ height: 4, borderRadius: 2, background: 'var(--color-bg-secondary)' }}>
@@ -746,8 +723,8 @@ export default function UploadProductPage() {
             <div className="flex items-center gap-sm flex-1">
               <div className="up-section-icon"><Rocket size={16} /></div>
               <div className="flex flex-col">
-                <h3>Boost Visibility</h3>
-                <span className="text-xs text-secondary mt-[2px] font-normal">Optional • Increase marketplace exposure</span>
+                <h3>{tx('Boost Visibility')}</h3>
+                <span className="text-xs text-secondary mt-[2px] font-normal">{tx('Optional • Increase marketplace exposure')}</span>
               </div>
             </div>
             <ChevronDown 
@@ -800,7 +777,12 @@ export default function UploadProductPage() {
 
         {/* ─── Footer Actions ─── */}
         <div className="up-footer" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
+          <div className="flex flex-col gap-xs">
+            {!canPublish && !publishError && (
+              <span className="text-secondary text-sm">
+                {tx('Still missing:')} {[!hasGeneral && tx('title, description, category, software and style'), !hasMedia && tx('one picture'), !hasFiles && tx('the file'), !hasPricing && tx('the price')].filter(Boolean).join(' · ')}
+              </span>
+            )}
             {publishError && (
               <span className="text-danger text-sm font-medium flex items-center gap-xs">
                 <AlertCircle size={16} /> {publishError}
@@ -814,14 +796,14 @@ export default function UploadProductPage() {
             style={!canPublish ? { filter: 'grayscale(100%)', opacity: 0.7, cursor: 'pointer' } : {}}
           >
             {isFileUploading
-              ? 'Uploading file…'
+              ? tx('Uploading file...')
               : isSubmitting
-              ? 'Publishing…'
+              ? tx('Publishing…')
               : selectedBoost === 'none'
-              ? 'Publish Product'
+              ? tx('Publish')
               : IS_PRO
-              ? 'Publish & use 1 Pro boost'
-              : `Publish & Pay ${formatEur(BOOST_PLANS.find(p => p.id === selectedBoost).price)}`
+              ? tx('Publish & use 1 Pro boost')
+              : tx('Publish & pay {{price}}', { price: formatEur(BOOST_PLANS.find(p => p.id === selectedBoost).price) })
             }
           </button>
         </div>

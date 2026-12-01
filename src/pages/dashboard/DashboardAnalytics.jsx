@@ -8,6 +8,7 @@ import { getSellerAnalytics } from '../../api/analyticsApi';
 import AdvancedAnalytics from '../../components/dashboard/AdvancedAnalytics';
 import { isPro } from '../../config/plans';
 import './DashboardProducts.css';
+import tx from '../../lib/tx';
 
 const RANGES = ['Today', '7d', '30d', '90d', '12m', 'All'];
 // Advanced analytics works on a rolling window (max 365 days).
@@ -63,8 +64,8 @@ export default function DashboardAnalytics() {
     <div className="dashboard-analytics pb-2xl">
       <div className="dashboard-page-header flex flex-col md:flex-row md:items-end justify-between mb-xl">
         <div>
-          <h1 className="dashboard-title">Analytics Overview</h1>
-          <p className="dashboard-subtitle">Track your store performance and traffic.</p>
+          <h1 className="dashboard-title">{tx('Analytics Overview')}</h1>
+          <p className="dashboard-subtitle">{tx('Track your store performance and traffic.')}</p>
         </div>
         
         <div className="flex flex-col md:flex-row gap-md items-start md:items-center mt-md md:mt-0">
@@ -91,11 +92,11 @@ export default function DashboardAnalytics() {
           <h3 className="text-3xl font-bold font-display">{formatPrice(totalRevenue)}</h3>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Orders</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('Orders')}</p>
           <h3 className="text-3xl font-bold font-display">{totalOrders}</h3>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Views</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('Views')}</p>
           <h3 className="text-3xl font-bold font-display">{totalViews}</h3>
         </div>
         <div className="premium-stat-card">
@@ -107,7 +108,7 @@ export default function DashboardAnalytics() {
       {/* Revenue Chart */}
       <div className="settings-card mb-xl m-0">
         <div className="card-header border-b border-border pb-md mb-lg">
-          <h3 className="card-title text-lg">Revenue Over Time</h3>
+          <h3 className="card-title text-lg">{tx('Revenue Over Time')}</h3>
         </div>
         {loading ? (
           <div className="flex items-center justify-center py-2xl">
@@ -138,8 +139,8 @@ export default function DashboardAnalytics() {
         ) : (
           <div className="flex flex-col items-center justify-center text-center py-2xl px-lg" style={{ minHeight: '240px' }}>
             <BarChart3 size={32} className="text-tertiary mb-md" />
-            <p className="font-semibold mb-xs">No sales yet</p>
-            <p className="text-sm text-secondary">Your revenue chart will appear here once you make your first sale.</p>
+            <p className="font-semibold mb-xs">{tx('No sales yet')}</p>
+            <p className="text-sm text-secondary">{tx('Your revenue chart will appear here once you make your first sale.')}</p>
           </div>
         )}
       </div>
@@ -149,7 +150,7 @@ export default function DashboardAnalytics() {
         {/* Traffic Sources */}
         <div className="settings-card m-0">
           <div className="card-header pb-md border-b border-border">
-            <h3 className="card-title text-base flex items-center gap-sm"><Globe size={18} className="text-secondary" /> Traffic Sources</h3>
+            <h3 className="card-title text-base flex items-center gap-sm"><Globe size={18} className="text-secondary" /> {tx('Traffic Sources')}</h3>
           </div>
           {totalSourceViews > 0 ? (
             <div className="card-body pt-md px-md pb-md">
@@ -170,7 +171,7 @@ export default function DashboardAnalytics() {
             </div>
           ) : (
             <div className="card-body flex flex-col items-center justify-center text-center py-xl px-lg text-secondary text-sm">
-              No visits recorded yet for this period.
+              {tx('No visits recorded yet for this period.')}
             </div>
           )}
         </div>
@@ -200,7 +201,7 @@ export default function DashboardAnalytics() {
             </div>
           ) : (
             <div className="card-body flex flex-col items-center justify-center text-center py-xl px-lg text-secondary text-sm">
-              No visits recorded yet for this period.
+              {tx('No visits recorded yet for this period.')}
             </div>
           )}
         </div>
@@ -209,7 +210,7 @@ export default function DashboardAnalytics() {
       {/* Top Products */}
       <div className="settings-card m-0">
         <div className="card-header pb-md border-b border-border">
-          <h3 className="card-title text-base">Top Products</h3>
+          <h3 className="card-title text-base">{tx('Top Products')}</h3>
         </div>
         {topProducts.length > 0 ? (
           <div className="card-body p-0">

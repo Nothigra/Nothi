@@ -26,9 +26,13 @@ const CURRENCY_SYMBOLS = {
 // cards rendered), so each one is built once and reused.
 const EUR_FORMAT = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: BASE_CURRENCY });
 const formatters = new Map();
+// Prices are written the way the site language writes them: "12,99 €" in French, "€12.99" in English.
+const LOCALES = { fr: 'fr-BE', en: 'en-IE', es: 'es-ES' };
 function currencyFormatter(currency) {
-  let f = formatters.get(currency);
-  if (!f) { f = new Intl.NumberFormat('en-US', { style: 'currency', currency }); formatters.set(currency, f); }
+  const lang = (document.documentElement.getAttribute('lang') || 'en').slice(0, 2);
+  const key = `${lang}:${currency}`;
+  let f = formatters.get(key);
+  if (!f) { f = new Intl.NumberFormat(LOCALES[lang] || 'en-IE', { style: 'currency', currency }); formatters.set(key, f); }
   return f;
 }
 

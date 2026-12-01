@@ -9,6 +9,7 @@ import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import { getLocalizedString } from '../../utils/i18nHelpers';
 import { downloadFile, tap, notify } from '../../lib/native';
 import AppSheet from './AppSheet';
+import tx from '../../lib/tx';
 
 const cacheKeyFor = (id) => `nothi-library-${id}`;
 function readCache(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
@@ -78,9 +79,9 @@ export default function AppLibraryPanel() {
     return (
       <div className="app-empty-card">
         <span className="app-empty-icon"><ShoppingBag size={26} /></span>
-        <h3>Your library is empty</h3>
-        <p>Assets you get on Nothi — free or bought on the website — show up here, ready to download.</p>
-        <Link to="/marketplace" className="app-pill-btn" onClick={() => tap()}>Browse assets</Link>
+        <h3>{tx('Your library is empty')}</h3>
+        <p>{tx('Assets you get on Nothi — free or bought on the website — show up here, ready to download.')}</p>
+        <Link to="/marketplace" className="app-pill-btn" onClick={() => tap()}>{tx('Browse assets')}</Link>
       </div>
     );
   }
@@ -109,7 +110,7 @@ export default function AppLibraryPanel() {
               </button>
               {prod && (
                 <>
-                  <button type="button" className="app-round-btn primary" aria-label="Download" disabled={downloading === p.id} onClick={() => download(p)}>
+                  <button type="button" className="app-round-btn primary" aria-label={tx('Download')} disabled={downloading === p.id} onClick={() => download(p)}>
                     {downloading === p.id ? <Loader2 size={18} className="spin" /> : <Download size={18} />}
                   </button>
                   <button type="button" className="app-round-btn" aria-label="More" onClick={() => { tap(); setMenu(p); }}>
@@ -125,10 +126,10 @@ export default function AppLibraryPanel() {
       <AppSheet open={!!menu} onClose={() => setMenu(null)} title={menu?.product ? getLocalizedString(menu.product.title, lang) : ''}>
         {menu && (
           <>
-            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate(`/product/${menu.product.id}`); }}><ExternalLink size={19} /> View product</button>
-            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate(`/product/${menu.product.id}`); }}><Star size={19} /> Leave a review</button>
+            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate(`/product/${menu.product.id}`); }}><ExternalLink size={19} /> {tx('View product')}</button>
+            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate(`/product/${menu.product.id}`); }}><Star size={19} /> {tx('Leave a review')}</button>
             {menu.seller_id && menu.seller_id !== profile?.id && (
-              <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); contact(menu); }}><MessageCircle size={19} /> Message the creator</button>
+              <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); contact(menu); }}><MessageCircle size={19} /> {tx('Message the creator')}</button>
             )}
           </>
         )}

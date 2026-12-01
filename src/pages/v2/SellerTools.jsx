@@ -1,6 +1,6 @@
 /* Seller tools: promo codes, referral link, funnel (views → cart → sales). */
 import { useEffect, useState } from 'react';
-import { Tag, Plus, Trash2, Copy, Check, Gift, Filter } from 'lucide-react';
+import { Tag, Plus, Trash2, Copy, Check, Filter } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Pick from '../../components/v2/Pick';
 import useS from '../../lib/useS';
@@ -73,7 +73,7 @@ export function DashboardReferral() {
   const total = rows.filter((r) => r.status !== 'cancelled').reduce((a, r) => a + r.amount_cents, 0);
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header"><div><h1 className="dashboard-title"><Gift size={22} style={{ verticalAlign: -3 }} /> {s('ref.title')}</h1><p className="dashboard-subtitle">{s('ref.subtitle')}</p></div></div>
+      <div className="dashboard-page-header"><div><h1 className="dashboard-title">{s('ref.title')}</h1><p className="dashboard-subtitle">{s('ref.subtitle')}</p></div></div>
       <div className="v2-card ref-box">
         <code>{link}</code>
         <button className="btn btn-primary btn-sm" onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? s('ref.copied') : s('ref.copy')}</button>

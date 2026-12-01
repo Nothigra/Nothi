@@ -3,6 +3,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import { Search, Command } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import './CommandPalette.css';
+import tx from '../../lib/tx';
 
 export default function CommandPalette({ isOpen, setIsOpen }) {
   const [query, setQuery] = useState('');
@@ -70,7 +71,7 @@ export default function CommandPalette({ isOpen, setIsOpen }) {
               <input
                 type="text"
                 autoFocus
-                placeholder="Type a command or search..."
+                placeholder={tx('Type a command or search...')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="command-input"
@@ -92,7 +93,7 @@ export default function CommandPalette({ isOpen, setIsOpen }) {
                   </button>
                 ))
               ) : (
-                <div className="command-no-results">No results found.</div>
+                <div className="command-no-results">{tx('No results found.')}</div>
               )}
             </div>
           </motion.div>

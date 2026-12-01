@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, useNavigate } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useEffect, useState, Suspense } from 'react';
 import { lazyPage, preloadPages } from './lib/lazyPage';
 import PageLoader from './components/common/PageLoader';
@@ -151,7 +151,14 @@ function AppRoot() {
   );
 }
 
+// Old or guessed addresses still land somewhere useful
+function SearchRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/marketplace${search}`} replace />;
+}
+
 const sitePages = [
+  { path: "search", element: <SearchRedirect /> },
   { path: "marketplace", element: <MarketplacePage /> },
   { path: "product/:id", element: <ProductPage /> },
   { path: "best-sellers", element: <BestSellersPage /> },
@@ -201,6 +208,8 @@ const dashboardPages = [
   { path: "promo", element: <DashboardPromo /> },
   { path: "referral", element: <DashboardReferral /> },
   { path: "admin", element: <AdminPage /> },
+  { path: "notifications", element: <Navigate to="/notifications" replace /> },
+  { path: "library", element: <Navigate to="/dashboard/purchases" replace /> },
 ];
 
 // App versions of account screens (same URL as on the website)
@@ -223,7 +232,7 @@ const layoutRoutes = isNativeApp
         { path: "publish", element: <AppPublishPage /> },
         { path: "menu", element: <AppMenuPage /> },
         { path: "messages/:id", element: <AppChatPage /> },
-        ...sitePages.map((r) => (r.path === 'notifications' ? { ...r, element: <AppActivityPage /> } : r)),
+        ...sitePages.filter((r) => r.path !== 'search').map((r) => (r.path === 'notifications' ? { ...r, element: <AppActivityPage /> } : r)),
         { path: "dashboard", children: dashboardPages.map((r) => (APP_SCREENS[r.path] ? { ...r, element: APP_SCREENS[r.path] } : r)) },
         { path: "*", element: <NotFoundPage /> },
       ],

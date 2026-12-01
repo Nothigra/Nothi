@@ -10,6 +10,7 @@ import { tap, platform, shareLink } from '../../lib/native';
 import AppShopPanel from './AppShopPanel';
 import AppLibraryPanel from './AppLibraryPanel';
 import './AppPages.css';
+import tx from '../../lib/tx';
 
 export function Row({ to, icon: Icon, label, hint, onClick, danger }) {
   const inner = (
@@ -53,19 +54,19 @@ export default function AppProfilePage() {
       <div className="app-page">
         <div className="app-hero-card guest">
           <span className="app-logo-mark app-profile-logo" aria-hidden="true" />
-          <h2>Join Nothi</h2>
-          <p>Get your assets on every device, follow creators — and open your own shop.</p>
-          <Link to="/login" className="btn btn-primary app-hero-btn" onClick={() => tap()}>Sign in or create an account</Link>
+          <h2>{tx('Join Nothi')}</h2>
+          <p>{tx('Get your assets on every device, follow creators — and open your own shop.')}</p>
+          <Link to="/login" className="btn btn-primary app-hero-btn" onClick={() => tap()}>{tx('Sign in or create an account')}</Link>
         </div>
         <Group title="Explore">
-          <Row to="/best-sellers" icon={Award} label="Top creators" />
+          <Row to="/best-sellers" icon={Award} label={tx('Top creators')} />
           <Row to="/rewards" icon={Gift} label="Rewards" />
         </Group>
         <Group title="App">
           <Row icon={dark ? Moon : Sun} label="Appearance" hint={dark ? 'Dark' : 'Light'} onClick={() => setTheme(dark ? 'light' : 'dark')} />
         </Group>
         <Group title="About">
-          <Row to="/about" icon={Info} label="About Nothi" />
+          <Row to="/about" icon={Info} label={tx('About Nothi')} />
           <Row to="/contact" icon={Mail} label="Contact" />
           <Row to="/terms" icon={FileText} label="Terms" />
           <Row to="/privacy" icon={Shield} label="Privacy" />
@@ -94,15 +95,15 @@ export default function AppProfilePage() {
         </div>
       </header>
       <div className="app-me-actions">
-        <Link to={`/creator/${profile?.username}`} className="app-pill-btn" onClick={() => tap()}><Store size={17} /> My page</Link>
-        <Link to="/dashboard/settings" className="app-pill-btn" onClick={() => tap()}><Pencil size={16} /> Edit profile</Link>
-        <button type="button" className="app-pill-btn square" aria-label="Share my page" onClick={() => { tap(); shareLink({ title: profile?.username, text: `${profile?.username} on Nothi`, path: `/creator/${profile?.username}` }); }}>
+        <Link to={`/creator/${profile?.username}`} className="app-pill-btn" onClick={() => tap()}><Store size={17} /> {tx('My page')}</Link>
+        <Link to="/dashboard/settings" className="app-pill-btn" onClick={() => tap()}><Pencil size={16} /> {tx('Edit profile')}</Link>
+        <button type="button" className="app-pill-btn square" aria-label={tx('Share my page')} onClick={() => { tap(); shareLink({ title: profile?.username, text: `${profile?.username} on Nothi`, path: `/creator/${profile?.username}` }); }}>
           <Share2 size={17} />
         </button>
       </div>
 
       <div className="app-segment" role="tablist">
-        <button type="button" role="tab" aria-selected={segment === 'shop'} className={segment === 'shop' ? 'on' : ''} onClick={() => choose('shop')}>My shop</button>
+        <button type="button" role="tab" aria-selected={segment === 'shop'} className={segment === 'shop' ? 'on' : ''} onClick={() => choose('shop')}>{tx('My shop')}</button>
         <button type="button" role="tab" aria-selected={segment === 'library'} className={segment === 'library' ? 'on' : ''} onClick={() => choose('library')}>Library</button>
         <span className="app-segment-thumb" style={{ transform: segment === 'library' ? 'translateX(100%)' : 'none' }} aria-hidden="true" />
       </div>

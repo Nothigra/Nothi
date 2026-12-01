@@ -9,6 +9,7 @@ import './DashboardPages.css';
 import { usePayouts } from '../../hooks/usePayouts';
 import { PLATFORM_FEE_PCT, PAYMENT_FEES, PAYOUT_FEES, payoutFeeCents } from '../../config/plans';
 import SocialIcon from '../../components/common/SocialIcon';
+import tx from '../../lib/tx';
 
 export default function DashboardPayouts() {
   const { payoutMethod, paypalEmail, setPaypalEmail, savePayoutSettings, isSavingPayout, balance, earnings, formatEur, handleConnectStripe, handleManageStripe, handleMax, handleRequestPayout, handleWithdraw, isDetailsSubmitted, isFullyConnected, isManagingStripe, isPendingVerify, isProcessing, isSettling, loadingTransfers, message, pendingBalanceCents, profile, stripeConnecting, stripeMessage, stripeStatusLoading, transfers, withdrawAmount, setWithdrawAmount } = usePayouts();
@@ -17,55 +18,55 @@ export default function DashboardPayouts() {
     <div className="dashboard-page pb-2xl">
       <div className="dashboard-page-header">
         <div>
-          <h1 className="dashboard-title">Financial Dashboard</h1>
-          <p className="dashboard-subtitle">Manage your earnings, payouts, and financial history.</p>
+          <h1 className="dashboard-title">{tx('Financial Dashboard')}</h1>
+          <p className="dashboard-subtitle">{tx('Manage your earnings, payouts, and financial history.')}</p>
         </div>
       </div>
 
       {isMockMode ? (
       <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Available Balance</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('Available Balance')}</p>
           <h3 className="text-3xl font-bold font-display text-primary">{formatEur(balance)}</h3>
-          <p className="text-sm text-secondary mt-sm">Ready to withdraw (demo)</p>
+          <p className="text-sm text-secondary mt-sm">{tx('Ready to withdraw (demo)')}</p>
         </div>
       </div>
       ) : (
       <div className="stats-grid mb-xl" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">To Be Transferred</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('To Be Transferred')}</p>
           <h3 className="text-3xl font-bold font-display text-primary">
             {earnings === null ? '…' : formatEur(earnings.pendingCents / 100)}
           </h3>
           <p className="text-sm text-secondary mt-sm flex items-center gap-xs">
             {payoutMethod === 'paypal'
-              ? (profile?.paypal_email ? <><CheckCircle2 size={14} className="text-success" /> Paid to your PayPal</> : <><Clock size={14} /> Add your PayPal email</>)
+              ? (profile?.paypal_email ? <><CheckCircle2 size={14} className="text-success" /> {tx('Paid to your PayPal')}</> : <><Clock size={14} /> {tx('Add your PayPal email')}</>)
               : isFullyConnected
-                ? <><CheckCircle2 size={14} className="text-success" /> Ready to transfer</>
-                : <><Clock size={14} /> Connect Stripe to receive</>}
+                ? <><CheckCircle2 size={14} className="text-success" /> {tx('Ready to transfer')}</>
+                : <><Clock size={14} /> {tx('Connect Stripe to receive')}</>}
           </p>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Total Transferred</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('Total Transferred')}</p>
           <h3 className="text-3xl font-bold font-display text-primary">
             {earnings === null ? '…' : formatEur(earnings.transferredCents / 100)}
           </h3>
-          <p className="text-sm text-secondary mt-sm flex items-center gap-xs"><CheckCircle2 size={14} className="text-success" /> Sent to Stripe or PayPal</p>
+          <p className="text-sm text-secondary mt-sm flex items-center gap-xs"><CheckCircle2 size={14} className="text-success" /> {tx('Sent to Stripe or PayPal')}</p>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Net Earnings</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('Net Earnings')}</p>
           <h3 className="text-3xl font-bold font-display text-primary">
             {earnings === null ? '…' : formatEur(earnings.netCents / 100)}
           </h3>
-          <p className="text-sm text-secondary mt-sm">Your share, after fees</p>
+          <p className="text-sm text-secondary mt-sm">{tx('Your share, after fees')}</p>
         </div>
         <div className="premium-stat-card">
-          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">Gross Sales</p>
+          <p className="text-sm text-secondary font-medium mb-xs uppercase tracking-wider">{tx('Gross Sales')}</p>
           <h3 className="text-3xl font-bold font-display text-primary">
             {earnings === null ? '…' : formatEur(earnings.grossCents / 100)}
           </h3>
           <p className="text-sm text-secondary mt-sm">
-            {earnings === null ? '' : `${earnings.paidSales} paid sale${earnings.paidSales === 1 ? '' : 's'}`}
+            {earnings === null ? '' : (earnings.paidSales === 1 ? tx('1 paid sale') : tx('{{n}} paid sales', { n: earnings.paidSales }))}
           </p>
         </div>
       </div>
@@ -77,7 +78,7 @@ export default function DashboardPayouts() {
         {/* Withdraw Form */}
         <div className="settings-card m-0 lg:col-span-2 flex flex-col">
           <div className="card-header pb-md border-b border-border">
-            <h3 className="card-title text-base flex items-center gap-sm"><Wallet size={18} /> Request Withdrawal</h3>
+            <h3 className="card-title text-base flex items-center gap-sm"><Wallet size={18} /> {tx('Request Withdrawal')}</h3>
           </div>
           <div className="card-body pt-xl">
             {message && (
@@ -93,7 +94,7 @@ export default function DashboardPayouts() {
               }}>
                 <div className="mt-[2px]">{message.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}</div>
                 <div>
-                  <h4 className="font-semibold mb-xs">{message.type === 'error' ? 'Withdrawal Failed' : 'Withdrawal Initiated'}</h4>
+                  <h4 className="font-semibold mb-xs">{message.type === 'error' ? tx('Withdrawal Failed') : tx('Withdrawal Initiated')}</h4>
                   <p className="opacity-90 leading-snug">{message.text}</p>
                 </div>
               </div>
@@ -103,7 +104,8 @@ export default function DashboardPayouts() {
               <div className="flex gap-sm">
                 <div className="flex-1">
                   <CurrencyInput
-                    label="Amount to Withdraw"
+                    label={tx('Amount to Withdraw')}
+                    currencies={[{ value: 'EUR', label: 'EUR', symbol: '€' }]}
                     placeholder="0.00"
                     min="0"
                     max={balance}
@@ -120,14 +122,14 @@ export default function DashboardPayouts() {
                 </button>
               </div>
               <div className="flex justify-between mt-sm text-sm">
-                <span className="text-secondary">Minimum withdrawal: $20.00</span>
-                <span className="text-accent font-medium">Remaining: {formatEur(Math.max(0, balance - (parseFloat(withdrawAmount) || 0)))}</span>
+                <span className="text-secondary">{tx('Minimum: {{v}}', { v: formatEur(20) })}</span>
+                <span className="text-accent font-medium">{tx('Remaining: {{v}}', { v: formatEur(Math.max(0, balance - (parseFloat(withdrawAmount) || 0))) })}</span>
               </div>
             </div>
 
             <div className="pt-lg border-t border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md">
               <div className="mb-sm sm:mb-0">
-                <p className="text-sm font-medium">Estimated Arrival</p>
+                <p className="text-sm font-medium">{tx('Estimated Arrival')}</p>
                 <p className="text-xs text-secondary">{new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toLocaleDateString(document.documentElement.lang || 'en')} - {new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toLocaleDateString(document.documentElement.lang || 'en')}</p>
               </div>
               <button
@@ -136,9 +138,9 @@ export default function DashboardPayouts() {
                 disabled={isProcessing || balance < 20 || !withdrawAmount || parseFloat(withdrawAmount) < 20}
               >
                 {isProcessing ? (
-                  <><Clock size={18} className="spin mr-sm" /> Processing...</>
+                  <><Clock size={18} className="spin mr-sm" /> {tx('Processing...')}</>
                 ) : (
-                  <>Withdraw {withdrawAmount ? `$${parseFloat(withdrawAmount).toFixed(2)}` : ''}</>
+                  <>{tx('Withdraw')} {withdrawAmount ? formatEur(parseFloat(withdrawAmount) || 0) : ''}</>
                 )}
               </button>
             </div>
@@ -151,7 +153,7 @@ export default function DashboardPayouts() {
         {/* Earnings breakdown (real mode) — money only moves through Stripe */}
         <div className="settings-card m-0 lg:col-span-2 flex flex-col">
           <div className="card-header pb-md border-b border-border">
-            <h3 className="card-title text-base flex items-center gap-sm"><Wallet size={18} /> Earnings Breakdown</h3>
+            <h3 className="card-title text-base flex items-center gap-sm"><Wallet size={18} /> {tx('Earnings Breakdown')}</h3>
           </div>
           <div className="card-body pt-xl">
             {earnings === null ? (
@@ -159,7 +161,7 @@ export default function DashboardPayouts() {
             ) : (
               <div className="flex flex-col gap-sm max-w-md">
                 <div className="flex justify-between text-sm">
-                  <span className="text-secondary">Gross sales</span>
+                  <span className="text-secondary">{tx('Gross sales')}</span>
                   <span className="font-medium">{formatEur(earnings.grossCents / 100)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
@@ -167,15 +169,15 @@ export default function DashboardPayouts() {
                   <span className="font-medium text-danger">-{formatEur(earnings.feesCents / 100)}</span>
                 </div>
                 <div className="flex justify-between text-sm pt-sm border-t border-border">
-                  <span className="font-semibold">Net earnings</span>
+                  <span className="font-semibold">{tx('Net earnings')}</span>
                   <span className="font-bold">{formatEur(earnings.netCents / 100)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-secondary">Already transferred</span>
+                  <span className="text-secondary">{tx('Already transferred')}</span>
                   <span className="font-medium">{formatEur(earnings.transferredCents / 100)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-secondary">Waiting to be transferred</span>
+                  <span className="text-secondary">{tx('Waiting to be transferred')}</span>
                   <span className="font-bold text-accent">{formatEur(earnings.pendingCents / 100)}</span>
                 </div>
               </div>
@@ -183,17 +185,17 @@ export default function DashboardPayouts() {
 
             {/* Every fee, written out */}
             <div className="fees-box mt-xl">
-              <div className="fees-box-title"><Info size={15} /> What it costs</div>
-              <div className="fees-row"><span>Nothi commission</span><span>{PLATFORM_FEE_PCT}% of each sale</span></div>
-              <div className="fees-row"><span>Buyer pays by card</span><span>{PAYMENT_FEES.card.text}</span></div>
-              <div className="fees-row"><span>Buyer pays with PayPal</span><span>{PAYMENT_FEES.paypal.text}</span></div>
-              <div className="fees-row"><span>Other payment methods</span><span>{PAYMENT_FEES.local.text}</span></div>
-              <div className="fees-row"><span>Buyer pays in another currency</span><span>{PAYMENT_FEES.currency.text}</span></div>
+              <div className="fees-box-title"><Info size={15} /> {tx('What it costs')}</div>
+              <div className="fees-row"><span>{tx('Nothi commission')}</span><span>{PLATFORM_FEE_PCT}% of each sale</span></div>
+              <div className="fees-row"><span>{tx('Buyer pays by card')}</span><span>{PAYMENT_FEES.card.text}</span></div>
+              <div className="fees-row"><span>{tx('Buyer pays with PayPal')}</span><span>{PAYMENT_FEES.paypal.text}</span></div>
+              <div className="fees-row"><span>{tx('Other payment methods')}</span><span>{PAYMENT_FEES.local.text}</span></div>
+              <div className="fees-row"><span>{tx('Buyer pays in another currency')}</span><span>{PAYMENT_FEES.currency.text}</span></div>
               <div className="fees-sep" />
-              <div className="fees-row"><span>Payout with Stripe</span><span>{PAYOUT_FEES.stripe.text}</span></div>
-              <div className="fees-row"><span>Payout with PayPal</span><span>{PAYOUT_FEES.paypal.text}</span></div>
+              <div className="fees-row"><span>{tx('Payout with Stripe')}</span><span>{PAYOUT_FEES.stripe.text}</span></div>
+              <div className="fees-row"><span>{tx('Payout with PayPal')}</span><span>{PAYOUT_FEES.paypal.text}</span></div>
               <p className="fees-note">
-                Sales are paid out 7 days after the purchase (refund window). All amounts are in euros (EUR).
+                {tx('Sales are paid out 7 days after the purchase (refund window). All amounts are in euros (EUR).')}
               </p>
             </div>
           </div>
@@ -205,11 +207,11 @@ export default function DashboardPayouts() {
         {/* Stripe Connect — Payout Method */}
         <div className="settings-card m-0 flex flex-col">
           <div className="card-header pb-md border-b border-border">
-            <h3 className="card-title text-base flex items-center gap-sm"><Landmark size={18} /> Payout Method</h3>
+            <h3 className="card-title text-base flex items-center gap-sm"><Landmark size={18} /> {tx('Payout Method')}</h3>
           </div>
           <div className="card-body pt-xl">
             {!isMockMode && (
-              <div className="payout-switch" role="radiogroup" aria-label="Payout method">
+              <div className="payout-switch" role="radiogroup" aria-label={tx('Payout method')}>
                 {['stripe', 'paypal'].map((m) => (
                   <button
                     key={m}
@@ -269,7 +271,7 @@ export default function DashboardPayouts() {
                       <Landmark size={20} />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-sm text-primary">Stripe Express Account</h4>
+                      <h4 className="font-semibold text-sm text-primary">{tx('Stripe Express Account')}</h4>
                       <p className="text-xs text-secondary mt-[2px]" style={{ fontFamily: 'monospace' }}>{profile.stripe_account_id}</p>
                     </div>
                   </div>
@@ -282,9 +284,9 @@ export default function DashboardPayouts() {
                   disabled={isManagingStripe}
                 >
                   {isManagingStripe ? (
-                    <><div className="loader spin" style={{ width: '14px', height: '14px', borderWidth: '2px' }} /> Opening Stripe...</>
+                    <><div className="loader spin" style={{ width: '14px', height: '14px', borderWidth: '2px' }} /> {tx('Opening Stripe...')}</>
                   ) : (
-                    <><ExternalLink size={14} /> Manage in Stripe Dashboard</>
+                    <><ExternalLink size={14} /> {tx('Manage in Stripe Dashboard')}</>
                   )}
                 </button>
 
@@ -304,8 +306,8 @@ export default function DashboardPayouts() {
                 )}
 
                 <div className="mt-xl p-md bg-bg-tertiary rounded-lg text-sm text-secondary leading-snug">
-                  <span className="font-medium text-primary block mb-xs">Tax Information</span>
-                  Keep your identity and tax details up to date in your Stripe account so payouts are never paused.
+                  <span className="font-medium text-primary block mb-xs">{tx('Tax Information')}</span>
+                  {tx('Keep your identity and tax details up to date in your Stripe account so payouts are never paused.')}
                 </div>
               </>
             ) : isPendingVerify ? (
@@ -317,18 +319,18 @@ export default function DashboardPayouts() {
                       <Landmark size={20} />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-sm text-primary">Stripe Express Account</h4>
+                      <h4 className="font-semibold text-sm text-primary">{tx('Stripe Express Account')}</h4>
                       <p className="text-xs text-secondary mt-[2px]" style={{ fontFamily: 'monospace' }}>{profile.stripe_account_id}</p>
                     </div>
                   </div>
-                  <div className="badge text-xs px-sm py-[2px] rounded-full" style={{ background: 'rgba(245,158,11,0.15)', color: '#f59e0b' }}>Pending Verification</div>
+                  <div className="badge text-xs px-sm py-[2px] rounded-full" style={{ background: 'rgba(245,158,11,0.15)', color: '#f59e0b' }}>{tx('Pending Verification')}</div>
                 </div>
 
                 <div className="p-md rounded-xl mt-lg" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)' }}>
                   <div className="flex items-start gap-sm">
                     <AlertTriangle size={16} style={{ color: '#f59e0b', flexShrink: 0, marginTop: '2px' }} />
                     <div>
-                      <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>Verification in progress</p>
+                      <p className="text-sm font-semibold" style={{ color: 'var(--color-text-primary)' }}>{tx('Verification in progress')}</p>
                       <p className="text-xs text-secondary mt-xs">
                         {isDetailsSubmitted
                           ? "Stripe is reviewing your details, or needs more information before it can send you transfers."
@@ -353,14 +355,14 @@ export default function DashboardPayouts() {
             ) : (
               /* ── No Stripe account yet ── */
               <>
-                <p className="text-sm text-secondary mb-lg">Connect your Stripe account to receive your pending earnings and future payouts. Stripe handles all payment processing and transfers directly to your bank.</p>
+                <p className="text-sm text-secondary mb-lg">{tx('Connect your Stripe account to receive your pending earnings and future payouts. Stripe handles all payment processing and transfers directly to your bank.')}</p>
 
                 {pendingBalanceCents > 0 && (
                   <div className="p-md rounded-xl mb-lg" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
                     <div className="flex items-center gap-sm">
                       <DollarSign size={16} style={{ color: '#10b981', flexShrink: 0 }} />
                       <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
-                        <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{formatEur(pendingBalanceCents / 100)} in pending earnings</span> — connect Stripe to receive this.
+                        <span className="font-semibold" style={{ color: 'var(--color-text-primary)' }}>{formatEur(pendingBalanceCents / 100)} in pending earnings</span> {tx('— connect Stripe to receive this.')}
                       </p>
                     </div>
                   </div>
@@ -372,13 +374,13 @@ export default function DashboardPayouts() {
                   disabled={stripeConnecting || stripeStatusLoading}
                 >
                   {stripeConnecting ? (
-                    <><div className="loader spin" style={{ width: '16px', height: '16px', borderWidth: '2px' }} /> Redirecting to Stripe...</>
+                    <><div className="loader spin" style={{ width: '16px', height: '16px', borderWidth: '2px' }} /> {tx('Redirecting to Stripe...')}</>
                   ) : (
-                    <><ExternalLink size={16} /> Connect Stripe Account</>
+                    <><ExternalLink size={16} /> {tx('Connect Stripe Account')}</>
                   )}
                 </button>
 
-                <p className="text-xs text-secondary text-center mt-md">You'll be redirected to Stripe's secure onboarding. Takes about 2 minutes.</p>
+                <p className="text-xs text-secondary text-center mt-md">{tx('You\'ll be redirected to Stripe\'s secure onboarding. Takes about 2 minutes.')}</p>
               </>
             )}
           </div>
@@ -388,24 +390,24 @@ export default function DashboardPayouts() {
       {/* Withdrawal History */}
       <div className="settings-card m-0">
         <div className="card-header pb-md border-b border-border flex justify-between items-center">
-          <h3 className="card-title text-base flex items-center gap-sm"><History size={18} /> Withdrawal History</h3>
-          <button className="btn btn-outline btn-sm flex-center gap-xs"><FileText size={14} /> Download Tax Report</button>
+          <h3 className="card-title text-base flex items-center gap-sm"><History size={18} /> {tx('Withdrawal History')}</h3>
+          <button className="btn btn-outline btn-sm flex-center gap-xs"><FileText size={14} /> {tx('Download Tax Report')}</button>
         </div>
         <div className="card-body p-0">
           <table className="dashboard-table w-full">
             <thead>
               <tr>
-                <th className="pl-xl">Date</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Method</th>
-                <th className="text-right pr-xl">Invoice</th>
+                <th className="pl-xl">{tx('Date')}</th>
+                <th>{tx('Amount')}</th>
+                <th>{tx('Status')}</th>
+                <th>{tx('Method')}</th>
+                <th className="text-right pr-xl">{tx('Invoice')}</th>
               </tr>
             </thead>
             <tbody>
                 {loadingTransfers ? (
                   <tr>
-                    <td colSpan="5" className="text-center py-2xl text-secondary">Loading transfers...</td>
+                    <td colSpan="5" className="text-center py-2xl text-secondary">{tx('Loading transfers...')}</td>
                   </tr>
                 ) : transfers.length > 0 ? transfers.map((wd) => (
                   <tr key={wd.id} className="hover:bg-bg-tertiary transition-colors cursor-pointer">
@@ -430,7 +432,7 @@ export default function DashboardPayouts() {
                   <tr>
                     <td colSpan="5" className="text-center py-2xl text-secondary">
                       <History size={32} className="mx-auto mb-sm opacity-50" />
-                      <p>No withdrawal history yet.</p>
+                      <p>{tx('No withdrawal history yet.')}</p>
                     </td>
                   </tr>
                 )}
@@ -452,7 +454,7 @@ function PaypalPanel({ email, setEmail, savedEmail, onSave, saving, pendingCents
   const fee = payoutFeeCents('paypal', pendingCents || 0);
   return (
     <div className="flex flex-col gap-md">
-      <label className="text-sm font-medium" htmlFor="paypal-email">PayPal email</label>
+      <label className="text-sm font-medium" htmlFor="paypal-email">{tx('PayPal email')}</label>
       <div className="flex gap-sm">
         <input
           id="paypal-email"
@@ -475,7 +477,7 @@ function PaypalPanel({ email, setEmail, savedEmail, onSave, saving, pendingCents
           <div className="payout-preview">
             <div><span>Available</span><span>{formatEur(pendingCents / 100)}</span></div>
             <div><span>PayPal fee ({PAYOUT_FEES.paypal.pct}%)</span><span>-{formatEur(fee / 100)}</span></div>
-            <div className="payout-preview-total"><span>You receive</span><span>{formatEur((pendingCents - fee) / 100)}</span></div>
+            <div className="payout-preview-total"><span>{tx('You receive')}</span><span>{formatEur((pendingCents - fee) / 100)}</span></div>
           </div>
           <button className="btn btn-primary w-full flex-center gap-sm" onClick={onRequest} disabled={settling}>
             {settling

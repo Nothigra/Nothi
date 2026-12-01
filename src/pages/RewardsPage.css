@@ -213,3 +213,15 @@
   background: var(--color-success, #22c55e);
   color: #fff;
 }
+
+/* calmer titles, same family as the rest of the site */
+.rewards-h1 { font-size: clamp(30px, 3.4vw, 44px); font-weight: 650; letter-spacing: -0.035em; line-height: 1.05; margin-bottom: 10px; }
+.rewards-h2 { font-size: clamp(24px, 2.4vw, 32px); font-weight: 650; letter-spacing: -0.03em; margin-bottom: 6px; }
+/* the track fades at its edges, arrows sit on the fade (never on a card) */
+.rewards-timeline > div[class*="overflow-x-auto"] {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+}
+.rw-arrow { width: 40px; height: 40px; display: grid !important; place-items: center; box-shadow: 0 8px 20px -10px rgba(9,22,29,.4); transition: opacity .25s, translate .25s var(--mo-ease, ease), background-color .2s; }
+.rw-arrow-l { left: 6px; } .rw-arrow-r { right: 6px; }
+.rw-arrow-l:hover { translate: -2px 0; } .rw-arrow-r:hover { translate: 2px 0; }

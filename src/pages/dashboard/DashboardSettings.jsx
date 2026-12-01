@@ -21,6 +21,7 @@ import { useScreenTitle } from '../../lib/screenTitle';
 import { useTranslation } from 'react-i18next';
 import { languages } from '../../config/i18n';
 import useS from '../../lib/useS';
+import tx from '../../lib/tx';
 
 export default function DashboardSettings() {
   const { profile, updateProfile } = useAuth();
@@ -309,7 +310,7 @@ export default function DashboardSettings() {
             ))}
           </div>
         </section>
-        <p className="app-version">Signed in as {profile?.email || profile?.username}</p>
+        <p className="app-version">{tx('Signed in as {{who}}', { who: profile?.email || profile?.username })}</p>
       </div>
     );
   }
@@ -318,8 +319,8 @@ export default function DashboardSettings() {
     <div className={`dashboard-page pb-2xl ${appSection ? 'settings-app-section' : ''}`}>
       <div className="dashboard-page-header">
         <div>
-          <h1 className="dashboard-title">Settings</h1>
-          <p className="dashboard-subtitle">Manage your account preferences and store details.</p>
+          <h1 className="dashboard-title">{tx('Settings')}</h1>
+          <p className="dashboard-subtitle">{tx('Manage your account preferences and store details.')}</p>
         </div>
       </div>
 
@@ -359,17 +360,17 @@ export default function DashboardSettings() {
           {currentTab === 'profile' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
-                <h3 className="card-title text-lg">Public Profile</h3>
-                <p className="text-sm text-secondary mt-xs">This information will be displayed publicly on your store page.</p>
+                <h3 className="card-title text-lg">{tx('Public Profile')}</h3>
+                <p className="text-sm text-secondary mt-xs">{tx('This information will be displayed publicly on your store page.')}</p>
               </div>
               <div className="card-body pt-xl">
                 
                 <div className="form-group mb-xl max-w-md">
-                  <label className="text-sm font-bold block mb-sm">Profile Picture</label>
+                  <label className="text-sm font-bold block mb-sm">{tx('Profile Picture')}</label>
                   <div className="flex items-center gap-md">
                     <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-border bg-bg-tertiary flex-shrink-0 flex items-center justify-center">
                       {avatarPreview ? (
-                        <img src={avatarPreview} alt="Avatar Preview" className="w-full h-full object-cover" />
+                        <img src={avatarPreview} alt={tx('Avatar Preview')} className="w-full h-full object-cover" />
                       ) : (
                         <User size={32} className="text-secondary" />
                       )}
@@ -379,7 +380,7 @@ export default function DashboardSettings() {
                         className="btn btn-outline btn-sm flex items-center justify-center gap-xs"
                         onClick={() => avatarInputRef.current?.click()}
                       >
-                        <Camera size={14} /> Upload Image
+                        <Camera size={14} /> {tx('Upload Image')}
                       </button>
                       <input 
                         type="file" 
@@ -388,22 +389,22 @@ export default function DashboardSettings() {
                         onChange={handleAvatarChange} 
                         accept="image/*" 
                       />
-                      <p className="text-xs text-secondary">Recommended: 400x400px JPEG/PNG</p>
+                      <p className="text-xs text-secondary">{tx('Recommended: 400x400px JPEG/PNG')}</p>
                       {avatarPreview && avatarPreview !== profile?.avatar_url && (
                         <button 
                           className="text-xs text-red-500 text-left hover:underline"
                           onClick={() => setAvatarPreview(profile?.avatar_url || '')}
                         >
-                          Remove unsaved image
+                          {tx('Remove unsaved image')}
                         </button>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="form-group mb-xl max-w-md">
+                <div className="form-group mb-xl max-w-2xl">
                   <Input
-                    label="Username"
+                    label={tx('Username')}
                     prefix="@"
                     value={username}
                     onChange={handleUsernameChange}
@@ -412,22 +413,22 @@ export default function DashboardSettings() {
                   <div className="mt-sm text-sm h-5">
                     {usernameStatus === 'checking' && (
                       <span className="text-secondary flex items-center gap-xs">
-                        <Loader2 size={14} className="spin" /> Checking availability...
+                        <Loader2 size={14} className="spin" /> {tx('Checking availability...')}
                       </span>
                     )}
                     {usernameStatus === 'available' && (
                       <span className="text-success flex items-center gap-xs">
-                        <CheckCircle2 size={14} /> Username available
+                        <CheckCircle2 size={14} /> {tx('Username available')}
                       </span>
                     )}
                     {usernameStatus === 'taken' && (
                       <span className="text-error flex items-center gap-xs">
-                        <XCircle size={14} /> Username already taken
+                        <XCircle size={14} /> {tx('Username already taken')}
                       </span>
                     )}
                     {usernameStatus === 'invalid' && (
                       <span className="text-error flex items-center gap-xs">
-                        <XCircle size={14} /> Letters, numbers, underscores, dashes only
+                        <XCircle size={14} /> {tx('Letters, numbers, underscores, dashes only')}
                       </span>
                     )}
                   </div>
@@ -435,10 +436,10 @@ export default function DashboardSettings() {
 
                 <div className="form-group mb-xl max-w-2xl">
                   <Textarea
-                    label="Bio"
+                    label={tx('Bio')}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
-                    placeholder="Tell your customers about yourself and your work..."
+                    placeholder={tx('Tell your customers about yourself and your work...')}
                     maxLength={200}
                     minRows={4}
                   />
@@ -447,8 +448,8 @@ export default function DashboardSettings() {
                 <div className="form-group mb-xl max-w-2xl border border-border rounded-lg p-md">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="font-bold text-sm">Show Follower Count</h4>
-                      <p className="text-xs text-secondary mt-xs">Display your follower count publicly on your store page header.</p>
+                      <h4 className="font-bold text-sm">{tx('Show Follower Count')}</h4>
+                      <p className="text-xs text-secondary mt-xs">{tx('Display your follower count publicly on your store page header.')}</p>
                     </div>
                     <button 
                       className={`relative w-12 h-6 rounded-full transition-colors ${showFollowerCount ? 'bg-accent' : 'bg-bg-tertiary'}`}
@@ -467,8 +468,8 @@ export default function DashboardSettings() {
           {currentTab === 'software' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
-                <h3 className="card-title text-lg">Software Preferences</h3>
-                <p className="text-sm text-secondary mt-xs">Select the tools you use. Your marketplace feed will be tailored to these selections.</p>
+                <h3 className="card-title text-lg">{tx('Software Preferences')}</h3>
+                <p className="text-sm text-secondary mt-xs">{tx('Select the tools you use. Your marketplace feed will be tailored to these selections.')}</p>
               </div>
               <div className="card-body pt-xl">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-md mb-xl">
@@ -495,8 +496,8 @@ export default function DashboardSettings() {
           {currentTab === 'style' && (
             <div className="settings-card m-0">
               <div className="card-header pb-md border-b border-border">
-                <h3 className="card-title text-lg">Style Preferences</h3>
-                <p className="text-sm text-secondary mt-xs">Select your editing styles. Your marketplace feed will be tailored to these selections.</p>
+                <h3 className="card-title text-lg">{tx('Style Preferences')}</h3>
+                <p className="text-sm text-secondary mt-xs">{tx('Select your editing styles. Your marketplace feed will be tailored to these selections.')}</p>
               </div>
               <div className="card-body pt-xl">
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-md mb-xl">
@@ -585,8 +586,8 @@ export default function DashboardSettings() {
         <div className="fixed bottom-0 left-0 right-0 p-md pointer-events-none" style={{ zIndex: 60 }}>
           <div className="mx-auto max-w-[600px] bg-bg-card/90 backdrop-blur-xl border border-border p-md rounded-2xl shadow-2xl flex items-center justify-between pointer-events-auto">
             <div className="flex flex-col">
-              <span className="font-bold text-sm">Unsaved Changes</span>
-              <span className="text-xs text-secondary">You have modified your settings</span>
+              <span className="font-bold text-sm">{tx('Unsaved Changes')}</span>
+              <span className="text-xs text-secondary">{tx('You have modified your settings')}</span>
             </div>
             <div className="flex gap-md">
               <button 

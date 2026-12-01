@@ -43,7 +43,7 @@ export default function Layout() {
           </div>
         </Suspense>
       </main>
-      <Footer />
+      {!/^\/(login|onboarding|auth\/|parent\/|checkout\/)/.test(pathname) && <Footer />}
       <CartDrawer />
     </div>
   );

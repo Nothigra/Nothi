@@ -7,6 +7,7 @@ import { useCurrency } from '../../context/CurrencyContext';
 import { useAuth } from '../../context/AuthContext';
 import { supabase, isMockMode, withTimeoutSafety } from '../../lib/supabase';
 import './DashboardPages.css';
+import tx from '../../lib/tx';
 
 export default function DashboardOrders() {
   const { t } = useTranslation();
@@ -111,7 +112,7 @@ export default function DashboardOrders() {
           <table className="dashboard-table">
             <thead>
               <tr>
-                <th>Order ID</th>
+                <th>{tx('Order ID')}</th>
                 <th>{t('dashboard.customer')}</th>
                 <th>{t('dashboard.product')}</th>
                 <th>{t('dashboard.date')}</th>

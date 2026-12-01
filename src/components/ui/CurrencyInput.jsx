@@ -16,7 +16,7 @@ const CurrencyInput = forwardRef(({
   onChange,
   onFocus,
   onBlur,
-  currency = 'USD',
+  currency = 'EUR',
   onCurrencyChange,
   currencies = DEFAULT_CURRENCIES,
   error,

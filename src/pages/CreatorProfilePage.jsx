@@ -33,6 +33,8 @@ import useS from '../lib/useS';
 import { notify } from '../components/common/ConfirmHost';
 import SocialIcon from '../components/common/SocialIcon';
 import { SOCIAL_PLATFORMS, MAX_SOCIAL_LINKS, normalizeUrl, detectPlatform, cleanLinks } from '../lib/socialLinks';
+import tx from '../lib/tx';
+import EmptyState from '../components/common/EmptyState';
 export default function CreatorProfilePage() {
   const { username } = useParams();
   const navigate = useNavigate();
@@ -277,8 +279,8 @@ export default function CreatorProfilePage() {
 
   if (!creator) {
     return (
-      <div className="container py-3xl text-center">
-        <h2 className="text-2xl font-bold">Creator not found</h2>
+      <div className="container py-3xl" style={{ maxWidth: 640 }}>
+        <EmptyState title={tx('Creator not found')} text={tx('This shop does not exist or has changed its name.')} action={tx('Explore Creators')} to="/best-sellers" />
       </div>
     );
   }
@@ -472,7 +474,7 @@ export default function CreatorProfilePage() {
             boxShadow: 'var(--shadow-md)',
             borderRadius: 'var(--radius-full)'
           }}
-          aria-label="Go back"
+          aria-label={tx('Go back')}
         >
           <ArrowLeft size={20} />
         </button>
@@ -482,11 +484,11 @@ export default function CreatorProfilePage() {
       {showDiscardConfirm && createPortal(
         <div className="creator-modal-overlay" style={{ zIndex: 20000, pointerEvents: 'auto', backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="creator-modal-card p-xl flex flex-col items-center text-center" style={{ maxWidth: '320px' }}>
-            <h3 className="text-lg font-bold mb-sm">Unsaved Changes</h3>
-            <p className="text-secondary text-sm mb-lg">You have unsaved modifications that will be lost if you leave now.</p>
+            <h3 className="text-lg font-bold mb-sm">{tx('Unsaved Changes')}</h3>
+            <p className="text-secondary text-sm mb-lg">{tx('You have unsaved modifications that will be lost if you leave now.')}</p>
             <div className="flex flex-col gap-sm w-full">
-              <button className="btn btn-primary" onClick={handleContinueEditing}>Continue Editing</button>
-              <button className="btn btn-outline border-border text-red-500 hover:bg-red-500 hover:text-white" onClick={handleDiscardChanges}>Discard Changes</button>
+              <button className="btn btn-primary" onClick={handleContinueEditing}>{tx('Continue Editing')}</button>
+              <button className="btn btn-outline border-border text-red-500 hover:bg-red-500 hover:text-white" onClick={handleDiscardChanges}>{tx('Discard Changes')}</button>
             </div>
           </div>
         </div>,
@@ -520,7 +522,7 @@ export default function CreatorProfilePage() {
                 <div className="flex flex-col gap-md">
                   <div className="creator-form-group">
                     <Input
-                      label="Shop Name"
+                      label={tx('Shop Name')}
                       maxLength={30}
                       value={shopSettings.name !== undefined ? shopSettings.name : (creator.name || creator.username)}
                       onChange={(e) => {
@@ -528,30 +530,30 @@ export default function CreatorProfilePage() {
                         setShopSettings(prev => ({...prev, name: val}));
                         checkShopName(val);
                       }}
-                      placeholder="My Awesome Shop"
+                      placeholder={tx('My Awesome Shop')}
                       size="lg"
                     />
                     <div className="mt-xs text-sm flex items-center h-5">
-                      {shopNameStatus === 'checking' && <span className="text-secondary flex items-center gap-xs"><Loader2 size={14} className="spin" /> Checking availability...</span>}
-                      {shopNameStatus === 'available' && <span className="text-green-500 flex items-center gap-xs"><CheckCircle2 size={14} /> Shop name is available!</span>}
-                      {shopNameStatus === 'taken' && <span className="text-red-500 flex items-center gap-xs"><X size={14} /> Shop name is already taken</span>}
+                      {shopNameStatus === 'checking' && <span className="text-secondary flex items-center gap-xs"><Loader2 size={14} className="spin" /> {tx('Checking availability...')}</span>}
+                      {shopNameStatus === 'available' && <span className="text-green-500 flex items-center gap-xs"><CheckCircle2 size={14} /> {tx('Shop name is available!')}</span>}
+                      {shopNameStatus === 'taken' && <span className="text-red-500 flex items-center gap-xs"><X size={14} /> {tx('Shop name is already taken')}</span>}
                     </div>
                   </div>
                   <div className="creator-form-group">
                     <Textarea
-                      label="Bio"
+                      label={tx('Bio')}
                       minRows={4}
                       value={shopSettings.bio !== undefined ? shopSettings.bio : (creator.bio || '')}
                       onChange={(e) => setShopSettings(prev => ({...prev, bio: e.target.value}))}
-                      placeholder="Write your bio..."
+                      placeholder={tx('Write your bio...')}
                     />
                   </div>
                 </div>
               )}
               {activeEditSection === 'links' && (
                 <div className="creator-form-group">
-                  <label className="creator-form-label">Social links</label>
-                  <p className="text-sm text-secondary mb-sm">Paste your profile links — TikTok, YouTube, Instagram, X, Discord… The logo is picked automatically.</p>
+                  <label className="creator-form-label">{tx('Social links')}</label>
+                  <p className="text-sm text-secondary mb-sm">{tx('Paste your profile links — TikTok, YouTube, Instagram, X, Discord… The logo is picked automatically.')}</p>
                   <div className="social-edit-list">
                     {(shopSettings.links || []).map((link, i) => {
                       const valid = !link.url || normalizeUrl(link.url);
@@ -586,7 +588,7 @@ export default function CreatorProfilePage() {
                           <button
                             type="button"
                             className="social-edit-remove"
-                            aria-label="Remove link"
+                            aria-label={tx('Remove link')}
                             onClick={() => setShopSettings(prev => ({ ...prev, links: (prev.links || []).filter((_, j) => j !== i) }))}
                           >
                             <X size={14} />
@@ -600,7 +602,7 @@ export default function CreatorProfilePage() {
                         className="btn btn-outline btn-sm w-full flex-center gap-xs mt-xs"
                         onClick={() => setShopSettings(prev => ({ ...prev, links: [...(prev.links || []), { platform: 'tiktok', url: '' }] }))}
                       >
-                        <Plus size={14} /> Add a link
+                        <Plus size={14} /> {tx('Add a link')}
                       </button>
                     )}
                   </div>
@@ -608,8 +610,8 @@ export default function CreatorProfilePage() {
               )}
               {activeEditSection === 'featured' && (
                 <div className="creator-form-group">
-                  <label className="creator-form-label">Select Products</label>
-                  <p className="text-sm text-secondary">Select which products to pin to the top of your shop.</p>
+                  <label className="creator-form-label">{tx('Select Products')}</label>
+                  <p className="text-sm text-secondary">{tx('Select which products to pin to the top of your shop.')}</p>
                     <div className="mt-md flex flex-col gap-sm" style={{ maxHeight: '300px', overflowY: 'auto' }}>
                       {orderedProducts.map(p => {
                         const isFeatured = (shopSettings.featured_products || []).includes(p.id);
@@ -648,7 +650,7 @@ export default function CreatorProfilePage() {
                           onClick={() => setAppearanceTab(tab)}
                         >
                           {labels[tab]}
-                          {hasUnsavedChanges(tab) && <span className="unsaved-dot" title="Unsaved Changes"></span>}
+                          {hasUnsavedChanges(tab) && <span className="unsaved-dot" title={tx('Unsaved Changes')}></span>}
                         </button>
                       );
                     })}
@@ -666,7 +668,7 @@ export default function CreatorProfilePage() {
                             className="appearance-accordion-header"
                             onClick={() => setExpandedAppearanceSection(expandedAppearanceSection === 'shop_bg' ? null : 'shop_bg')}
                           >
-                            <span className="appearance-accordion-title">Shop Background</span>
+                            <span className="appearance-accordion-title">{tx('Shop Background')}</span>
                             <span className="appearance-accordion-arrow">▼</span>
                           </button>
                           <div className={`accordion-wrapper ${expandedAppearanceSection === 'shop_bg' ? 'expanded' : ''}`}>
@@ -686,7 +688,7 @@ export default function CreatorProfilePage() {
                             className="appearance-accordion-header"
                             onClick={() => setExpandedAppearanceSection(expandedAppearanceSection === 'header_bg' ? null : 'header_bg')}
                           >
-                            <span className="appearance-accordion-title">Header Card Background</span>
+                            <span className="appearance-accordion-title">{tx('Header Card Background')}</span>
                             <span className="appearance-accordion-arrow">▼</span>
                           </button>
                           <div className={`accordion-wrapper ${expandedAppearanceSection === 'header_bg' ? 'expanded' : ''}`}>
@@ -706,7 +708,7 @@ export default function CreatorProfilePage() {
                             className="appearance-accordion-header"
                             onClick={() => setExpandedAppearanceSection(expandedAppearanceSection === 'banner_bg' ? null : 'banner_bg')}
                           >
-                            <span className="appearance-accordion-title">Cover Banner Background</span>
+                            <span className="appearance-accordion-title">{tx('Cover Banner Background')}</span>
                             <span className="appearance-accordion-arrow">▼</span>
                           </button>
                           <div className={`accordion-wrapper ${expandedAppearanceSection === 'banner_bg' ? 'expanded' : ''}`}>
@@ -721,7 +723,7 @@ export default function CreatorProfilePage() {
                                     className="text-xs text-accent font-semibold hover:underline"
                                     onClick={() => setShopSettings(prev => ({...prev, banner_bg: JSON.parse(JSON.stringify(prev.shop_bg || { type: 'solid', solid: { color: 'var(--color-bg)' } }))}))}
                                   >
-                                    Use Shop Background
+                                    {tx('Use Shop Background')}
                                   </button>
                                 </div>
                               </div>
@@ -734,7 +736,7 @@ export default function CreatorProfilePage() {
                             className="appearance-accordion-header"
                             onClick={() => setExpandedAppearanceSection(expandedAppearanceSection === 'accent' ? null : 'accent')}
                           >
-                            <span className="appearance-accordion-title">Accent Color</span>
+                            <span className="appearance-accordion-title">{tx('Accent Color')}</span>
                             <span className="appearance-accordion-arrow">▼</span>
                           </button>
                           <div className={`accordion-wrapper ${expandedAppearanceSection === 'accent' ? 'expanded' : ''}`}>
@@ -758,7 +760,7 @@ export default function CreatorProfilePage() {
                                     </button>
                                   ))}
                                   
-                                  <label className="w-10 h-10 rounded-full flex-center cursor-pointer transition-transform hover:scale-110 relative" title="Custom Accent Color" style={{ border: (shopSettings.accent_color?.startsWith('#') && !['#10B981', '#F59E0B', '#EF4444'].includes(shopSettings.accent_color.toUpperCase())) ? '2px solid var(--color-text-primary)' : '2px solid var(--color-border)' }}>
+                                  <label className="w-10 h-10 rounded-full flex-center cursor-pointer transition-transform hover:scale-110 relative" title={tx('Custom Accent Color')} style={{ border: (shopSettings.accent_color?.startsWith('#') && !['#10B981', '#F59E0B', '#EF4444'].includes(shopSettings.accent_color.toUpperCase())) ? '2px solid var(--color-text-primary)' : '2px solid var(--color-border)' }}>
                                     <div className="w-full h-full rounded-full" style={{ background: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)' }}></div>
                                     <input 
                                       type="color" 
@@ -787,7 +789,7 @@ export default function CreatorProfilePage() {
                             className="appearance-accordion-header"
                             onClick={() => setExpandedAppearanceSection(expandedAppearanceSection === 'card_bg' ? null : 'card_bg')}
                           >
-                            <span className="appearance-accordion-title">Card Background</span>
+                            <span className="appearance-accordion-title">{tx('Card Background')}</span>
                             <span className="appearance-accordion-arrow">▼</span>
                           </button>
                           <div className={`accordion-wrapper ${expandedAppearanceSection === 'card_bg' ? 'expanded' : ''}`}>
@@ -803,7 +805,7 @@ export default function CreatorProfilePage() {
                         </div>
 
                         <div className="creator-form-group mt-md px-md">
-                          <label className="creator-form-label">Border Radius</label>
+                          <label className="creator-form-label">{tx('Border Radius')}</label>
                           <div className="flex gap-md mt-sm">
                             {[
                               { value: '0px', label: 'Sharp', radius: '0px' },
@@ -824,7 +826,7 @@ export default function CreatorProfilePage() {
                         </div>
 
                         <div className="creator-form-group mt-xl px-md">
-                          <label className="creator-form-label">Shadows (Presets)</label>
+                          <label className="creator-form-label">{tx('Shadows (Presets)')}</label>
                           <div className="flex gap-md mt-sm">
                             {[
                               { value: 'none', label: 'None', shadow: 'none' },
@@ -849,7 +851,7 @@ export default function CreatorProfilePage() {
                             className="appearance-accordion-header"
                             onClick={() => setExpandedAppearanceSection(expandedAppearanceSection === 'typography' ? null : 'typography')}
                           >
-                            <span className="appearance-accordion-title">Card Typography Colors</span>
+                            <span className="appearance-accordion-title">{tx('Card Typography Colors')}</span>
                             <span className="appearance-accordion-arrow">▼</span>
                           </button>
                           <div className={`accordion-wrapper ${expandedAppearanceSection === 'typography' ? 'expanded' : ''}`}>
@@ -878,14 +880,14 @@ export default function CreatorProfilePage() {
                     {appearanceTab === 'header' && (
                       <div className="tab-content-panel flex flex-col gap-sm">
                         <div className="creator-form-group px-md mt-sm">
-                          <label className="creator-form-label">Profile Badge Frame</label>
-                          <p className="text-xs text-secondary mb-md">Display an achievement frame around your avatar.</p>
+                          <label className="creator-form-label">{tx('Profile Badge Frame')}</label>
+                          <p className="text-xs text-secondary mb-md">{tx('Display an achievement frame around your avatar.')}</p>
                           <div className="creator-toggle-group flex gap-sm" style={{ width: 'fit-content' }}>
                             <button 
                               className={`creator-toggle-btn ${shopSettings.profile_frame?.enabled !== false ? 'active' : ''} px-md py-xs rounded-full border border-transparent text-sm`}
                               onClick={() => setShopSettings(prev => ({...prev, profile_frame: { ...prev.profile_frame, enabled: true, selected: 'gold' }}))}
                             >
-                              Show Frame
+                              {tx('Show Frame')}
                             </button>
                             <button 
                               className={`creator-toggle-btn ${shopSettings.profile_frame?.enabled === false ? 'active' : ''} px-md py-xs rounded-full border border-transparent text-sm`}
@@ -898,13 +900,13 @@ export default function CreatorProfilePage() {
 
                         <div className="creator-form-group px-md mt-xl">
                           <div className="flex justify-between items-center mb-sm">
-                            <label className="creator-form-label mb-0">Shop Badges (Max 5)</label>
+                            <label className="creator-form-label mb-0">{tx('Shop Badges (Max 5)')}</label>
                             <span className="text-xs font-medium text-secondary">{shopSettings.displayed_badges?.length || 0}/3</span>
                           </div>
                           
                           <div className="badge-inventory mt-md">
                             <div>
-                              <span className="text-xs font-semibold text-secondary uppercase tracking-wider mb-xs block">Displayed on Shop (Drag to reorder)</span>
+                              <span className="text-xs font-semibold text-secondary uppercase tracking-wider mb-xs block">{tx('Displayed on Shop (Drag to reorder)')}</span>
                               <div className="badge-row">
                                 {(shopSettings.displayed_badges || []).map((badgeId, idx) => {
                                   const badge = BADGE_CATALOG.find(b => b.id === badgeId);
@@ -927,7 +929,7 @@ export default function CreatorProfilePage() {
                                       onDragEnd={(e) => e.target.style.opacity = '1'}
                                       onClick={() => setShopSettings(prev => ({ ...prev, displayed_badges: prev.displayed_badges.filter(id => id !== badgeId) }))}
                                       className="badge-item active"
-                                      title="Click to remove"
+                                      title={tx('Click to remove')}
                                     >
                                       <BadgeIcon badge={badge} size="sm" />
                                       <span className="text-xs font-bold">{badge.title}</span>
@@ -936,13 +938,13 @@ export default function CreatorProfilePage() {
                                   );
                                 })}
                                 {(shopSettings.displayed_badges || []).length === 0 && (
-                                  <span className="text-sm text-secondary italic self-center ml-sm">No badges selected.</span>
+                                  <span className="text-sm text-secondary italic self-center ml-sm">{tx('No badges selected.')}</span>
                                 )}
                               </div>
                             </div>
 
                             <div>
-                              <span className="text-xs font-semibold text-secondary uppercase tracking-wider mb-xs block">Available Badges (Click to add)</span>
+                              <span className="text-xs font-semibold text-secondary uppercase tracking-wider mb-xs block">{tx('Available Badges (Click to add)')}</span>
                               <div className="badge-row bg-transparent border-transparent px-0">
                                 {(gamificationState?.unlockedBadges || []).filter(b => !(shopSettings.displayed_badges || []).includes(b)).map(badgeId => {
                                   const badge = BADGE_CATALOG.find(b => b.id === badgeId);
@@ -964,7 +966,7 @@ export default function CreatorProfilePage() {
                                   );
                                 })}
                                 {(gamificationState?.unlockedBadges || []).filter(b => !(shopSettings.displayed_badges || []).includes(b)).length === 0 && (
-                                  <span className="text-sm text-secondary italic self-center ml-sm">All unlocked badges are displayed.</span>
+                                  <span className="text-sm text-secondary italic self-center ml-sm">{tx('All unlocked badges are displayed.')}</span>
                                 )}
                               </div>
                             </div>
@@ -999,7 +1001,7 @@ export default function CreatorProfilePage() {
               <button 
                 className="edit-mode-indicator relative top-auto right-auto" 
                 onClick={() => bannerInputRef.current?.click()}
-                title="Edit Cover Banner"
+                title={tx('Edit Cover Banner')}
               >
                 <Camera size={16} />
               </button>
@@ -1007,7 +1009,7 @@ export default function CreatorProfilePage() {
                 <button 
                   className="edit-mode-indicator relative top-auto right-auto !text-red-500 hover:!bg-red-50 hover:!border-red-200" 
                   onClick={() => setShopSettings(prev => ({...prev, banner_url: null}))}
-                  title="Remove Banner"
+                  title={tx('Remove Banner')}
                 >
                   <X size={16} />
                 </button>
@@ -1055,7 +1057,7 @@ export default function CreatorProfilePage() {
                 <div 
                   className="edit-mode-indicator pos-bottom-right" 
                   onClick={() => avatarInputRef.current?.click()}
-                  title="Edit Profile Picture"
+                  title={tx('Edit Profile Picture')}
                 >
                   <Camera size={16} />
                 </div>
@@ -1100,7 +1102,7 @@ export default function CreatorProfilePage() {
                 <button 
                   className="btn btn-sm btn-outline text-secondary hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
                   onClick={() => setIsReportModalOpen(true)}
-                  title="Report Profile"
+                  title={tx('Report Profile')}
                 >
                   <Flag size={14} />
                 </button>
@@ -1109,12 +1111,12 @@ export default function CreatorProfilePage() {
             {!user && !isOwner && (
               <div className="mt-md flex justify-center md:justify-start gap-sm">
                 <button className="btn btn-sm btn-outline flex-center gap-xs" onClick={() => navigate('/login')}>
-                  <UserPlus size={14} /> Follow
+                  <UserPlus size={14} /> {tx('Follow')}
                 </button>
                 <button 
                   className="btn btn-sm btn-outline text-secondary hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
                   onClick={() => navigate('/login')}
-                  title="Report Profile"
+                  title={tx('Report Profile')}
                 >
                   <Flag size={14} />
                 </button>
@@ -1126,7 +1128,7 @@ export default function CreatorProfilePage() {
                 <div 
                   className="edit-mode-indicator" 
                   onClick={() => openEditSection('bio')}
-                  title="Edit Profile Info"
+                  title={tx('Edit Profile Info')}
                 >
                   <Edit2 size={16} />
                 </div>
@@ -1143,7 +1145,7 @@ export default function CreatorProfilePage() {
             )}
             <div className="profile-stat">
               <span className="stat-num">{creatorProducts.length}</span>
-              <span className="stat-lbl">Products</span>
+              <span className="stat-lbl">{tx('Products')}</span>
             </div>
             <div className="profile-stat">
               <span className="stat-num uppercase" style={{ color: `var(--color-text-primary)` }}>{t(`grades.${gradeFor(creator.level).id}`, { defaultValue: gradeFor(creator.level).label })}</span>
@@ -1161,7 +1163,7 @@ export default function CreatorProfilePage() {
                   </>);
                 })()}
               </div>
-              <span className="stat-lbl">Rating</span>
+              <span className="stat-lbl">{tx('Rating')}</span>
             </div>
           </div>
 
@@ -1192,7 +1194,7 @@ export default function CreatorProfilePage() {
           <div className={`w-full mt-md pt-md border-t border-border relative rounded-lg p-xs -mx-xs border border-transparent transition-colors ${isEditing ? 'edit-mode-wrapper group hover:border-dashed hover:border-border' : ''}`}>
              <div className="flex flex-wrap gap-sm justify-center md:justify-start">
                {cleanLinks(shopSettings.links).length === 0 ? (
-                 <span className="text-secondary text-sm italic py-xs">Add your TikTok, YouTube, Instagram… so people can follow you.</span>
+                 <span className="text-secondary text-sm italic py-xs">{tx('Add your TikTok, YouTube, Instagram… so people can follow you.')}</span>
                ) : (
                  cleanLinks(shopSettings.links).map((link, i) => (
                    <a key={i} href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="social-chip" title={link.title} aria-label={link.title}>
@@ -1206,7 +1208,7 @@ export default function CreatorProfilePage() {
                 <div 
                   className="edit-mode-indicator" 
                   onClick={() => openEditSection('links')}
-                  title="Edit Links"
+                  title={tx('Edit Links')}
                 >
                   <Edit2 size={16} />
                 </div>
@@ -1267,7 +1269,7 @@ export default function CreatorProfilePage() {
               {creatorProducts.length === 0 ? (
                  <p className="text-secondary relative z-30">{sv('shopEdit.noFeature')}</p>
               ) : (shopSettings.featured_products || []).length === 0 ? (
-                 <p className="text-secondary relative z-30">No products have been featured yet. Edit your shop to select featured products.</p>
+                 <p className="text-secondary relative z-30">{tx('No products have been featured yet. Edit your shop to select featured products.')}</p>
               ) : (
                 <div className="products-grid relative z-30">
                    {orderedProducts.filter(p => (shopSettings.featured_products || []).includes(p.id)).map(product => (
@@ -1285,7 +1287,7 @@ export default function CreatorProfilePage() {
                              const newFeatured = (shopSettings.featured_products || []).filter(id => id !== product.id);
                              setShopSettings(prev => ({ ...prev, featured_products: newFeatured }));
                            }}
-                           title="Remove from featured"
+                           title={tx('Remove from featured')}
                          >
                            <X size={14} />
                          </button>
@@ -1315,7 +1317,7 @@ export default function CreatorProfilePage() {
               <p className="text-secondary max-w-sm mx-auto mb-lg">{sv('shopEdit.noneText')}</p>
               {isOwner && !isEditing && (
                 <Link to="/dashboard/upload" className="btn btn-primary">
-                  Publish your first product
+                  {tx('Publish your first product')}
                 </Link>
               )}
             </div>
@@ -1364,7 +1366,7 @@ export default function CreatorProfilePage() {
             className="btn btn-primary w-full flex-center gap-sm shadow-xl rounded-full py-md text-base" 
             onClick={() => setIsEditing(true)}
           >
-            <Edit2 size={18} /> Edit My Shop
+            <Edit2 size={18} /> {tx('Edit My Shop')}
           </button>
         </div>
       )}

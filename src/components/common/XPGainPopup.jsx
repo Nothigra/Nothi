@@ -3,6 +3,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import { useGamification } from '../../context/GamificationContext';
 import { Zap, Trophy } from 'lucide-react';
 import './XPGainPopup.css';
+import tx from '../../lib/tx';
 
 export default function XPGainPopup() {
   const { gamificationState } = useGamification();
@@ -64,7 +65,7 @@ export default function XPGainPopup() {
                 <Trophy size={24} className="text-warning" />
               </div>
               <div className="xp-gain-content">
-                <span className="xp-gain-title">Level Up!</span>
+                <span className="xp-gain-title">{tx('Level Up!')}</span>
                 <span className="xp-gain-value">You are now Level {activePopup.newLevel}</span>
               </div>
             </>
@@ -74,7 +75,7 @@ export default function XPGainPopup() {
                 <Zap size={24} className="text-accent" />
               </div>
               <div className="xp-gain-content">
-                <span className="xp-gain-title">XP Gained</span>
+                <span className="xp-gain-title">{tx('XP Gained')}</span>
                 <span className="xp-gain-value">+{Math.round(activePopup.delta)} XP</span>
               </div>
             </>

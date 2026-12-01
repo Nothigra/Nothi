@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import './CustomColorPicker.css';
+import tx from '../../lib/tx';
 
 /* colour picker: saturation / brightness square, hue bar and a hex field.
    Works with mouse, pen and touch, and updates live while dragging. */
@@ -132,7 +133,7 @@ export default function CustomColorPicker({ color, onChange, onDragStart }) {
 
       <label className="ccp-hex">
         <span className="ccp-sw" style={{ background: current }} />
-        <input value={text} onChange={onText} spellCheck={false} aria-label="Hex colour" maxLength={7} />
+        <input value={text} onChange={onText} spellCheck={false} aria-label={tx('Hex colour')} maxLength={7} />
       </label>
     </div>
   );

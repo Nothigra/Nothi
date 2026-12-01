@@ -1,9 +1,9 @@
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Heart, ArrowRight } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
 import ProductCard from '../components/product/ProductCard';
 import './WishlistPage.css';
+import EmptyState from '../components/common/EmptyState';
+import tx from '../lib/tx';
 
 export default function WishlistPage() {
   const { t } = useTranslation();
@@ -11,15 +11,9 @@ export default function WishlistPage() {
 
   if (items.length === 0) {
     return (
-      <div className="container-2xl py-xl text-center">
-        <div className="empty-wishlist-icon mx-auto mb-xl">
-          <Heart size={48} className="text-muted" />
-        </div>
-        <h1 className="page-title mb-md">{t('wishlist.empty')}</h1>
-        <p className="page-subtitle text-muted mb-2xl">{t('wishlist.emptyDesc')}</p>
-        <Link to="/marketplace" className="btn btn-primary btn-lg">
-          {t('cart.continueShopping')} <ArrowRight size={20} />
-        </Link>
+      <div className="dashboard-page">
+        <div className="dashboard-page-header"><div><h1 className="dashboard-title">{t('wishlist.title')}</h1></div></div>
+        <EmptyState mood="idle" title={t('wishlist.empty')} text={t('wishlist.emptyDesc')} action={tx('Browse Marketplace')} to="/marketplace" />
       </div>
     );
   }

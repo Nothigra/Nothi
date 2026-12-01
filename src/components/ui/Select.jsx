@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, forwardRef } from 'react';
 import { ChevronDown, Check, AlertCircle, X } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import './Select.css';
+import tx from '../../lib/tx';
 
 const Select = forwardRef(({
   label,
@@ -229,7 +230,7 @@ const Select = forwardRef(({
           
           <div className="digi-select-list" ref={listRef} role="listbox">
             {filteredOptions.length === 0 ? (
-              <div className="digi-select-empty">No options found</div>
+              <div className="digi-select-empty">{tx('No options found')}</div>
             ) : (
               filteredOptions.map((opt, idx) => {
                 const selected = isSelected(opt.value);

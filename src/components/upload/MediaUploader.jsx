@@ -3,6 +3,7 @@ import { Upload, X, Video, Image as ImageIcon, Loader2, PlayCircle, ImagePlus, C
 import { supabase, withTimeoutSafety, isMockMode, invokeFunction } from '../../lib/supabase';
 import './MediaUploader.css';
 import { notify } from '../common/ConfirmHost';
+import tx from '../../lib/tx';
 
 /**
  * Small WebP copy of an image for product lists (cards, search, rails).
@@ -305,7 +306,7 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
                 <>
                   <div className="media-item-video-badge"><Video size={14}/></div>
                   {item.posterUrl ? (
-                    <img src={item.posterUrl} alt="Video Poster" />
+                    <img src={item.posterUrl} alt={tx('Video Poster')} />
                   ) : item.previewUrl ? (
                     <video src={item.previewUrl} muted />
                   ) : (
@@ -319,14 +320,14 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
                         setActiveVideoIdForPoster(item.id);
                         posterInputRef.current?.click();
                       }}
-                      title="Upload custom poster"
+                      title={tx('Upload custom poster')}
                     >
                       <ImagePlus size={16} />
                     </button>
                   )}
                 </>
               ) : (
-                <img src={item.previewUrl || item.url} alt="Media" />
+                <img src={item.previewUrl || item.url} alt={tx('Media')} />
               )}
               
               {item.isUploading && (
@@ -378,8 +379,8 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
           <div className="media-uploader-dropzone-icon">
             <Upload size={24} />
           </div>
-          <p className="media-uploader-dropzone-title">Add Images or Videos</p>
-          <p className="media-uploader-dropzone-sub">JPEG, PNG, MP4 up to 100MB</p>
+          <p className="media-uploader-dropzone-title">{tx('Add Images or Videos')}</p>
+          <p className="media-uploader-dropzone-sub">{tx('JPEG, PNG, MP4 up to 100MB')}</p>
         </div>
       </div>
     </div>

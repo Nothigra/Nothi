@@ -19,6 +19,7 @@ import {
 } from '../../lib/productPublishing';
 import { tap, notify, shareLink } from '../../lib/native';
 import './AppPublish.css';
+import tx from '../../lib/tx';
 
 const CAT_ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers };
 const INTRO_KEY = 'nothi-seller-intro-seen';
@@ -233,9 +234,9 @@ export default function AppPublishPage() {
     return (
       <div className="pub-page pub-center">
         <div className="pub-hero-icon"><Package size={30} /></div>
-        <h1 className="pub-hero-title">Your shop is full</h1>
+        <h1 className="pub-hero-title">{tx('Your shop is full')}</h1>
         <p className="pub-hero-text">The Free plan includes {maxProducts} products. You can remove a product to make room, or manage your plan on the Nothi website.</p>
-        <Link to="/me" className="pub-btn primary" onClick={() => tap()}>Go to my shop</Link>
+        <Link to="/me" className="pub-btn primary" onClick={() => tap()}>{tx('Go to my shop')}</Link>
       </div>
     );
   }
@@ -244,13 +245,13 @@ export default function AppPublishPage() {
     return (
       <div className="pub-page pub-intro">
         <div className="pub-intro-glow" aria-hidden="true" />
-        <p className="pub-eyebrow">Become a creator</p>
-        <h1 className="pub-hero-title">Turn your presets into income.</h1>
-        <p className="pub-hero-text">Editors are looking for the assets you already use. List one in two minutes.</p>
+        <p className="pub-eyebrow">{tx('Become a creator')}</p>
+        <h1 className="pub-hero-title">{tx('Turn your presets into income.')}</h1>
+        <p className="pub-hero-text">{tx('Editors are looking for the assets you already use. List one in two minutes.')}</p>
         <ul className="pub-benefits">
-          <li><span><CircleDollarSign size={20} /></span><div><b>You keep ~93%</b><small>5% Nothi fee + payment costs. No monthly fee.</small></div></li>
-          <li><span><Wallet size={20} /></span><div><b>Paid straight to your bank</b><small>Secure payouts through Stripe.</small></div></li>
-          <li><span><Zap size={20} /></span><div><b>Free assets count too</b><small>Grow your audience and your level.</small></div></li>
+          <li><span><CircleDollarSign size={20} /></span><div><b>{tx('You keep ~93%')}</b><small>{tx('5% Nothi fee + payment costs. No monthly fee.')}</small></div></li>
+          <li><span><Wallet size={20} /></span><div><b>{tx('Paid straight to your bank')}</b><small>{tx('Secure payouts through Stripe.')}</small></div></li>
+          <li><span><Zap size={20} /></span><div><b>{tx('Free assets count too')}</b><small>{tx('Grow your audience and your level.')}</small></div></li>
         </ul>
         <div className="pub-bottom">
           <button type="button" className="pub-btn primary wide" onClick={() => {
@@ -258,7 +259,7 @@ export default function AppPublishPage() {
             try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* ignore */ }
             setIntroDismissed(true);
           }}>
-            Create my first product <ArrowRight size={18} />
+            {tx('Create my first product')} <ArrowRight size={18} />
           </button>
         </div>
       </div>
@@ -281,18 +282,18 @@ export default function AppPublishPage() {
             {!editing && form.pricing === 'paid' && !profile?.stripe_account_id && !isMockMode && (
               <Link to="/dashboard/payouts" className="pub-callout" onClick={() => tap()}>
                 <Wallet size={20} />
-                <span><b>Set up payouts</b><small>Connect your bank to receive the money from your sales.</small></span>
+                <span><b>{tx('Set up payouts')}</b><small>{tx('Connect your bank to receive the money from your sales.')}</small></span>
                 <ChevronRight size={18} />
               </Link>
             )}
             <div className="pub-done-actions">
-              <button type="button" className="pub-btn primary wide" onClick={() => { tap(); navigate(`/product/${publishedId}`, { replace: true }); }}>View product</button>
+              <button type="button" className="pub-btn primary wide" onClick={() => { tap(); navigate(`/product/${publishedId}`, { replace: true }); }}>{tx('View product')}</button>
               {!isMockMode && (
                 <button type="button" className="pub-btn wide" onClick={() => { tap(); shareLink({ title: form.title, text: `${form.title} on Nothi`, path: `/product/${publishedId}` }); }}>
                   <Share2 size={18} /> Share
                 </button>
               )}
-              <button type="button" className="pub-btn ghost wide" onClick={() => { tap(); navigate('/me', { replace: true }); }}>Back to my shop</button>
+              <button type="button" className="pub-btn ghost wide" onClick={() => { tap(); navigate('/me', { replace: true }); }}>{tx('Back to my shop')}</button>
             </div>
           </>
         ) : (
@@ -301,7 +302,7 @@ export default function AppPublishPage() {
               <span>{phase === 'uploading' ? `${progress}%` : <Upload size={26} />}</span>
             </div>
             <h1 className="pub-hero-title small">{label}</h1>
-            <p className="pub-hero-text">Keep the app open until it's done.</p>
+            <p className="pub-hero-text">{tx('Keep the app open until it\'s done.')}</p>
           </>
         )}
       </div>
@@ -336,9 +337,9 @@ export default function AppPublishPage() {
       {S.id === 'media' && (
         <section className="pub-body pub-media">
           <MediaUploader mediaItems={mediaItems} setMediaItems={setMediaItems} />
-          {touched && !mediaReady && <p className="pub-error"><AlertCircle size={15} /> Add at least one image or video.</p>}
-          {mediaUploading && <p className="pub-hint">Uploading… you can continue once it's done.</p>}
-          <div className="pub-tip"><Sparkles size={16} /> Products with a video preview sell up to 2× more.</div>
+          {touched && !mediaReady && <p className="pub-error"><AlertCircle size={15} /> {tx('Add at least one image or video.')}</p>}
+          {mediaUploading && <p className="pub-hint">{tx('Uploading… you can continue once it\'s done.')}</p>}
+          <div className="pub-tip"><Sparkles size={16} /> {tx('Products with a video preview sell up to 2× more.')}</div>
         </section>
       )}
 
@@ -353,7 +354,7 @@ export default function AppPublishPage() {
                 <b>{productFile.name}</b>
                 <small>{(productFile.size / (1024 * 1024)).toFixed(productFile.size > 10 * 1024 * 1024 ? 0 : 1)} MB · ready to upload</small>
               </span>
-              <button type="button" className="pub-icon-btn" aria-label="Remove file" onClick={() => { tap(); setProductFile(null); }}><X size={18} /></button>
+              <button type="button" className="pub-icon-btn" aria-label={tx('Remove file')} onClick={() => { tap(); setProductFile(null); }}><X size={18} /></button>
             </div>
           ) : (
             <button type="button" className={`pub-drop ${fileError || (touched && !fileReady) ? 'error' : ''}`} onClick={() => { tap(); fileInputRef.current?.click(); }}>
@@ -362,10 +363,10 @@ export default function AppPublishPage() {
               <small>.zip, .aep, .prproj, .cube, .wav, .mp3, .mp4… · up to {formatFileSize(maxFileSizeMB)}</small>
             </button>
           )}
-          {editing && !productFile && <p className="pub-hint"><Check size={14} /> Your current file stays online unless you replace it.</p>}
+          {editing && !productFile && <p className="pub-hint"><Check size={14} /> {tx('Your current file stays online unless you replace it.')}</p>}
           {fileError && <p className="pub-error"><AlertCircle size={15} /> {fileError}</p>}
-          {touched && !fileReady && !fileError && <p className="pub-error"><AlertCircle size={15} /> Choose the file buyers will download.</p>}
-          <div className="pub-tip"><FileArchive size={16} /> Several files? Put them in one .zip — with a short “read me” for installation.</div>
+          {touched && !fileReady && !fileError && <p className="pub-error"><AlertCircle size={15} /> {tx('Choose the file buyers will download.')}</p>}
+          <div className="pub-tip"><FileArchive size={16} /> {tx('Several files? Put them in one .zip — with a short “read me” for installation.')}</div>
         </section>
       )}
 
@@ -373,19 +374,19 @@ export default function AppPublishPage() {
       {S.id === 'details' && (
         <section className="pub-body">
           <label className="pub-field">
-            <span className="pub-label">Title <em>{form.title.length}/80</em></span>
+            <span className="pub-label">{tx('Title')} <em>{form.title.length}/80</em></span>
             <input
               className={`pub-input ${touched && !titleOk ? 'error' : ''}`}
               value={form.title}
               maxLength={80}
-              placeholder="e.g. Cinematic Film LUT Pack"
+              placeholder={tx('e.g. Cinematic Film LUT Pack')}
               onChange={(e) => set({ title: e.target.value })}
               enterKeyHint="next"
             />
-            {touched && !titleOk && <small className="pub-error">At least 3 characters.</small>}
+            {touched && !titleOk && <small className="pub-error">{tx('At least 3 characters.')}</small>}
           </label>
           <label className="pub-field">
-            <span className="pub-label">Description</span>
+            <span className="pub-label">{tx('Description')}</span>
             <textarea
               className={`pub-input pub-textarea ${touched && !descOk ? 'error' : ''}`}
               value={form.description}
@@ -393,23 +394,23 @@ export default function AppPublishPage() {
               placeholder="What's included? Which software? How do you install it?"
               onChange={(e) => set({ description: e.target.value })}
             />
-            {touched && !descOk ? <small className="pub-error">Tell buyers what they get.</small>
-              : <small className="pub-hint">Tip: descriptions over 150 words convert better.</small>}
+            {touched && !descOk ? <small className="pub-error">{tx('Tell buyers what they get.')}</small>
+              : <small className="pub-hint">{tx('Tip: descriptions over 150 words convert better.')}</small>}
           </label>
           <div className="pub-field">
-            <span className="pub-label">Category</span>
+            <span className="pub-label">{tx('Category')}</span>
             <Chips options={CATEGORIES.map((c) => ({ value: c.id, label: c.name, icon: c.icon }))} icons={CAT_ICONS} value={form.category} onChange={(v) => set({ category: v, ...(form.software.length === 0 && ANY_SOFTWARE_CATEGORIES.includes(v) ? { software: [SOFTWARE_ALL] } : {}) })} />
-            {touched && !form.category && <small className="pub-error">Pick a category.</small>}
+            {touched && !form.category && <small className="pub-error">{tx('Pick a category.')}</small>}
           </div>
           <div className="pub-field">
-            <span className="pub-label">Works with <em>choose all that apply</em></span>
+            <span className="pub-label">{tx('Works with')} <em>{tx('choose all that apply')}</em></span>
             <Chips multiple options={[{ value: SOFTWARE_ALL, label: SOFTWARE_ALL_LABEL }, ...SOFTWARE_LIST.map((s) => ({ value: s, label: s }))]} value={form.software} onChange={(v) => set({ software: toggleSoftwareSelection(v, form.software) })} />
-            {touched && form.software.length === 0 && <small className="pub-error">Pick at least one software.</small>}
+            {touched && form.software.length === 0 && <small className="pub-error">{tx('Pick at least one software.')}</small>}
           </div>
           <div className="pub-field">
-            <span className="pub-label">Style</span>
+            <span className="pub-label">{tx('Style')}</span>
             <Chips multiple options={[{ value: STYLE_ALL, label: STYLE_ALL_LABEL }, ...STYLE_LIST.map((s) => ({ value: s, label: s }))]} value={form.style} onChange={(v) => set({ style: toggleStyleSelection(v, form.style) })} />
-            {touched && form.style.length === 0 && <small className="pub-error">Pick at least one style.</small>}
+            {touched && form.style.length === 0 && <small className="pub-error">{tx('Pick at least one style.')}</small>}
           </div>
         </section>
       )}
@@ -432,7 +433,7 @@ export default function AppPublishPage() {
                   placeholder="0.00"
                   value={form.price}
                   onChange={(e) => set({ price: e.target.value.replace(',', '.').replace(/[^0-9.]/g, '') })}
-                  aria-label="Price in euros"
+                  aria-label={tx('Price in euros')}
                 />
               </label>
               {(touched || form.price) && priceProblem && <p className="pub-error center"><AlertCircle size={15} /> {priceProblem}</p>}
@@ -442,14 +443,14 @@ export default function AppPublishPage() {
                   <div><span>Buyer pays{onSale ? ' (on sale)' : ''}</span><span>{formatEur(revenue.gross)}</span></div>
                   <div><span>Nothi fee (5%)</span><span>−{formatEur(revenue.commission)}</span></div>
                   <div><span>Payment fees (est.)</span><span>−{formatEur(revenue.stripeFee)}</span></div>
-                  <div className="total"><span>You earn</span><span>{formatEur(revenue.net)}</span></div>
+                  <div className="total"><span>{tx('You earn')}</span><span>{formatEur(revenue.net)}</span></div>
                   <small>Per sale{onSale ? ` during the promotion (${formatEur(fullRevenue.net)} at full price)` : ''}. Exact payment fees depend on the buyer's card.</small>
                 </div>
               )}
 
               <div className="pub-card">
                 <label className="pub-switch-row">
-                  <span className="pub-switch-label"><Tag size={18} /> Put it on sale</span>
+                  <span className="pub-switch-label"><Tag size={18} /> {tx('Put it on sale')}</span>
                   <input type="checkbox" className="pub-switch" checked={form.promoEnabled} onChange={(e) => { tap(); set({ promoEnabled: e.target.checked }); }} />
                 </label>
                 {form.promoEnabled && (
@@ -462,7 +463,7 @@ export default function AppPublishPage() {
                         : parseFloat(form.salePrice) > 0 && priceNum > 0 && <small className="pub-hint">−{Math.round((1 - parseFloat(form.salePrice) / priceNum) * 100)}% for buyers</small>}
                     </label>
                     <label className="pub-field">
-                      <span className="pub-label">Ends on <em>optional</em></span>
+                      <span className="pub-label">{tx('Ends on')} <em>{tx('optional')}</em></span>
                       <input className="pub-input" type="date" min={todayInputValue()} value={form.saleEndsAt} onChange={(e) => set({ saleEndsAt: e.target.value })} />
                     </label>
                   </div>
@@ -472,13 +473,13 @@ export default function AppPublishPage() {
           ) : (
             <div className="pub-free">
               <Sparkles size={22} />
-              <p><b>Free for everyone.</b> Free assets are a great way to get followers and reviews — buyers come back for your paid ones.</p>
+              <p><b>{tx('Free for everyone.')}</b> {tx('Free assets are a great way to get followers and reviews — buyers come back for your paid ones.')}</p>
             </div>
           )}
 
           {PRO && !editing && (
             <div className="pub-card">
-              <p className="pub-card-title"><Rocket size={18} /> Boost at launch <em>included with Pro</em></p>
+              <p className="pub-card-title"><Rocket size={18} /> {tx('Boost at launch')} <em>{tx('included with Pro')}</em></p>
               <div className="pub-boosts">
                 {BOOST_PLANS.map((b) => (
                   <button key={b.id} type="button" className={`pub-boost ${boost === b.id ? 'on' : ''}`} onClick={() => { tap(); setBoost(b.id); }}>
@@ -526,14 +527,14 @@ export default function AppPublishPage() {
             ))}
           </div>
           {phase === 'error' && <p className="pub-error block"><AlertCircle size={16} /> {error}</p>}
-          <p className="pub-legal"><Globe size={13} /> By publishing, you confirm you own the rights to this content.</p>
+          <p className="pub-legal"><Globe size={13} /> {tx('By publishing, you confirm you own the rights to this content.')}</p>
         </section>
       )}
 
       {/* bottom actions */}
       <div className="pub-bottom">
         {step > 0 && (
-          <button type="button" className="pub-btn square" aria-label="Previous step" onClick={() => { tap(); go(step - 1); }}>
+          <button type="button" className="pub-btn square" aria-label={tx('Previous step')} onClick={() => { tap(); go(step - 1); }}>
             <ArrowLeft size={20} />
           </button>
         )}
@@ -555,7 +556,7 @@ export default function AppPublishPage() {
             <h2>{editing ? 'Discard your changes?' : 'Leave without publishing?'}</h2>
             <p>{editing ? 'Your edits will be lost.' : "What you've added so far won't be saved."}</p>
             <button type="button" className="pub-btn danger wide" onClick={() => { tap(); blocker.proceed(); }}>{editing ? 'Discard changes' : 'Leave'}</button>
-            <button type="button" className="pub-btn wide" onClick={() => { tap(); blocker.reset(); }}>Keep editing</button>
+            <button type="button" className="pub-btn wide" onClick={() => { tap(); blocker.reset(); }}>{tx('Keep editing')}</button>
           </div>
         </div>
       )}

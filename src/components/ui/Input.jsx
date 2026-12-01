@@ -1,6 +1,7 @@
 import React, { useState, forwardRef } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import './Input.css';
+import tx from '../../lib/tx';
 
 const Input = forwardRef(({
   label,
@@ -89,7 +90,7 @@ const Input = forwardRef(({
               type="button" 
               className="digi-input-icon-btn right" 
               onClick={handleClear}
-              aria-label="Clear input"
+              aria-label={tx('Clear input')}
             >
               <X size={size === 'sm' ? 14 : size === 'lg' ? 20 : 16} />
             </button>

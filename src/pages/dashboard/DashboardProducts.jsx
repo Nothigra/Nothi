@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router';
 import { 
   Plus, Search, Edit, Trash2, CheckSquare, Square, 
-  Download, Package, ChevronDown, Rocket, 
+  Download, ChevronDown, Rocket, 
   TrendingUp, CircleDollarSign, Box
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +17,8 @@ import { isMockMode, supabase, withTimeoutSafety } from '../../lib/supabase';
 import './DashboardProducts.css';
 import { askConfirm, notify } from '../../components/common/ConfirmHost';
 import { isNativeApp } from '../../lib/native';
+import tx from '../../lib/tx';
+import EmptyState from '../../components/common/EmptyState';
 
 // Same rule as the DB function active_sale_price()
 const isSaleActive = (p) =>
@@ -178,12 +180,12 @@ export default function DashboardProducts() {
     <div className="dashboard-products pb-3xl">
       <div className="dashboard-page-header mb-xl">
         <div>
-          <h1 className="dashboard-title">Products</h1>
-          <p className="dashboard-subtitle">Manage your digital products and assets.</p>
+          <h1 className="dashboard-title">{tx('Products')}</h1>
+          <p className="dashboard-subtitle">{tx('Manage your digital products and assets.')}</p>
         </div>
         <div>
           <Link to="/dashboard/upload" className="btn btn-primary flex items-center gap-sm px-lg">
-            <Plus size={18} /> New Product
+            <Plus size={18} /> {tx('New Product')}
           </Link>
         </div>
       </div>
@@ -200,7 +202,7 @@ export default function DashboardProducts() {
           <span>
             {myProducts.length}/{PLAN_LIMITS.free.maxProducts} products on the Free plan.
             {myProducts.length >= PLAN_LIMITS.free.maxProducts - 5 && ' '}
-            {myProducts.length >= PLAN_LIMITS.free.maxProducts - 5 && !isNativeApp && <Link to="/pricing">Go Pro for unlimited products.</Link>}
+            {myProducts.length >= PLAN_LIMITS.free.maxProducts - 5 && !isNativeApp && <Link to="/pricing">{tx('Go Pro for unlimited products.')}</Link>}
           </span>
         </div>
       )}
@@ -210,13 +212,13 @@ export default function DashboardProducts() {
         <div className="dp-stats-grid">
           <div className="dp-stat-card">
             <div className="dp-stat-header">
-              <Box size={16} /> Total Products
+              <Box size={16} /> {tx('Total Products')}
             </div>
             <div className="dp-stat-value">{myProducts.length}</div>
           </div>
           <div className="dp-stat-card">
             <div className="dp-stat-header">
-              <CheckSquare size={16} /> Published
+              <CheckSquare size={16} /> {tx('Published')}
             </div>
             <div className="dp-stat-value text-success">{publishedCount}</div>
           </div>
@@ -253,7 +255,7 @@ export default function DashboardProducts() {
             <div style={{ maxWidth: '300px', width: '100%' }}>
               <Input
                 iconLeft={Search}
-                placeholder="Search products..."
+                placeholder={tx('Search products...')}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 clearable={true}
@@ -272,11 +274,11 @@ export default function DashboardProducts() {
               >
                 {selectedIds.length > 0 && selectedIds.length === filteredProducts.length ? <CheckSquare size={18} /> : <Square size={18} />}
               </div>
-              <div className="flex-1">Product Details</div>
+              <div className="flex-1">{tx('Product Details')}</div>
               <div className="w-[300px] text-right pr-2xl">Performance</div>
             </div>
             {filteredProducts.length === 0 ? (
-              <div className="text-center py-2xl text-secondary">No products found.</div>
+              <div className="text-center py-2xl text-secondary">{tx('No products found.')}</div>
             ) : (
               filteredProducts.map(product => {
                 const title = getLocalizedString(product.title, baseLang);
@@ -341,19 +343,19 @@ export default function DashboardProducts() {
                     <div className="dp-item-actions">
                       <button 
                         className="dp-btn-icon" 
-                        title="Boost Product"
+                        title={tx('Boost Product')}
                         onClick={() => setBoostModalProduct(product)}
                       >
                         <Rocket size={18} />
                       </button>
                       <Link to={`/dashboard/upload?edit=${product.id}`} state={{ product }}>
-                        <button className="dp-btn-icon" title="Edit">
+                        <button className="dp-btn-icon" title={tx('Edit')}>
                           <Edit size={18} />
                         </button>
                       </Link>
                       <button 
                         className="dp-btn-icon danger" 
-                        title="Delete"
+                        title={tx('Delete')}
                         onClick={() => handleDelete(product.id)}
                       >
                         <Trash2 size={18} />
@@ -366,16 +368,7 @@ export default function DashboardProducts() {
           </div>
         </>
       ) : (
-        <div className="dp-empty">
-          <div className="dp-empty-icon">
-            <Package size={32} />
-          </div>
-          <h3 className="dp-empty-title">No products yet</h3>
-          <p className="dp-empty-desc">Create your first product to start selling digital assets to your audience.</p>
-          <Link to="/dashboard/upload" className="btn btn-primary inline-flex items-center gap-sm px-xl">
-            <Plus size={18} /> Create First Product
-          </Link>
-        </div>
+        <EmptyState mood="idle" title={tx('No products yet')} text={tx('Create your first product to start selling digital assets to your audience.')} action={tx('Create First Product')} to="/dashboard/upload" />
       )}
 
       {boostModalProduct && (

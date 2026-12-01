@@ -4,6 +4,7 @@ import { X, Flag, CheckCircle2 } from 'lucide-react';
 import { supabase, withTimeoutSafety } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import Textarea from '../ui/Textarea';
+import tx from '../../lib/tx';
 
 const PRODUCT_REASONS = [
   "Misleading content",
@@ -52,7 +53,7 @@ export default function ReportModal({ isOpen, onClose, type, targetId }) {
 
     const trimmedComment = comment.trim();
     if (!selectedReason && !trimmedComment) {
-      setError('Please select a reason or describe the issue');
+      setError(tx('Please select a reason or describe the issue'));
       return;
     }
 
@@ -97,9 +98,9 @@ export default function ReportModal({ isOpen, onClose, type, targetId }) {
             <div className="w-16 h-16 rounded-full bg-success-subtle text-success flex items-center justify-center mb-md">
               <CheckCircle2 size={32} />
             </div>
-            <h3 className="text-xl font-bold mb-sm">Report Submitted</h3>
+            <h3 className="text-xl font-bold mb-sm">{tx('Report Submitted')}</h3>
             <p className="text-secondary mb-xl">
-              Thank you for bringing this to our attention. Our team will review the report shortly.
+              {tx('Thank you for bringing this to our attention. Our team will review the report shortly.')}
             </p>
             <button className="btn btn-primary w-full" onClick={onClose}>
               Close
@@ -122,7 +123,7 @@ export default function ReportModal({ isOpen, onClose, type, targetId }) {
 
             <form onSubmit={handleSubmit} className="p-lg flex flex-col gap-lg overflow-y-auto max-h-[70vh]">
               <div>
-                <label className="block text-sm font-bold mb-md">Why are you reporting this?</label>
+                <label className="block text-sm font-bold mb-md">{tx('Why are you reporting this?')}</label>
                 <div className="flex flex-col gap-sm">
                   {reasons.map(reason => (
                     <label 
@@ -161,8 +162,8 @@ export default function ReportModal({ isOpen, onClose, type, targetId }) {
 
               <div>
                 <Textarea
-                  label="Additional Comments (Optional)"
-                  placeholder="Provide more details about your report..."
+                  label={tx('Additional Comments (Optional)')}
+                  placeholder={tx('Provide more details about your report...')}
                   value={comment}
                   onChange={(e) => {
                     setComment(e.target.value);

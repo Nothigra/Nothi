@@ -16,6 +16,8 @@ import { getLocalizedString } from '../../utils/i18nHelpers';
 import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import './DashboardPages.css';
 import { downloadFile } from '../../lib/native';
+import tx from '../../lib/tx';
+import EmptyState from '../../components/common/EmptyState';
 
 function readLibraryCache(key) {
   if (!key) return null;
@@ -88,8 +90,8 @@ export default function DashboardPurchases() {
       <div className="dashboard-page">
         <div className="dashboard-page-header">
           <div>
-            <h1 className="dashboard-title">My Purchases</h1>
-            <p className="dashboard-subtitle">Products you've bought on Nothi.</p>
+            <h1 className="dashboard-title">{tx('My Purchases')}</h1>
+            <p className="dashboard-subtitle">{tx('Products you\'ve bought on Nothi.')}</p>
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 'var(--space-xl)' }}>
@@ -162,8 +164,8 @@ export default function DashboardPurchases() {
     <div className="dashboard-page">
       <div className="dashboard-page-header">
         <div>
-          <h1 className="dashboard-title">My Purchases</h1>
-          <p className="dashboard-subtitle">Products you've bought on Nothi.</p>
+          <h1 className="dashboard-title">{tx('My Purchases')}</h1>
+          <p className="dashboard-subtitle">{tx('Products you\'ve bought on Nothi.')}</p>
         </div>
       </div>
 
@@ -179,11 +181,7 @@ export default function DashboardPurchases() {
         onDone={(res) => { if (res?.refunded) markLocal(refundFor.id, { status: 'refunded' }); }} />}
       {shareFor && <ShareEditModal productId={shareFor.product?.id} onClose={() => setShareFor(null)} />}
       {purchasedProducts.length === 0 ? (
-        <div className="dashboard-card text-center py-2xl">
-          <LivingCapy mood="sleep" size={84} className="mb-md" />
-          <p className="text-secondary mb-md">You haven't purchased any products yet.</p>
-          <Link to="/marketplace" className="btn btn-primary">Browse Marketplace</Link>
-        </div>
+        <EmptyState title={tx('No purchases yet')} text={tx('Everything you buy shows up here, ready to download.')} action={tx('Browse Marketplace')} to="/marketplace" />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 'var(--space-xl)' }}>
           {purchasedProducts.map((purchase) => {
@@ -192,8 +190,8 @@ export default function DashboardPurchases() {
               return (
                 <div key={purchase.id} className="purchase-card glass-card flex-center flex-col p-2xl text-center" style={{ borderRadius: 'var(--radius-xl)', border: '2px dashed var(--color-border)' }}>
                    <div className="bg-secondary p-md rounded-full mb-md"><ShoppingBag size={24} className="text-muted" /></div>
-                   <h3 className="font-bold text-lg mb-xs">Product Unavailable</h3>
-                   <p className="text-muted text-sm mb-md">This product is no longer available from the creator.</p>
+                   <h3 className="font-bold text-lg mb-xs">{tx('Product Unavailable')}</h3>
+                   <p className="text-muted text-sm mb-md">{tx('This product is no longer available from the creator.')}</p>
                    <span className="badge font-bold">{formatPrice(purchase.price_paid)}</span>
                 </div>
               );
@@ -278,7 +276,7 @@ export default function DashboardPurchases() {
                   <Link 
                     to={`/product/${product.id}`} 
                     className="btn btn-outline flex-center" 
-                    title="View Product Page"
+                    title={tx('View Product Page')}
                     style={{ width: '48px', height: '48px', padding: 0 }}
                   >
                     <ExternalLink size={18} />
@@ -288,7 +286,7 @@ export default function DashboardPurchases() {
                   className="btn btn-outline w-full flex-center gap-sm mt-sm" 
                   onClick={() => handleContactSeller(purchase)}
                 >
-                  <MessageSquare size={16} /> Contact Seller
+                  <MessageSquare size={16} /> {tx('Contact Seller')}
                 </button>
                 {purchase.status !== 'refunded' && (
                   <div className="purchase-links">

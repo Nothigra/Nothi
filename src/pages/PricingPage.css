@@ -293,3 +293,13 @@
   border-color: color-mix(in srgb, var(--color-error, #ef4444) 40%, transparent);
   color: var(--color-error, #ef4444);
 }
+
+/* "why Nothi": three tidy columns, a check instead of a stray dot */
+.trust-features { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px !important; max-width: 860px; margin: 0 auto; }
+.trust-item { display: flex !important; align-items: flex-start !important; gap: 10px !important; text-align: left !important; padding: 16px 18px; border-radius: 16px; background: var(--color-bg-card); border: 1px solid var(--color-border); font-size: 14px; line-height: 1.45; }
+.trust-dot { flex: none; width: 18px !important; height: 18px !important; margin-top: 1px; border-radius: 50%; background: color-mix(in srgb, #16a34a 14%, transparent) !important;
+  -webkit-mask: none; position: relative; }
+.trust-dot::after { content: ''; position: absolute; left: 6px; top: 3px; width: 5px; height: 9px; border: solid #16a34a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+@media (max-width: 720px) { .trust-features { grid-template-columns: 1fr; } }
+/* badges above the cards stay inside the card's width, small and aligned */
+.pricing-card-wrapper > div:first-child { padding: 0 4px; }

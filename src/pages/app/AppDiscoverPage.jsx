@@ -8,6 +8,7 @@ import ProductCard from '../../components/product/ProductCard';
 import { tap } from '../../lib/native';
 import { useScreenFocus } from '../../lib/screenFocus';
 import './AppPages.css';
+import tx from '../../lib/tx';
 
 const ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers };
 
@@ -17,7 +18,7 @@ function Rail({ title, to, products }) {
     <section className="app-rail">
       <div className="app-rail-head">
         <h2>{title}</h2>
-        {to && <Link to={to} className="app-rail-more" onClick={() => tap()}>See all <ChevronRight size={16} /></Link>}
+        {to && <Link to={to} className="app-rail-more" onClick={() => tap()}>{tx('See all')} <ChevronRight size={16} /></Link>}
       </div>
       <div className="app-rail-track">
         {products.map((p) => (
@@ -60,7 +61,7 @@ export default function AppDiscoverPage() {
       </p>
 
       <button type="button" className="app-search" onClick={() => { tap(); navigate('/search'); }}>
-        <Search size={18} /> <span>Search presets, LUTs, SFX…</span>
+        <Search size={18} /> <span>{tx('Search presets, LUTs, SFX…')}</span>
       </button>
 
       <div className="app-chips" role="list">
@@ -76,20 +77,20 @@ export default function AppDiscoverPage() {
 
       {products === null ? (
         <div className="app-rail">
-          <div className="app-rail-head"><h2>Trending now</h2></div>
+          <div className="app-rail-head"><h2>{tx('Trending now')}</h2></div>
           <div className="app-rail-track">{[0, 1, 2].map((k) => <div key={k} className="app-rail-item app-skeleton" />)}</div>
         </div>
       ) : products.length === 0 ? (
         <div className="app-empty">
           <Package size={32} />
-          <p>No products yet. Be the first creator on Nothi.</p>
-          <Link to="/dashboard/upload" className="btn btn-primary">Publish a product</Link>
+          <p>{tx('No products yet. Be the first creator on Nothi.')}</p>
+          <Link to="/dashboard/upload" className="btn btn-primary">{tx('Publish a product')}</Link>
         </div>
       ) : (
         <>
-          <Rail title="Trending now" to="/marketplace" products={trending} />
-          {onSale.length > 0 && <Rail title="On sale" to="/marketplace" products={onSale} />}
-          <Rail title="New arrivals" to="/marketplace" products={fresh} />
+          <Rail title={tx('Trending now')} to="/marketplace" products={trending} />
+          {onSale.length > 0 && <Rail title={tx('On sale')} to="/marketplace" products={onSale} />}
+          <Rail title={tx('New arrivals')} to="/marketplace" products={fresh} />
           {creators.length > 0 && (
             <section className="app-rail">
               <div className="app-rail-head"><h2>Creators</h2></div>

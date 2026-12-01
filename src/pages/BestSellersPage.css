@@ -331,3 +331,7 @@
     display: none;
   }
 }
+/* one grid for the header and the rows so the columns line up */
+.lb-grid { display: grid; grid-template-columns: 60px minmax(0, 1fr) 100px; gap: 16px; align-items: center; }
+@media (min-width: 768px) { .lb-grid { grid-template-columns: 80px minmax(0, 1fr) 110px 100px; } }
+.podium-block .base-number { opacity: .38; }

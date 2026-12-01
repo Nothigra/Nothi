@@ -651,3 +651,28 @@
 /* Breathing room before the related products / footer */
 .product-page .related-products { margin-bottom: var(--space-12); }
 .product-page { padding-bottom: var(--space-16, 64px); }
+
+/* ── creator row + small facts (replaces the two side cards) ── */
+.pl-left .product-sidebar { display: flex !important; flex-direction: column; gap: 10px; }
+.creator-row { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 20px; }
+.creator-row-av { width: 60px; height: 60px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; background: var(--color-bg-tertiary); font-weight: 700; font-size: 22px; color: var(--color-text-primary); text-decoration: none; }
+.creator-row-av img { width: 100%; height: 100%; object-fit: cover; }
+.creator-row-main { flex: 1; min-width: 0; }
+.creator-row-name { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 650; color: var(--color-text-primary); text-decoration: none; }
+.creator-row-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.creator-row-bio { margin: 2px 0 6px; font-size: 13.5px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.creator-row-stats { display: flex; gap: 14px; font-size: 13px; color: var(--color-text-secondary); }
+.creator-row-stats span { display: inline-flex; align-items: center; gap: 4px; }
+.creator-row-stats b { color: var(--color-text-primary); }
+.creator-row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.creator-row-actions .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.product-facts-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 0 6px; font-size: 12.5px; color: var(--color-text-tertiary); }
+.product-report { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 4px 6px; border-radius: 8px; color: var(--color-text-tertiary); font: inherit; cursor: pointer; transition: color .2s, background-color .2s; }
+.product-report:hover { color: var(--color-danger, #e5484d); background: var(--color-bg-secondary); }
+@media (max-width: 720px) {
+  .creator-row { flex-wrap: wrap; }
+  .creator-row-actions { width: 100%; justify-content: stretch; }
+  .creator-row-actions .btn { flex: 1; justify-content: center; }
+}
+/* similar products: cards keep their size instead of one lonely stretched card */
+.related-products .products-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 280px)) !important; }

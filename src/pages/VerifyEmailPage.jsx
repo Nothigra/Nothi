@@ -4,6 +4,7 @@ import { m as motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import Input from '../components/ui/Input';
 import './AuthPages.css';
+import tx from '../lib/tx';
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -39,7 +40,7 @@ export default function VerifyEmailPage() {
     setResendStatus('');
 
     if (!code || code.length !== 6) {
-      setError('Please enter the 6-digit code.');
+      setError(tx('Please enter the 6-digit code.'));
       return;
     }
 
@@ -57,7 +58,7 @@ export default function VerifyEmailPage() {
         }
       }
     } catch (err) {
-      setError('An unexpected error occurred. Please try again.');
+      setError(tx('An unexpected error occurred. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -75,7 +76,7 @@ export default function VerifyEmailPage() {
         setResendStatus('A new code has been sent to your email.');
       }
     } catch (err) {
-      setError('An unexpected error occurred.');
+      setError(tx('An unexpected error occurred.'));
     } finally {
       setLoading(false);
     }
@@ -94,9 +95,9 @@ export default function VerifyEmailPage() {
             <img src="/logo-mark.png" alt="" className="auth-mark" width="36" height="28" />
             <span>Nothi</span>
           </Link>
-          <h1 className="auth-title">Verify your email</h1>
+          <h1 className="auth-title">{tx('Verify your email')}</h1>
           <p className="auth-subtitle">
-            We sent a 6-digit verification code to<br/>
+            {tx('We sent a 6-digit verification code to')}<br/>
             <strong>{email}</strong>
           </p>
         </div>
@@ -116,7 +117,7 @@ export default function VerifyEmailPage() {
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="mb-lg text-center">
             <label className="block text-sm font-medium text-secondary mb-xs">
-              Enter 6-digit code
+              {tx('Enter 6-digit code')}
             </label>
             <input
               type="text"
@@ -129,7 +130,7 @@ export default function VerifyEmailPage() {
                 if (val.length === 6) setError('');
               }}
               className="otp-code-input"
-              aria-label="6-digit verification code"
+              aria-label={tx('6-digit verification code')}
               autoComplete="one-time-code"
               placeholder="000000"
               autoFocus
@@ -147,18 +148,18 @@ export default function VerifyEmailPage() {
 
         <div className="auth-footer text-center mt-lg">
           <p className="text-secondary text-sm">
-            Didn't receive the code?
+            {tx('Didn\'t receive the code?')}
             <button 
               className="text-accent ml-xs font-medium hover:underline bg-transparent border-none cursor-pointer"
               onClick={handleResend}
               disabled={loading}
             >
-              Resend code
+              {tx('Resend code')}
             </button>
           </p>
           <div className="mt-md">
              <Link to="/login" className="text-secondary hover:text-primary text-sm transition-colors">
-               Back to log in
+               {tx('Back to log in')}
              </Link>
           </div>
         </div>

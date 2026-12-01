@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useGamification } from '../../context/GamificationContext';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import './MobileBottomNav.css';
+import tx from '../../lib/tx';
 
 export default function MobileBottomNav() {
   const location = useLocation();
@@ -75,10 +76,10 @@ export default function MobileBottomNav() {
       <Link
         to="/"
         className={`mbn-item ${isActive('/', true) ? 'active' : ''}`}
-        aria-label="Home"
+        aria-label={tx('Home')}
       >
         <Home size={21} strokeWidth={isActive('/', true) ? 2.4 : 2} />
-        <span>Home</span>
+        <span>{tx('Home')}</span>
       </Link>
 
       <Link
@@ -93,7 +94,7 @@ export default function MobileBottomNav() {
       <Link
         to={profileTarget}
         className="mbn-item mbn-center"
-        aria-label="Profile"
+        aria-label={tx('Profile')}
       >
         <span className={`mbn-center-avatar ${isActive('/dashboard') ? 'active' : ''}`}>
           {isAuthenticated && profile?.avatar_url ? (
@@ -103,7 +104,7 @@ export default function MobileBottomNav() {
           )}
           {unreadMessages > 0 && <span className="mbn-badge-dot" />}
         </span>
-        <span>Profile</span>
+        <span>{tx('Profile')}</span>
       </Link>
 
       <Link
@@ -126,13 +127,13 @@ export default function MobileBottomNav() {
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             >
               <Link to={settingsTarget} className="mbn-popover-item" onClick={() => setIsMoreOpen(false)}>
-                <Settings size={17} /> Settings
+                <Settings size={17} /> {tx('Settings')}
               </Link>
               <Link to="/rewards" className="mbn-popover-item" onClick={() => setIsMoreOpen(false)}>
                 <span className="mbn-icon-wrapper"><Gift size={17} />{(hasUnclaimedReward || hasNewXp) && <span className="mbn-badge-dot" />}</span> Rewards
               </Link>
               <Link to="/best-sellers" className="mbn-popover-item" onClick={() => setIsMoreOpen(false)}>
-                <Trophy size={17} /> Top Creators
+                <Trophy size={17} /> {tx('Top Creators')}
               </Link>
             </motion.div>
           )}

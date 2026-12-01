@@ -10,6 +10,7 @@ import { getLocalizedString } from '../../utils/i18nHelpers';
 import { tap, pushSupported, enablePush } from '../../lib/native';
 import './AppPages.css';
 import './AppChat.css';
+import tx from '../../lib/tx';
 
 function ago(iso) {
   const m = (Date.now() - new Date(iso).getTime()) / 60000;
@@ -98,7 +99,7 @@ export default function AppActivityPage() {
       {pushSupported && (
         <button type="button" className="app-banner calm" onClick={() => { tap(); enablePush(supabase); }}>
           <BellRing size={20} />
-          <span><b>Push notifications</b><small>Get notified instantly of sales and messages. Tap to allow.</small></span>
+          <span><b>{tx('Push notifications')}</b><small>{tx('Get notified instantly of sales and messages. Tap to allow.')}</small></span>
         </button>
       )}
       {rows === null && !isMockMode ? (
@@ -106,12 +107,12 @@ export default function AppActivityPage() {
       ) : items.all.length === 0 ? (
         <div className="app-empty-card">
           <span className="app-empty-icon"><Bell size={26} /></span>
-          <h3>All quiet for now</h3>
-          <p>Sales, messages and new assets in your library will show up here.</p>
+          <h3>{tx('All quiet for now')}</h3>
+          <p>{tx('Sales, messages and new assets in your library will show up here.')}</p>
         </div>
       ) : (
         <>
-          {recent.length > 0 && <section className="app-group"><h3 className="app-group-title">This week</h3><div className="app-group-card">{recent.map(Row)}</div></section>}
+          {recent.length > 0 && <section className="app-group"><h3 className="app-group-title">{tx('This week')}</h3><div className="app-group-card">{recent.map(Row)}</div></section>}
           {older.length > 0 && <section className="app-group"><h3 className="app-group-title">Earlier</h3><div className="app-group-card">{older.map(Row)}</div></section>}
         </>
       )}

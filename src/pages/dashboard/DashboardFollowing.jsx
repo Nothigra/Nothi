@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { MOCK_CREATORS } from '../../lib/seed';
 import { Link, useNavigate } from 'react-router';
-import { Users, UserMinus, Store } from 'lucide-react';
+import { UserMinus, Store } from 'lucide-react';
 import AvatarFrame from '../../components/common/AvatarFrame';
 import { queryPublicProducts } from '../../api/productApi';
 import { supabase } from '../../lib/supabase';
+import tx from '../../lib/tx';
+import EmptyState from '../../components/common/EmptyState';
 
 export default function DashboardFollowing() {
   const { profile, unfollowCreator, isMockMode } = useAuth();
@@ -62,22 +64,13 @@ export default function DashboardFollowing() {
     <div className="dashboard-page pb-2xl">
       <div className="dashboard-page-header">
         <div>
-          <h1 className="dashboard-title">Following</h1>
-          <p className="dashboard-subtitle">Creators you subscribe to.</p>
+          <h1 className="dashboard-title">{tx('Following')}</h1>
+          <p className="dashboard-subtitle">{tx('Creators you subscribe to.')}</p>
         </div>
       </div>
 
       {followedCreators.length === 0 ? (
-        <div className="premium-empty-state max-w-2xl mt-xl">
-          <div className="empty-illustration">
-            <Users size={48} />
-          </div>
-          <h3 className="text-xl font-bold mb-xs">Not following anyone yet</h3>
-          <p className="text-secondary mb-lg">Follow your favorite creators to stay updated on their latest products.</p>
-          <Link to="/marketplace" className="btn btn-primary">
-            Explore Creators
-          </Link>
-        </div>
+        <EmptyState mood="idle" title={tx('Not following anyone yet')} text={tx('Follow your favorite creators to stay updated on their latest products.')} action={tx('Explore Creators')} to="/best-sellers" />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-xl mt-xl">
           {followedCreators.map(creator => (
@@ -89,7 +82,7 @@ export default function DashboardFollowing() {
               {creator.hasNewProduct && (
                 <div 
                   className="absolute top-sm right-sm w-3 h-3 bg-red-500 rounded-full shadow-md animate-pulse" 
-                  title="New product available!"
+                  title={tx('New product available!')}
                 />
               )}
               

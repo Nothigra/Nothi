@@ -53,3 +53,24 @@ select.v2-select, .select-input, select.select-input {
   background-repeat: no-repeat !important; background-position: right 12px center !important;
   padding-right: 34px !important;
 }
+
+/* ── the site's Select: same look as the other fields and as Pick ── */
+.digi-select-container {
+  background: var(--field-bg) !important;
+  border: 1px solid var(--field-line) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+.digi-select-container:hover:not(.disabled) { border-color: var(--color-border-strong, var(--field-line)) !important; }
+.digi-select-container.focused:not(.disabled), .digi-select-container.open:not(.disabled) {
+  border-color: var(--color-accent) !important; box-shadow: 0 0 0 4px var(--field-ring) !important; background: var(--field-bg) !important;
+}
+.digi-select-display { min-height: 48px !important; font-size: 15px !important; }
+.digi-select-arrow { transition: transform var(--m-med, .3s) var(--m-ease, ease) !important; }
+.digi-select-container.open .digi-select-arrow { transform: rotate(180deg); }
+.digi-select-menu { border-radius: 16px !important; padding: 0 !important; box-shadow: 0 18px 44px rgba(10, 20, 35, .16) !important; }
+.digi-select-option { border-radius: 10px !important; padding: 9px 10px !important; font-size: 14px !important; }
+.digi-select-option.selected { background: transparent !important; color: var(--color-text-primary) !important; font-weight: 650 !important; }
+.digi-select-option.highlighted, .digi-select-option:hover { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent) !important; }
+.digi-select-search input { background: transparent !important; border: 0 !important; }
+.digi-select-tag { border-radius: 99px !important; background: var(--color-bg-tertiary) !important; color: var(--color-text-primary) !important; }

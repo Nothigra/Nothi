@@ -2,7 +2,7 @@
    Private individuals only — no company number needed. */
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { Store, ShieldCheck, Mail, Check } from 'lucide-react';
+import { ShieldCheck, Mail, Check } from 'lucide-react';
 import Pick from '../../components/v2/Pick';
 import useS from '../../lib/useS';
 import LivingCapy from '../../components/capy/LivingCapy';
@@ -54,7 +54,7 @@ export function OpenShopPage() {
   return (
     <div className="dashboard-page">
       <div className="dashboard-page-header"><div>
-        <h1 className="dashboard-title"><Store size={22} style={{ verticalAlign: -3 }} /> {s('shop.title')}</h1>
+        <h1 className="dashboard-title">{s('shop.title')}</h1>
         <p className="dashboard-subtitle">{s('shop.subtitle')}</p>
       </div></div>
       <div className="shop-grid">

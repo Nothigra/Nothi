@@ -957,6 +957,14 @@ html.sb-right .top .menu {
 .ice-tog [aria-checked="true"] .tsw {
   transform: scale(1.15);
 }
+/* dark themes: a clearly visible knob and swatch edges */
+[data-theme="dark"] .ice-tog, [data-theme="mono"] .ice-tog { border-color: rgba(255, 255, 255, 0.16); }
+[data-theme="dark"] .ice-tog-k, [data-theme="mono"] .ice-tog-k {
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+[data-theme="dark"] .ice-tog .tsw-d, [data-theme="mono"] .ice-tog .tsw-d { box-shadow: inset 0 0 0 1.5px rgba(150, 230, 255, 0.7); }
+[data-theme="dark"] .ice-tog .tsw-l, [data-theme="mono"] .ice-tog .tsw-l { box-shadow: none; }
 
 /* ── phone app: brand on the left of the top bar ── */
 .top-brand {

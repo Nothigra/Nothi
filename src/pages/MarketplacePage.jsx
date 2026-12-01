@@ -20,6 +20,7 @@ import { useUnifiedSearch } from '../hooks/useUnifiedSearch';
 import SearchDropdown from '../components/common/SearchDropdown';
 import BrandedLoader from '../components/common/BrandedLoader';
 import './MarketplacePage.css';
+import tx from '../lib/tx';
 
 export default function MarketplacePage() {
   const { t, i18n } = useTranslation();
@@ -254,7 +255,7 @@ export default function MarketplacePage() {
       <div className="marketplace-header-inline">
         <div className="marketplace-header-text">
           <h1 className="page-title">Marketplace</h1>
-          <p className="page-subtitle text-muted">Discover premium assets from top creators</p>
+          <p className="page-subtitle text-muted">{tx('Discover premium assets from top creators')}</p>
         </div>
         
         <div className="marketplace-header-right">

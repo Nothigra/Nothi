@@ -344,6 +344,8 @@
   .hero-proof span {
     padding: 0 10px;
   }
+  /* the trust line gets its own row, without a dangling divider */
+  .hero-proof span:last-child { flex-basis: 100%; justify-content: center; border-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

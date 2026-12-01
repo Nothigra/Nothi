@@ -7,6 +7,7 @@ import { getTopSellers } from '../api/leaderboardApi';
 import { useAuth } from '../context/AuthContext';
 import './BestSellersPage.css';
 import { avatarFallback } from '../utils/helpers';
+import tx from '../lib/tx';
 
 export default function BestSellersPage() {
   const { t } = useTranslation();
@@ -59,7 +60,7 @@ export default function BestSellersPage() {
       <div className="bestsellers-header text-center mb-16">
         <h1 className="page-title text-4xl font-bold mb-4">{t('nav.bestSellers', 'Top Creators')}</h1>
         <p className="page-subtitle text-secondary max-w-2xl mx-auto">
-          {t('bestsellers.subtitle', 'The most successful creators on Nothi, ranked by all-time performance.')}
+          {tx('The most successful creators on Nothi, ranked by all-time performance.')}
         </p>
       </div>
 
@@ -97,7 +98,7 @@ export default function BestSellersPage() {
                 </Link>
 
                 <div className={`podium-block ${blockClass} ${me ? 'bg-accent-subtle border-t-2 border-x-2 border-accent' : ''}`}>
-                  <span className="base-number opacity-20">{creator.rank}</span>
+                  <span className="base-number">{creator.rank}</span>
                 </div>
               </motion.div>
             );
@@ -107,11 +108,11 @@ export default function BestSellersPage() {
 
       {/* Leaderboard Section (Ranks 4-50) */}
       <div className="leaderboard-section max-w-4xl mx-auto">
-        <div className="leaderboard-header grid grid-cols-[60px_1fr_100px] md:grid-cols-[80px_1fr_100px_100px] gap-4 p-4 border-b border-border text-sm font-semibold text-secondary">
-          <div className="text-center">Rank</div>
-          <div>Creator</div>
-          <div className="hidden md:block text-center">Level</div>
-          <div className="text-right">Profile</div>
+        <div className="leaderboard-header lb-grid p-4 border-b border-border text-sm font-semibold text-secondary">
+          <div className="text-center">{tx('Rank')}</div>
+          <div>{tx('Creator')}</div>
+          <div className="hidden md:block text-center">{tx('Level')}</div>
+          <div className="text-right">{tx('Profile')}</div>
         </div>
         
         <motion.div 
@@ -128,7 +129,7 @@ export default function BestSellersPage() {
             return (
               <div 
                 key={creator.id} 
-                className={`leaderboard-row grid grid-cols-[60px_1fr_100px] md:grid-cols-[80px_1fr_100px_100px] items-center gap-4 p-4 rounded-xl transition-all ${me ? 'bg-accent-subtle border-2 border-accent' : 'bg-bg-card border border-border hover:border-border-strong'}`}
+                className={`leaderboard-row lb-grid items-center p-4 rounded-xl transition-all ${me ? 'bg-accent-subtle border-2 border-accent' : 'bg-bg-card border border-border hover:border-border-strong'}`}
               >
                 <div className="text-center font-black text-xl text-tertiary">
                   {creator.rank}
@@ -148,13 +149,13 @@ export default function BestSellersPage() {
                 
                 <div className="hidden md:flex justify-center">
                   <div className="px-3 py-1 bg-bg-secondary text-secondary rounded-full text-xs font-semibold">
-                    Lvl {creator.level}
+                    {tx('Level')} {creator.level}
                   </div>
                 </div>
                 
                 <div className="text-right">
                   <Link to={`/creator/${creator.username}`} className={`btn btn-sm ${me ? 'btn-primary' : 'btn-outline'}`}>
-                    View
+                    {tx('View')}
                   </Link>
                 </div>
               </div>
@@ -169,15 +170,15 @@ export default function BestSellersPage() {
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
             >
-              Prev
+              {tx('Previous')}
             </button>
-            <span className="text-sm text-secondary font-medium">Page {currentPage} of {totalPages}</span>
+            <span className="text-sm text-secondary font-medium">{tx('Page {{a}} of {{b}}', { a: currentPage, b: totalPages })}</span>
             <button 
               className="btn btn-outline btn-sm" 
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
             >
-              Next
+              {tx('Next')}
             </button>
           </div>
         )}

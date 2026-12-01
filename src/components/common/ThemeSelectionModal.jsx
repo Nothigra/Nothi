@@ -4,6 +4,7 @@ import ThemeCard from './ThemeCard';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import './ThemeSelectionModal.css';
+import tx from '../../lib/tx';
 
 export default function ThemeSelectionModal() {
   const { theme, setTheme } = useTheme();
@@ -40,8 +41,8 @@ export default function ThemeSelectionModal() {
     <div className="theme-modal-overlay">
       <div className="theme-modal-card">
         <div className="theme-modal-header">
-          <h2 className="theme-modal-title">Pick your look</h2>
-          <p className="theme-modal-subtitle">Choose how you want to experience Nothi. You can change this anytime.</p>
+          <h2 className="theme-modal-title">{tx('Pick your look')}</h2>
+          <p className="theme-modal-subtitle">{tx('Choose how you want to experience Nothi. You can change this anytime.')}</p>
         </div>
         
         <div className="theme-modal-body">

@@ -11,6 +11,7 @@ import Select from '../components/ui/Select';
 import * as accountStore from '../lib/accountStore';
 import Input from '../components/ui/Input';
 import './OnboardingPage.css';
+import tx from '../lib/tx';
 
 const STEPS = [
   { id: 'username', title: 'Choose your username', subtitle: 'This will be your unique identity on Nothi.' },
@@ -117,23 +118,23 @@ export default function OnboardingPage() {
   const validateStep = () => {
     setError('');
     if (currentStep === 0) {
-      if (!username.trim()) { setError('Username is required'); return false; }
-      if (username.length < 3) { setError('Username must be at least 3 characters'); return false; }
-      if (username.length > 20) { setError('Username must be 20 characters or less'); return false; }
-      if (!/^[a-zA-Z0-9_-]+$/.test(username)) { setError('Only letters, numbers, underscores and dashes allowed'); return false; }
+      if (!username.trim()) { setError(tx('Username is required')); return false; }
+      if (username.length < 3) { setError(tx('Username must be at least 3 characters')); return false; }
+      if (username.length > 20) { setError(tx('Username must be 20 characters or less')); return false; }
+      if (!/^[a-zA-Z0-9_-]+$/.test(username)) { setError(tx('Only letters, numbers, underscores and dashes allowed')); return false; }
       if (usernameStatus !== 'available') {
         setError(usernameStatus === 'taken' ? 'This username is already taken' : 'Please wait for username check');
         return false;
       }
     }
     if (currentStep === 1) {
-      if (!country) { setError('Please select your country'); return false; }
+      if (!country) { setError(tx('Please select your country')); return false; }
     }
     if (currentStep === 2) {
-      if (selectedSoftware.length === 0) { setError('Please select at least one software'); return false; }
+      if (selectedSoftware.length === 0) { setError(tx('Please select at least one software')); return false; }
     }
     if (currentStep === 3) {
-      if (selectedStyle.length === 0) { setError('Please select at least one style'); return false; }
+      if (selectedStyle.length === 0) { setError(tx('Please select at least one style')); return false; }
     }
     return true;
   };
@@ -208,7 +209,7 @@ export default function OnboardingPage() {
         return (
           <div className="onboarding-input-group">
             <Input
-              label="Username"
+              label={tx('Username')}
               type="text"
               value={username}
               onChange={handleUsernameChange}
@@ -219,26 +220,26 @@ export default function OnboardingPage() {
             <div className="username-status-row">
               {usernameStatus === 'checking' && (
                 <motion.div initial={{opacity: 0}} animate={{opacity: 1}} className="username-checking">
-                  <Loader2 size={14} className="spin" /> Checking availability...
+                  <Loader2 size={14} className="spin" /> {tx('Checking availability...')}
                 </motion.div>
               )}
               {usernameStatus === 'available' && (
                 <motion.div initial={{opacity: 0}} animate={{opacity: 1}} className="username-available">
-                  <CheckCircle2 size={14} /> Username is available!
+                  <CheckCircle2 size={14} /> {tx('Username is available!')}
                 </motion.div>
               )}
               {usernameStatus === 'taken' && (
                 <motion.div initial={{opacity: 0}} animate={{opacity: 1}} className="username-taken">
-                  <XCircle size={14} /> Username is already taken
+                  <XCircle size={14} /> {tx('Username is already taken')}
                 </motion.div>
               )}
               {usernameStatus === 'invalid' && (
                 <motion.div initial={{opacity: 0}} animate={{opacity: 1}} className="username-taken">
-                  <XCircle size={14} /> 3–20 chars, letters, numbers, _ and - only
+                  <XCircle size={14} /> {tx('3–20 chars, letters, numbers, _ and - only')}
                 </motion.div>
               )}
             </div>
-            <p className="text-xs text-secondary mt-sm">3–20 characters. Letters, numbers, underscores and dashes only.</p>
+            <p className="text-xs text-secondary mt-sm">{tx('3–20 characters. Letters, numbers, underscores and dashes only.')}</p>
           </div>
         );
       
@@ -249,7 +250,7 @@ export default function OnboardingPage() {
               value={country}
               onChange={setCountry}
               options={COUNTRY_LIST.map((c) => ({ value: c, label: c }))}
-              placeholder="Select your country"
+              placeholder={tx('Select your country')}
               searchable
             />
           </div>
@@ -379,7 +380,7 @@ export default function OnboardingPage() {
             onClick={handleBack}
             disabled={isSubmitting}
           >
-            <ChevronLeft size={20} /> Back
+            <ChevronLeft size={20} /> {tx('Back')}
           </button>
 
           <button 

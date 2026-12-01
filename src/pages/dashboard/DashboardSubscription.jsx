@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Crown, Rocket, BarChart3, Package, HardDrive, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
+import { Rocket, BarChart3, Package, HardDrive, AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isMockMode, supabase, withTimeoutSafety } from '../../lib/supabase';
 import { PLAN_LIMITS, PRO_PRICING, PRO_BOOST_PACKS, isPro, formatFileSize } from '../../config/plans';
@@ -115,7 +115,7 @@ export default function DashboardSubscription() {
       <div className="dashboard-page-header mb-xl">
         <div>
           <h1 className="dashboard-title flex items-center gap-sm">
-            <Crown size={26} className="text-accent" /> Nothi Pro
+            Nothi Pro
           </h1>
           <p className="dashboard-subtitle">
             {t('billing.subPageSubtitle', 'Your plan, billing and Pro benefits.')}

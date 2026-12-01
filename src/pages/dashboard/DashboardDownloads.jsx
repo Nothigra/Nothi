@@ -1,5 +1,6 @@
 import { DownloadCloud, HelpCircle, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 import './DashboardProducts.css';
+import tx from '../../lib/tx';
 
 const dummyDownloads = [
   { id: 1, product: 'Minimal Lower Thirds', creator: 'MotionDesign', installedVersion: '1.0.0', latestVersion: '1.2.0', status: 'update-available' },
@@ -11,8 +12,8 @@ export default function DashboardDownloads() {
   return (
     <div className="dashboard-products">
       <div className="mb-2xl">
-        <h2 className="text-xl font-bold mb-xs">Your Library</h2>
-        <p className="text-muted text-sm">Access and download your purchased digital assets.</p>
+        <h2 className="text-xl font-bold mb-xs">{tx('Your Library')}</h2>
+        <p className="text-muted text-sm">{tx('Access and download your purchased digital assets.')}</p>
       </div>
 
       <div className="grid-1-col" style={{ display: 'grid', gap: 'var(--space-6)' }}>
@@ -29,12 +30,12 @@ export default function DashboardDownloads() {
                   </span>
                   {item.status === 'update-available' && (
                     <span className="text-xs font-semibold px-sm py-xs rounded-full text-warning bg-warning-subtle flex items-center gap-xs">
-                      <AlertCircle size={12} /> Update Available
+                      <AlertCircle size={12} /> {tx('Update Available')}
                     </span>
                   )}
                   {item.status === 'up-to-date' && (
                     <span className="text-xs font-semibold px-sm py-xs rounded-full text-success bg-success-subtle flex items-center gap-xs">
-                      <CheckCircle2 size={12} /> Up to date
+                      <CheckCircle2 size={12} /> {tx('Up to date')}
                     </span>
                   )}
                 </div>

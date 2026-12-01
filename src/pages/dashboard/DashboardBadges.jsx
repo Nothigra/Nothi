@@ -110,9 +110,7 @@ export default function DashboardBadges() {
                         {isPinned ? <PinOff size={14} /> : <Pin size={14} />}
                         {isPinned ? t('badges.ui.unpin', { defaultValue: 'Unpin' }) : t('badges.ui.pin', { defaultValue: 'Pin to shop' })}
                       </button>
-                    ) : (
-                      <span className="nb-badge-locked">{t('badges.ui.locked', { defaultValue: 'Not earned yet' })}</span>
-                    )}
+                    ) : null}
                   </div>
                 );
               })}

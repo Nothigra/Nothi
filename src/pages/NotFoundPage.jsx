@@ -1,20 +1,14 @@
-import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../lib/pageTitle';
+import EmptyState from '../components/common/EmptyState';
+import tx from '../lib/tx';
 
 export default function NotFoundPage() {
   usePageTitle('Page not found');
-  const { t } = useTranslation();
+  useTranslation(); // re-render when the language changes
   return (
-    <div className="container flex-center" style={{ minHeight: '60vh', flexDirection: 'column', textAlign: 'center' }}>
-      <h1 className="gradient-text" style={{ fontSize: 'var(--text-6xl)', marginBottom: 'var(--space-md)' }}>404</h1>
-      <h2 style={{ marginBottom: 'var(--space-lg)' }}>Page Not Found</h2>
-      <p className="text-muted" style={{ marginBottom: 'var(--space-xl)', maxWidth: '400px' }}>
-        The page you are looking for doesn't exist or has been moved.
-      </p>
-      <Link to="/" className="btn btn-primary btn-lg">
-        Back to Home
-      </Link>
+    <div className="container" style={{ maxWidth: 640, padding: '96px 16px' }}>
+      <EmptyState plain title={tx('Page Not Found')} text={tx('The page you are looking for doesn\'t exist or has been moved.')} action={tx('Back to Home')} to="/" />
     </div>
   );
 }

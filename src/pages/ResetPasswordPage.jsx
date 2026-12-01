@@ -5,6 +5,7 @@ import { Lock, Eye, EyeOff } from 'lucide-react';
 import { supabase, isMockMode, withTimeoutSafety } from '../lib/supabase';
 import Input from '../components/ui/Input';
 import './AuthPages.css';
+import tx from '../lib/tx';
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
@@ -46,11 +47,11 @@ export default function ResetPasswordPage() {
     setError('');
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+      setError(tx('Password must be at least 8 characters.'));
       return;
     }
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(tx('Passwords do not match.'));
       return;
     }
 
@@ -89,7 +90,7 @@ export default function ResetPasswordPage() {
             <img src="/logo-mark.png" alt="" className="auth-mark" width="36" height="28" />
             <span>Nothi</span>
           </Link>
-          <h1 className="auth-title">Set new password</h1>
+          <h1 className="auth-title">{tx('Set new password')}</h1>
           <p className="auth-subtitle">
             {sessionReady
               ? 'Enter and confirm your new password below.'
@@ -106,17 +107,17 @@ export default function ResetPasswordPage() {
         {success ? (
           <div className="text-center mb-xl">
             <div className="bg-success-subtle text-success p-md rounded-md mb-md font-medium">
-              Password updated successfully!
+              {tx('Password updated successfully!')}
             </div>
-            <p className="text-secondary text-sm">Redirecting to login...</p>
+            <p className="text-secondary text-sm">{tx('Redirecting to login...')}</p>
           </div>
         ) : !sessionReady ? (
           <div className="text-center py-xl text-secondary text-sm">
             <div className="loader spin mx-auto mb-md" style={{ width: '24px', height: '24px', borderWidth: '2px' }} />
-            Checking your reset link...
+            {tx('Checking your reset link...')}
             <div className="mt-lg">
               <Link to="/login" className="text-accent font-medium hover:underline text-sm">
-                Back to login
+                {tx('Back to login')}
               </Link>
             </div>
           </div>
@@ -124,7 +125,7 @@ export default function ResetPasswordPage() {
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="mb-md">
               <Input
-                label="New Password"
+                label={tx('New Password')}
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 iconLeft={Lock}
@@ -136,13 +137,13 @@ export default function ResetPasswordPage() {
                   if (error) setError('');
                 }}
                 size="md"
-                placeholder="At least 8 characters"
+                placeholder={tx('At least 8 characters')}
               />
             </div>
 
             <div className="mb-lg">
               <Input
-                label="Confirm New Password"
+                label={tx('Confirm New Password')}
                 type={showConfirm ? 'text' : 'password'}
                 name="confirmPassword"
                 iconLeft={Lock}
@@ -154,7 +155,7 @@ export default function ResetPasswordPage() {
                   if (error) setError('');
                 }}
                 size="md"
-                placeholder="Repeat your new password"
+                placeholder={tx('Repeat your new password')}
               />
             </div>
 

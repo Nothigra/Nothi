@@ -17,6 +17,7 @@ import { getLocalizedString } from '../../utils/i18nHelpers';
 import { tap, notify, shareLink } from '../../lib/native';
 import BoostModal from '../../components/dashboard/BoostModal';
 import AppSheet from './AppSheet';
+import tx from '../../lib/tx';
 
 const isSaleActive = (p) => p.sale_price != null && Number(p.sale_price) >= 0.5 && Number(p.sale_price) < Number(p.price)
   && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date());
@@ -91,9 +92,9 @@ export default function AppShopPanel() {
     return (
       <div className="app-empty-card shop">
         <span className="app-empty-icon"><Package size={26} /></span>
-        <h3>Open your shop</h3>
-        <p>Sell your presets, LUTs, transitions and project files to other editors — or share them for free.</p>
-        <Link to="/publish" className="app-pill-btn primary" onClick={() => tap('MEDIUM')}><Plus size={18} /> Publish your first product</Link>
+        <h3>{tx('Open your shop')}</h3>
+        <p>{tx('Sell your presets, LUTs, transitions and project files to other editors — or share them for free.')}</p>
+        <Link to="/publish" className="app-pill-btn primary" onClick={() => tap('MEDIUM')}><Plus size={18} /> {tx('Publish your first product')}</Link>
       </div>
     );
   }
@@ -110,14 +111,14 @@ export default function AppShopPanel() {
       {sellsPaid && !profile?.stripe_account_id && !isMockMode && (
         <Link to="/dashboard/payouts" className="app-banner" onClick={() => tap()}>
           <Wallet size={20} />
-          <span><b>Set up payouts</b><small>Connect your bank to receive the money from your sales.</small></span>
+          <span><b>{tx('Set up payouts')}</b><small>{tx('Connect your bank to receive the money from your sales.')}</small></span>
           <ChevronRight size={18} />
         </Link>
       )}
 
       {/* earnings */}
       <Link to="/dashboard/payouts" className="app-earn-card" onClick={() => tap()}>
-        <span className="app-earn-label">Total earned <ArrowUpRight size={15} /></span>
+        <span className="app-earn-label">{tx('Total earned')} <ArrowUpRight size={15} /></span>
         <span className="app-earn-amount">{net === null ? '—' : formatPrice(net)}</span>
         <span className="app-earn-sub">
           {pending ? <><span className="app-dot" /> {formatPrice(pending)} on its way to your bank</> : 'Everything has been paid out'}
@@ -125,16 +126,16 @@ export default function AppShopPanel() {
       </Link>
 
       <div className="app-stats">
-        <div className="app-stat"><ShoppingBag size={17} /><b>{totalSales}</b><span>Sales</span></div>
-        <div className="app-stat"><Eye size={17} /><b>{totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}k` : totalViews}</b><span>Views</span></div>
+        <div className="app-stat"><ShoppingBag size={17} /><b>{totalSales}</b><span>{tx('Sales')}</span></div>
+        <div className="app-stat"><Eye size={17} /><b>{totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}k` : totalViews}</b><span>{tx('Views')}</span></div>
         <div className="app-stat"><TrendingUp size={17} /><b>{totalViews ? `${((totalSales / totalViews) * 100).toFixed(1)}%` : '—'}</b><span>Conversion</span></div>
       </div>
 
       {/* recent sales */}
       <section className="app-group">
         <div className="app-group-head">
-          <h3 className="app-group-title">Latest sales</h3>
-          <Link to="/dashboard/analytics" className="app-text-btn" onClick={() => tap()}>Analytics</Link>
+          <h3 className="app-group-title">{tx('Latest sales')}</h3>
+          <Link to="/dashboard/analytics" className="app-text-btn" onClick={() => tap()}>{tx('Analytics')}</Link>
         </div>
         {sales && sales.length > 0 ? (
           <div className="app-group-card">
@@ -152,7 +153,7 @@ export default function AppShopPanel() {
             ))}
           </div>
         ) : (
-          <div className="app-quiet">No sales yet. Share your products to get the first one.</div>
+          <div className="app-quiet">{tx('No sales yet. Share your products to get the first one.')}</div>
         )}
       </section>
 
@@ -160,7 +161,7 @@ export default function AppShopPanel() {
       <section className="app-group">
         <div className="app-group-head">
           <h3 className="app-group-title">My products · {products.length}</h3>
-          <Link to="/publish" className="app-text-btn" onClick={() => tap()}><Plus size={14} /> New</Link>
+          <Link to="/publish" className="app-text-btn" onClick={() => tap()}><Plus size={14} /> {tx('New')}</Link>
         </div>
         <div className="app-group-card">
           {products.map((p) => {
@@ -178,7 +179,7 @@ export default function AppShopPanel() {
                   </span>
                 </span>
                 {p.status === 'draft' && <span className="app-tag">Draft</span>}
-                {isBoosted(p) && <span className="app-tag hot"><Rocket size={11} /> Boost</span>}
+                {isBoosted(p) && <span className="app-tag hot"><Rocket size={11} /> {tx('Boost')}</span>}
                 <ChevronRight size={18} className="app-row-chev" />
               </button>
             );
@@ -188,8 +189,8 @@ export default function AppShopPanel() {
 
       <section className="app-group">
         <div className="app-group-card">
-          <Link to="/dashboard/analytics" className="app-row" onClick={() => tap()}><span className="app-row-icon"><BarChart3 size={18} /></span><span className="app-row-label">Analytics</span><ChevronRight size={18} className="app-row-chev" /></Link>
-          <Link to="/dashboard/payouts" className="app-row" onClick={() => tap()}><span className="app-row-icon"><Wallet size={18} /></span><span className="app-row-label">Earnings & payouts</span><ChevronRight size={18} className="app-row-chev" /></Link>
+          <Link to="/dashboard/analytics" className="app-row" onClick={() => tap()}><span className="app-row-icon"><BarChart3 size={18} /></span><span className="app-row-label">{tx('Analytics')}</span><ChevronRight size={18} className="app-row-chev" /></Link>
+          <Link to="/dashboard/payouts" className="app-row" onClick={() => tap()}><span className="app-row-icon"><Wallet size={18} /></span><span className="app-row-label">{tx('Earnings & payouts')}</span><ChevronRight size={18} className="app-row-chev" /></Link>
           <Link to="/dashboard/subscription" className="app-row" onClick={() => tap()}><span className="app-row-icon"><Crown size={18} /></span><span className="app-row-label">Plan</span><span className="app-row-hint">{pro ? 'Pro' : 'Free'}</span><ChevronRight size={18} className="app-row-chev" /></Link>
         </div>
       </section>
@@ -198,15 +199,15 @@ export default function AppShopPanel() {
       <AppSheet open={!!menu} onClose={() => setMenu(null)} title={menu ? title(menu) : ''}>
         {menu && (
           <>
-            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate(`/product/${menu.id}`); }}><ExternalLink size={19} /> View</button>
-            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate('/publish?edit=1', { state: { product: menu } }); }}><Pencil size={19} /> Edit</button>
+            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate(`/product/${menu.id}`); }}><ExternalLink size={19} /> {tx('View')}</button>
+            <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); navigate('/publish?edit=1', { state: { product: menu } }); }}><Pencil size={19} /> {tx('Edit')}</button>
             {!isMockMode && (
               <button type="button" className="app-sheet-row" onClick={() => { setMenu(null); shareLink({ title: title(menu), text: `${title(menu)} on Nothi`, path: `/product/${menu.id}` }); }}><Share2 size={19} /> Share</button>
             )}
             {pro && !isBoosted(menu) && (
-              <button type="button" className="app-sheet-row" onClick={() => { const p = menu; setMenu(null); setBoostProduct(p); }}><Rocket size={19} /> Boost</button>
+              <button type="button" className="app-sheet-row" onClick={() => { const p = menu; setMenu(null); setBoostProduct(p); }}><Rocket size={19} /> {tx('Boost')}</button>
             )}
-            <button type="button" className="app-sheet-row danger" onClick={() => { const p = menu; setMenu(null); setConfirmDelete(p); }}><Trash2 size={19} /> Delete</button>
+            <button type="button" className="app-sheet-row danger" onClick={() => { const p = menu; setMenu(null); setConfirmDelete(p); }}><Trash2 size={19} /> {tx('Delete')}</button>
           </>
         )}
       </AppSheet>
@@ -214,8 +215,8 @@ export default function AppShopPanel() {
       <AppSheet open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title={confirmDelete ? `Delete “${title(confirmDelete)}”?` : ''}>
         {confirmDelete && (
           <>
-            <p className="app-sheet-text">It disappears from the marketplace. People who already have it keep their download.</p>
-            <button type="button" className="app-sheet-row danger strong" onClick={() => remove(confirmDelete)}><Trash2 size={19} /> Delete product</button>
+            <p className="app-sheet-text">{tx('It disappears from the marketplace. People who already have it keep their download.')}</p>
+            <button type="button" className="app-sheet-row danger strong" onClick={() => remove(confirmDelete)}><Trash2 size={19} /> {tx('Delete product')}</button>
           </>
         )}
       </AppSheet>

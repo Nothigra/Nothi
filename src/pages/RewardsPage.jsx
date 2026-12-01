@@ -10,6 +10,7 @@ import { getSellerSalesCount } from '../api/productApi';
 import BadgeIcon from '../components/common/BadgeIcon';
 import './RewardsPage.css';
 import { gradeFor } from '../lib/badgeArt';
+import tx from '../lib/tx';
 
 const getSalesTier = (sales) => {
   if (sales >= 100) return { name: "Platinum Seller", color: "var(--color-platinum)", icon: <Crown size={40} color="var(--color-platinum)" strokeWidth={1.5} />, next: null };
@@ -169,12 +170,12 @@ const RewardsPage = () => {
     return (
       <div className="page-container flex-center flex-col min-h-[60vh] text-center gap-md px-lg">
         <Gift size={48} className="text-tertiary mb-sm" />
-        <h1 className="text-2xl font-bold">Sign in to see your Rewards</h1>
+        <h1 className="text-2xl font-bold">{tx('Sign in to see your Rewards')}</h1>
         <p className="text-secondary max-w-sm">
-          Track your XP, level up, and unlock badges once you're signed in.
+          {tx('Track your XP, level up, and unlock badges once you\'re signed in.')}
         </p>
         <Link to="/login" className="btn btn-primary mt-md">
-          Sign In
+          {tx('Sign In ')}
         </Link>
       </div>
     );
@@ -210,11 +211,11 @@ const RewardsPage = () => {
 
       {/* Hero Section */}
       <div className="relative mb-xl flex flex-col items-center justify-center text-center py-xl">
-                <h1 className="text-4xl md:text-5xl font-black mb-sm">
-          Rewards & Progression
+                <h1 className="rewards-h1">
+          {tx('Rewards & Progression')}
         </h1>
         <p className="text-secondary max-w-lg">
-          Level up your profile, unlock exclusive badges, and track your sales tier in real-time.
+          {tx('Level up your profile, unlock exclusive badges, and track your sales tier in real-time.')}
         </p>
       </div>
 
@@ -223,7 +224,7 @@ const RewardsPage = () => {
         
         {/* Animated Total XP Display */}
         <div className="w-full card-elevated p-lg flex flex-col items-center justify-center bg-bg-secondary">
-          <span className="text-sm font-bold text-secondary uppercase tracking-wider mb-xs">Total Experience</span>
+          <span className="text-sm font-bold text-secondary uppercase tracking-wider mb-xs">{tx('Total Experience')}</span>
           <motion.div className="text-5xl font-black text-accent flex items-baseline gap-xs">
             <motion.span>{displayXP}</motion.span>
             <span className="text-xl text-text-secondary font-bold">XP</span>
@@ -273,7 +274,7 @@ const RewardsPage = () => {
             <div className="flex items-center gap-md">
               <div className="text-4xl drop-shadow-md">{salesTier.icon}</div>
               <div>
-                <div className="text-sm text-secondary uppercase tracking-wider font-bold">Sales Tier</div>
+                <div className="text-sm text-secondary uppercase tracking-wider font-bold">{tx('Sales Tier')}</div>
                 <div className="text-lg font-black" style={{ color: salesTier.color, textShadow: '0 0 10px ' + salesTier.color + '40' }}>
                   {salesTier.name}
                 </div>
@@ -281,7 +282,7 @@ const RewardsPage = () => {
             </div>
             <div className="text-right flex flex-col items-end">
               <span className="text-3xl font-black">{liveSalesCount}</span>
-              <span className="text-secondary text-xs uppercase font-bold tracking-wider">Total Sales</span>
+              <span className="text-secondary text-xs uppercase font-bold tracking-wider">{tx('Total Sales')}</span>
             </div>
           </div>
           
@@ -316,8 +317,8 @@ const RewardsPage = () => {
           <div className="bg-bg p-md rounded-full mb-md relative z-10 shadow-lg border border-border">
             <Gift className={isClaimed ? "text-secondary" : "text-accent animate-pulse"} size={32} />
           </div>
-          <h2 className="text-2xl font-black mb-xs relative z-10">Daily Reward</h2>
-          <p className="text-secondary mb-lg relative z-10">Claim your free 150 XP every 24 hours.</p>
+          <h2 className="text-2xl font-black mb-xs relative z-10">{tx('Daily Reward')}</h2>
+          <p className="text-secondary mb-lg relative z-10">{tx('Claim your free 150 XP every 24 hours.')}</p>
           
           <AnimatePresence mode="wait" initial={false}>
           {showConfetti ? (
@@ -325,7 +326,7 @@ const RewardsPage = () => {
               initial={{ opacity: 0, scale: 0.9, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
               transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
               <span className="daily-claimed-check"><Check size={18} /></span>
-              <span><strong>+150 XP</strong> added — see you tomorrow</span>
+              <span><strong>+150 XP</strong> {tx('added — see you tomorrow')}</span>
             </motion.div>
           ) : isClaimed ? (
             <motion.div key="wait" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="relative z-10">
@@ -347,22 +348,22 @@ const RewardsPage = () => {
 
         {/* Ways to Earn XP */}
         <div className="w-full card-elevated p-lg">
-          <h3 className="font-bold text-lg mb-md flex items-center gap-sm"><Star className="text-accent"/> Ways to Earn XP</h3>
+          <h3 className="font-bold text-lg mb-md flex items-center gap-sm"><Star className="text-accent"/> {tx('Ways to Earn XP')}</h3>
           <ul className="flex flex-col gap-md">
             <li className="flex justify-between items-center text-sm p-sm bg-bg-secondary rounded-lg">
-              <span className="flex items-center gap-sm text-secondary font-medium"><Calendar size={18}/> Daily login</span>
+              <span className="flex items-center gap-sm text-secondary font-medium"><Calendar size={18}/> {tx('Daily login')}</span>
               <span className="font-bold text-accent">+150 XP</span>
             </li>
             <li className="flex justify-between items-center text-sm p-sm bg-bg-secondary rounded-lg">
-              <span className="flex items-center gap-sm text-secondary font-medium"><Package size={18}/> Complete a sale</span>
+              <span className="flex items-center gap-sm text-secondary font-medium"><Package size={18}/> {tx('Complete a sale')}</span>
               <span className="font-bold text-accent">+300 XP</span>
             </li>
             <li className="flex justify-between items-center text-sm p-sm bg-bg-secondary rounded-lg">
-              <span className="flex items-center gap-sm text-secondary font-medium"><ShoppingBag size={18}/> Make a purchase</span>
+              <span className="flex items-center gap-sm text-secondary font-medium"><ShoppingBag size={18}/> {tx('Make a purchase')}</span>
               <span className="font-bold text-accent">+100 XP</span>
             </li>
             <li className="flex justify-between items-center text-sm p-sm bg-bg-secondary rounded-lg">
-              <span className="flex items-center gap-sm text-secondary font-medium"><Zap size={18}/> Publish new product</span>
+              <span className="flex items-center gap-sm text-secondary font-medium"><Zap size={18}/> {tx('Publish new product')}</span>
               <span className="font-bold text-accent">+150 XP</span>
             </li>
           </ul>
@@ -372,8 +373,8 @@ const RewardsPage = () => {
       {/* VISUAL TIMELINE CENTERPIECE */}
       <div className="max-w-6xl mx-auto w-full mb-xl">
         <div className="text-center mb-xl px-md">
-          <h2 className="text-3xl font-black mb-sm">The Road to Legend</h2>
-          <p className="text-secondary">Track your upcoming milestones and unlocked rewards.</p>
+          <h2 className="rewards-h2">{tx('The Road to Legend')}</h2>
+          <p className="text-secondary">{tx('Track your upcoming milestones and unlocked rewards.')}</p>
         </div>
         
         <div className="relative group rewards-timeline">
@@ -381,18 +382,18 @@ const RewardsPage = () => {
           <button 
             onClick={scrollTimelineLeft} 
             disabled={!canScrollLeft}
-            className={`hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 p-4 rounded-full bg-bg-card shadow-2xl border-2 border-border transition-all duration-300 ${canScrollLeft ? 'opacity-100 hover:scale-110 hover:border-accent cursor-pointer' : 'opacity-0 pointer-events-none'}`}
-            aria-label="Scroll left"
+            className={`hidden md:flex rw-arrow rw-arrow-l absolute top-1/2 -translate-y-1/2 z-20 rounded-full bg-bg-card border border-border transition-all duration-300 ${canScrollLeft ? 'opacity-100 cursor-pointer' : 'opacity-0 pointer-events-none'}`}
+            aria-label={tx('Scroll left')}
           >
-            <ChevronLeft size={32} className="text-primary" />
+            <ChevronLeft size={20} className="text-primary" />
           </button>
           <button 
             onClick={scrollTimelineRight} 
             disabled={!canScrollRight}
-            className={`hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 p-4 rounded-full bg-bg-card shadow-2xl border-2 border-border transition-all duration-300 ${canScrollRight ? 'opacity-100 hover:scale-110 hover:border-accent cursor-pointer' : 'opacity-0 pointer-events-none'}`}
-            aria-label="Scroll right"
+            className={`hidden md:flex rw-arrow rw-arrow-r absolute top-1/2 -translate-y-1/2 z-20 rounded-full bg-bg-card border border-border transition-all duration-300 ${canScrollRight ? 'opacity-100 cursor-pointer' : 'opacity-0 pointer-events-none'}`}
+            aria-label={tx('Scroll right')}
           >
-            <ChevronRight size={32} className="text-primary" />
+            <ChevronRight size={20} className="text-primary" />
           </button>
 
           {/* Navigation Arrows (Mobile) */}
@@ -400,7 +401,7 @@ const RewardsPage = () => {
             onClick={scrollTimelineLeft} 
             disabled={!canScrollLeft}
             className={`md:hidden absolute left-1 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-bg-card shadow-xl border border-border transition-all duration-300 ${canScrollLeft ? 'opacity-100 cursor-pointer' : 'opacity-0 pointer-events-none'}`}
-            aria-label="Scroll left"
+            aria-label={tx('Scroll left')}
           >
             <ChevronLeft size={24} className="text-primary" />
           </button>
@@ -408,7 +409,7 @@ const RewardsPage = () => {
             onClick={scrollTimelineRight} 
             disabled={!canScrollRight}
             className={`md:hidden absolute right-1 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-bg-card shadow-xl border border-border transition-all duration-300 ${canScrollRight ? 'opacity-100 cursor-pointer' : 'opacity-0 pointer-events-none'}`}
-            aria-label="Scroll right"
+            aria-label={tx('Scroll right')}
           >
             <ChevronRight size={24} className="text-primary" />
           </button>
@@ -455,10 +456,10 @@ const RewardsPage = () => {
                       <div className="card-elevated p-md w-full border-2 transition-all duration-300 relative group flex flex-col items-center text-center" style={{ borderColor: isCurrent ? 'var(--color-accent)' : 'transparent' }}>
                         <div className="flex justify-center items-center gap-sm mb-xs w-full">
                           {badgeAsset && <span className="absolute -top-4 -right-2"><BadgeIcon badge={badgeAsset} size="sm" locked={!isPassed} /></span>}
-                          <span className="text-xs font-bold px-xs py-[2px] rounded-sm uppercase tracking-widest bg-bg-secondary text-secondary">Level {m.level}</span>
+                          <span className="text-xs font-bold px-xs py-[2px] rounded-sm uppercase tracking-widest bg-bg-secondary text-secondary">{tx('Level')} {m.level}</span>
                         </div>
-                        <h4 className="font-black text-lg leading-tight whitespace-normal break-words text-center px-1" style={{ color: m.color || 'var(--color-text-primary)', minWidth: '100%' }}>{m.title}</h4>
-                        <p className="text-xs text-secondary mt-xs line-clamp-2">{m.desc}</p>
+                        <h4 className="font-black text-lg leading-tight whitespace-normal break-words text-center px-1" style={{ color: m.color || 'var(--color-text-primary)', minWidth: '100%' }}>{tx(m.title)}</h4>
+                        <p className="text-xs text-secondary mt-xs line-clamp-2">{tx(m.desc)}</p>
                       </div>
                     </div>
 
@@ -479,10 +480,10 @@ const RewardsPage = () => {
                       <div className="card-elevated p-md w-full border-2 transition-all duration-300 relative group flex flex-col items-center text-center" style={{ borderColor: isCurrent ? 'var(--color-accent)' : 'transparent' }}>
                         <div className="flex justify-center items-center gap-sm mb-xs w-full">
                           {badgeAsset && <span className="absolute -bottom-4 -right-2"><BadgeIcon badge={badgeAsset} size="sm" locked={!isPassed} /></span>}
-                          <span className="text-xs font-bold px-xs py-[2px] rounded-sm uppercase tracking-widest bg-bg-secondary text-secondary">Level {m.level}</span>
+                          <span className="text-xs font-bold px-xs py-[2px] rounded-sm uppercase tracking-widest bg-bg-secondary text-secondary">{tx('Level')} {m.level}</span>
                         </div>
-                        <h4 className="font-black text-lg leading-tight whitespace-normal break-words text-center px-1" style={{ color: m.color || 'var(--color-text-primary)', minWidth: '100%' }}>{m.title}</h4>
-                        <p className="text-xs text-secondary mt-xs line-clamp-2">{m.desc}</p>
+                        <h4 className="font-black text-lg leading-tight whitespace-normal break-words text-center px-1" style={{ color: m.color || 'var(--color-text-primary)', minWidth: '100%' }}>{tx(m.title)}</h4>
+                        <p className="text-xs text-secondary mt-xs line-clamp-2">{tx(m.desc)}</p>
                       </div>
                     </div>
 
@@ -501,7 +502,7 @@ const RewardsPage = () => {
           to="/dashboard/badges"
           className="btn btn-outline py-md px-xl rounded-xl flex justify-center items-center gap-sm bg-bg-card hover:bg-bg-secondary transition-colors w-full md:w-auto"
         >
-          <Award size={18} /> View Complete Badge Collection <ChevronRight size={18} />
+          <Award size={18} /> {tx('View Complete Badge Collection')} <ChevronRight size={18} />
         </Link>
       </div>
 

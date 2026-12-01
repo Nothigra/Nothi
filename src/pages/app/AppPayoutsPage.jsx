@@ -7,6 +7,7 @@ import { tap } from '../../lib/native';
 import './AppPages.css';
 import './AppMoney.css';
 import './AppPublish.css';
+import tx from '../../lib/tx';
 
 /** Earnings & payouts, app version: what you earned, what's on its way, one button to get paid. */
 export default function AppPayoutsPage() {
@@ -26,11 +27,11 @@ export default function AppPayoutsPage() {
   return (
     <div className="app-page money-page">
       <section className="money-hero">
-        <span className="money-label">Ready to transfer</span>
+        <span className="money-label">{tx('Ready to transfer')}</span>
         <span className="money-amount">{pending == null ? '—' : formatEur(pending)}</span>
         <div className="money-split">
-          <div><small>Total earned</small><b>{net == null ? '—' : formatEur(net)}</b></div>
-          <div><small>Already paid out</small><b>{formatEur(sent)}</b></div>
+          <div><small>{tx('Total earned')}</small><b>{net == null ? '—' : formatEur(net)}</b></div>
+          <div><small>{tx('Already paid out')}</small><b>{formatEur(sent)}</b></div>
         </div>
       </section>
 
@@ -45,18 +46,18 @@ export default function AppPayoutsPage() {
       {!hasAccount ? (
         <section className="money-card">
           <span className="money-card-icon"><Landmark size={22} /></span>
-          <h3>Connect your bank</h3>
+          <h3>{tx('Connect your bank')}</h3>
           <p>Nothi pays you through Stripe, the payment service used by millions of businesses. It takes about 5 minutes: your identity and your bank account (IBAN).</p>
           <button type="button" className="pub-btn primary wide money-btn" disabled={stripeConnecting} onClick={() => { tap('MEDIUM'); handleConnectStripe(); }}>
             {stripeConnecting ? <Loader2 size={18} className="spin" /> : <ShieldCheck size={18} />} Set up payouts
           </button>
         </section>
       ) : stripeStatusLoading && !isFullyConnected && !isPendingVerify ? (
-        <section className="money-card row"><Loader2 size={20} className="spin" /> Checking your Stripe account…</section>
+        <section className="money-card row"><Loader2 size={20} className="spin" /> {tx('Checking your Stripe account…')}</section>
       ) : isFullyConnected ? (
         <section className="money-card">
-          <div className="money-status ok"><BadgeCheck size={18} /> Payouts active</div>
-          <p>New sales are sent to your Stripe account automatically. Stripe then pays your bank on its usual schedule.</p>
+          <div className="money-status ok"><BadgeCheck size={18} /> {tx('Payouts active')}</div>
+          <p>{tx('New sales are sent to your Stripe account automatically. Stripe then pays your bank on its usual schedule.')}</p>
           <button type="button" className="pub-btn primary wide money-btn" disabled={isSettling || !pending} onClick={() => { tap('MEDIUM'); handleRequestPayout(); }}>
             {isSettling ? <><Loader2 size={18} className="spin" /> Transferring…</> : pending ? <>Transfer {formatEur(pending)} now <ArrowRight size={18} /></> : 'Nothing to transfer'}
           </button>
@@ -84,11 +85,11 @@ export default function AppPayoutsPage() {
 
       {/* how it works */}
       <section className="app-group">
-        <h3 className="app-group-title">How you get paid</h3>
+        <h3 className="app-group-title">{tx('How you get paid')}</h3>
         <ol className="money-steps">
-          <li><span><ShoppingBag size={16} /></span><div><b>Someone buys your product</b><small>You keep the price minus 5% and payment fees.</small></div></li>
-          <li><span><Banknote size={16} /></span><div><b>Nothi sends it to your Stripe account</b><small>Automatically, once your account is verified.</small></div></li>
-          <li><span><Landmark size={16} /></span><div><b>Stripe pays your bank</b><small>Usually within a few days of the sale.</small></div></li>
+          <li><span><ShoppingBag size={16} /></span><div><b>{tx('Someone buys your product')}</b><small>{tx('You keep the price minus 5% and payment fees.')}</small></div></li>
+          <li><span><Banknote size={16} /></span><div><b>{tx('Nothi sends it to your Stripe account')}</b><small>{tx('Automatically, once your account is verified.')}</small></div></li>
+          <li><span><Landmark size={16} /></span><div><b>{tx('Stripe pays your bank')}</b><small>{tx('Usually within a few days of the sale.')}</small></div></li>
         </ol>
       </section>
 
@@ -98,7 +99,7 @@ export default function AppPayoutsPage() {
         {loadingTransfers ? (
           <div className="app-list-skeleton"><div className="app-skel-row" /><div className="app-skel-row" /></div>
         ) : transfers.length === 0 ? (
-          <div className="app-quiet">No transfers yet.</div>
+          <div className="app-quiet">{tx('No transfers yet.')}</div>
         ) : (
           <div className="app-group-card">
             {transfers.map((t) => (
@@ -114,7 +115,7 @@ export default function AppPayoutsPage() {
           </div>
         )}
       </section>
-      {isMockMode && <p className="app-version">Demo mode — no real money moves.</p>}
+      {isMockMode && <p className="app-version">{tx('Demo mode — no real money moves.')}</p>}
     </div>
   );
 }

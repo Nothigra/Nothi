@@ -12,6 +12,7 @@ import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 import AvatarFrame from '../common/AvatarFrame';
 import MobileMenu from './MobileMenu';
 import './Navbar.css';
+import tx from '../../lib/tx';
 
 export default function Navbar() {
   const { t } = useTranslation();
@@ -89,7 +90,7 @@ export default function Navbar() {
             <button 
               className="action-btn hidden-mobile flex items-center gap-1"
               onClick={() => toggleTheme()}
-              aria-label="Toggle theme"
+              aria-label={tx('Toggle theme')}
             >
               {theme === 'light' ? <Sun size={18} /> : theme === 'custom' ? <Palette size={18} className="text-accent" /> : <Moon size={18} />}
             </button>
@@ -163,7 +164,7 @@ export default function Navbar() {
             <button
               className="action-btn mobile-header-only"
               onClick={() => toggleTheme()}
-              aria-label="Toggle theme"
+              aria-label={tx('Toggle theme')}
             >
               {theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}
             </button>

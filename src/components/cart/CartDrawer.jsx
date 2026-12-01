@@ -14,6 +14,7 @@ import LivingCapy from '../capy/LivingCapy';
 import useS from '../../lib/useS';
 import { checkCoupon, guessCountry, withdrawalDays } from '../../api/v2Api';
 import './CartDrawer.css';
+import tx from '../../lib/tx';
 
 export default function CartDrawer() {
   const { t, i18n } = useTranslation();
@@ -255,7 +256,7 @@ export default function CartDrawer() {
                     {t('product.chargedInEur', { amount: formatEur(subtotal - discount), defaultValue: 'Charged in EUR: {{amount}}' })}
                   </p>
                 )}
-                <p className="text-xs text-secondary mb-sm" style={{ textAlign: 'right' }}>Card, PayPal, Apple Pay &amp; more · secured by Stripe</p>
+                <p className="text-xs text-secondary mb-sm" style={{ textAlign: 'right' }}>{tx('Card, PayPal, Apple Pay & more · secured by Stripe')}</p>
                 {checkoutError && (
                   <div className="text-danger text-sm mb-sm text-center">
                     {checkoutError}

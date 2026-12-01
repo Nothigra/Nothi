@@ -140,15 +140,15 @@ export default function ContactPage() {
             {t('contact.discordDesc', 'The future place for quick questions and connecting with other editors on the platform.')}
           </p>
           <div className="contact-actions mt-auto">
-            <a 
-              href={DISCORD_INVITE_URL || '#'} 
-              className={`btn btn-lg w-full text-center justify-center ${DISCORD_INVITE_URL ? 'btn-discord' : 'btn-outline'}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => !DISCORD_INVITE_URL && e.preventDefault()}
-            >
-              {t('contact.joinDiscord', 'Join our Discord')}
-            </a>
+            {DISCORD_INVITE_URL ? (
+              <a href={DISCORD_INVITE_URL} className="btn btn-lg w-full text-center justify-center btn-discord" target="_blank" rel="noopener noreferrer">
+                {t('contact.joinDiscord', 'Join our Discord')}
+              </a>
+            ) : (
+              <span className="btn btn-lg w-full text-center justify-center btn-outline" aria-disabled="true" style={{ opacity: 0.55, cursor: 'default' }}>
+                {t('contact.comingSoon', 'Coming soon')}
+              </span>
+            )}
           </div>
         </motion.div>
       </div>

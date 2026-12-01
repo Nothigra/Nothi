@@ -30,6 +30,7 @@ import { isNativeApp } from '../lib/native';
 import { usePageTitle } from '../lib/pageTitle';
 import { avatarFallback } from '../utils/helpers';
 import { notify } from '../components/common/ConfirmHost';
+import tx from '../lib/tx';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -329,8 +330,8 @@ export default function ProductPage() {
     if (isNativeApp && !isOwnProduct) {
       return (
         <div className={`app-web-only ${compact ? 'compact' : ''}`}>
-          Available on the Nothi website
-          <small>Bought with this account? It appears in your Library.</small>
+          {tx('Available on the Nothi website')}
+          <small>{tx('Bought with this account? It appears in your Library.')}</small>
         </div>
       );
     }
@@ -424,7 +425,7 @@ export default function ProductPage() {
                   
                   {product.software?.length > 0 && (
                     <>
-                      <h3 className="text-xl font-bold text-primary mt-xl mb-md">Compatibility</h3>
+                      <h3 className="text-xl font-bold text-primary mt-xl mb-md">{tx('Compatibility')}</h3>
                       <div className="flex gap-sm flex-wrap mb-xl">
                         {softwareLabels(product.software).map(sw => (
                           <span key={sw} className="px-md py-sm bg-secondary rounded-md text-sm font-medium">{sw}</span>
@@ -434,7 +435,7 @@ export default function ProductPage() {
                   )}
                   {product.style?.length > 0 && (
                     <>
-                      <h3 className="text-xl font-bold text-primary mt-xl mb-md">Style</h3>
+                      <h3 className="text-xl font-bold text-primary mt-xl mb-md">{tx('Style')}</h3>
                       <div className="flex gap-sm flex-wrap mb-xl">
                         {styleLabels(product.style).map(st => (
                           <span key={st} className="px-md py-sm bg-secondary rounded-md text-sm font-medium">{st}</span>
@@ -447,7 +448,7 @@ export default function ProductPage() {
                   {realReviews.length > 0 && (
                     <div className="mt-xl">
                       <div className="flex items-center justify-between mb-md">
-                        <h3 className="text-xl font-bold text-primary">What buyers say</h3>
+                        <h3 className="text-xl font-bold text-primary">{tx('What buyers say')}</h3>
                         <button type="button" className="text-sm font-medium text-secondary hover:text-primary" onClick={() => setActiveTab('reviews')}>
                           See all {realReviews.length} review{realReviews.length === 1 ? '' : 's'}
                         </button>
@@ -530,7 +531,7 @@ export default function ProductPage() {
                       </div>
                       {/* Comment */}
                       <Textarea
-                        label="Share your experience (optional)"
+                        label={tx('Share your experience (optional)')}
                         value={reviewComment}
                         onChange={e => setReviewComment(e.target.value)}
                         minRows={3}
@@ -538,10 +539,10 @@ export default function ProductPage() {
                       />
                       {/* Status */}
                       {reviewStatus === 'success' && (
-                        <p className="text-sm text-success flex items-center gap-xs mb-md"><CheckCircle2 size={14}/> Review saved!</p>
+                        <p className="text-sm text-success flex items-center gap-xs mb-md"><CheckCircle2 size={14}/> {tx('Review saved!')}</p>
                       )}
                       {reviewStatus === 'error' && (
-                        <p className="text-sm text-error mb-md">Something went wrong. Please try again.</p>
+                        <p className="text-sm text-error mb-md">{tx('Something went wrong. Please try again.')}</p>
                       )}
                       <button
                         onClick={handleSubmitReview}
@@ -568,7 +569,7 @@ export default function ProductPage() {
                               <div className="font-bold flex items-center gap-sm">
                                 {review.buyer?.username || 'Anonymous'}
                                 <span className="text-xs text-success bg-success-subtle px-2 py-0.5 rounded-full flex items-center gap-1">
-                                  <CheckCircle2 size={10}/> Verified Buyer
+                                  <CheckCircle2 size={10}/> {tx('Verified Buyer')}
                                 </span>
                               </div>
                               <div className="review-date">{new Date(review.created_at).toLocaleDateString(i18n.language)}</div>
@@ -593,100 +594,54 @@ export default function ProductPage() {
             </div>
           </div>
           <MadeWithPack productId={product.id} canShare={hasPurchased && !isOwnProduct} />
-          {/* Sidebar */}
+          {/* Creator + small facts */}
           <div className="product-sidebar">
-            <div className="creator-card glass-card p-xl flex flex-col items-center text-center">
-              {product.creator_avatar ? (
-                <img src={product.creator_avatar} alt={product.creatorName} className="w-24 h-24 rounded-full border-4 border-bg mb-md shadow-md object-cover" />
-              ) : (
-                <div className="w-24 h-24 rounded-full border-4 border-bg mb-md shadow-md bg-secondary flex-center text-3xl font-bold">
-                  {(product.creatorName || '?').charAt(0).toUpperCase()}
-                </div>
-              )}
-              <h3 className="font-bold text-xl flex items-center justify-center gap-xs mb-xs">
-                {product.creatorName} {product.creator_is_pro && <ProBadge />}
-              </h3>
-              <p className="text-sm text-muted mb-lg" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                {product.creator_bio || 'Creator on Nothi'}
-              </p>
-              
-              <div className="w-full flex justify-around mb-lg pb-lg border-b border-border">
-                <div className="text-center">
-                  <div className="font-bold text-lg">{creatorStats.rating ? creatorStats.rating.toFixed(1) : '—'}</div>
-                  <div className="text-xs text-muted">Rating</div>
-                </div>
-                <div className="text-center">
-                  <div className="font-bold text-lg">{creatorStats.products ?? '—'}</div>
-                  <div className="text-xs text-muted">Products</div>
+            <div className="creator-row glass-card">
+              <Link to={`/creator/${product.creatorName}`} className="creator-row-av">
+                {product.creator_avatar
+                  ? <img src={product.creator_avatar} alt={product.creatorName} />
+                  : <span>{(product.creatorName || '?').charAt(0).toUpperCase()}</span>}
+              </Link>
+              <div className="creator-row-main">
+                <Link to={`/creator/${product.creatorName}`} className="creator-row-name">{product.creatorName} {product.creator_is_pro && <ProBadge />}</Link>
+                <p className="creator-row-bio">{product.creator_bio || tx('Creator on Nothi')}</p>
+                <div className="creator-row-stats">
+                  <span><Star size={13} className="text-warning" /> <b>{creatorStats.rating ? creatorStats.rating.toFixed(1) : '—'}</b></span>
+                  <span><b>{creatorStats.products ?? '—'}</b> {tx('Products').toLowerCase()}</span>
                 </div>
               </div>
-
-              <div className="flex flex-col gap-sm w-full">
+              <div className="creator-row-actions">
                 {(!user || user.id !== product.creator_id) && (
-                  <button 
-                    className={`btn w-full flex-center gap-sm ${profile?.following?.find(f => f.creatorId === product.creator_id) ? 'btn-secondary text-accent' : 'btn-outline'}`}
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${profile?.following?.find(f => f.creatorId === product.creator_id) ? 'btn-secondary' : 'btn-outline'}`}
                     onClick={() => {
-                      if (!user) {
-                        navigate('/login');
-                        return;
-                      }
-                      if (profile?.following?.find(f => f.creatorId === product.creator_id)) {
-                        unfollowCreator(product.creator_id);
-                      } else {
-                        followCreator(product.creator_id);
-                      }
+                      if (!user) { navigate('/login'); return; }
+                      if (profile?.following?.find(f => f.creatorId === product.creator_id)) unfollowCreator(product.creator_id); else followCreator(product.creator_id);
                     }}
                   >
-                    <UserPlus size={16} /> 
-                    {profile?.following?.find(f => f.creatorId === product.creator_id) ? 'Following' : 'Follow Creator'}
+                    <UserPlus size={15} /> {profile?.following?.find(f => f.creatorId === product.creator_id) ? tx('Following Creator') : tx('Follow')}
                   </button>
                 )}
-                <Link to={`/creator/${product.creatorName}`} className="btn btn-primary w-full flex-center gap-sm">
-                  View Full Store
-                </Link>
                 {hasPurchased && !isOwnProduct && (
-                  <button 
-                    className="btn btn-secondary w-full flex-center gap-sm mt-xs"
-                    onClick={() => {
-                      navigate('/dashboard/messages', {
-                        state: {
-                          startNewChat: true,
-                          sellerId: product.seller_id || product.creator_id,
-                          sellerName: product.creatorName,
-                          productId: product.id,
-                          productTitle: typeof product.title === 'string' ? product.title : Object.values(product.title)[0]
-                        }
-                      });
-                    }}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-secondary"
+                    onClick={() => navigate('/dashboard/messages', { state: { startNewChat: true, sellerId: product.seller_id || product.creator_id, sellerName: product.creatorName, productId: product.id, productTitle: typeof product.title === 'string' ? product.title : Object.values(product.title)[0] } })}
                   >
-                    <MessageSquare size={16} /> Message Seller
+                    <MessageSquare size={15} /> {tx('Message Seller')}
                   </button>
                 )}
+                <Link to={`/creator/${product.creatorName}`} className="btn btn-sm btn-primary">{tx('View Full Store')}</Link>
               </div>
             </div>
-
-            <div className="glass-card p-xl mt-lg">
-              <h4 className="font-bold mb-md">Product Details</h4>
-              <ul className="space-y-sm text-sm">
-{[
-                  ['Published', product.created_at ? new Date(product.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null],
-                  ['Updated', product.updated_at && product.created_at && new Date(product.updated_at) - new Date(product.created_at) > 86400000
-                    ? new Date(product.updated_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null],
-                  ['Category', product.category ? t(`categories.${product.category}`, { defaultValue: product.category }) : null],
-                  ['Format', product.format || null],
-                  ['File size', product.file_size || null],
-                ].filter(([, v]) => v).map(([label, value]) => (
-                  <li key={label} className="flex justify-between border-b border-border pb-sm"><span className="text-muted">{label}</span> <span className="font-medium">{value}</span></li>
-                ))}
-              </ul>
-              <button 
-                className="mt-lg w-full text-sm text-secondary hover:text-red-500 transition-colors flex items-center justify-center gap-xs py-sm border border-transparent hover:bg-bg-secondary hover:border-border rounded-lg"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsReportModalOpen(true);
-                }}
-              >
-                <Flag size={14} /> Report Product
+            <div className="product-facts-line">
+              {product.created_at && <span>{tx('Published')} {new Date(product.created_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
+              {product.updated_at && product.created_at && new Date(product.updated_at) - new Date(product.created_at) > 86400000 && (
+                <span>{tx('Updated')} {new Date(product.updated_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              )}
+              <button type="button" className="product-report" onClick={(e) => { e.stopPropagation(); setIsReportModalOpen(true); }}>
+                <Flag size={13} /> {tx('Report Product')}
               </button>
             </div>
           </div>
@@ -744,7 +699,7 @@ export default function ProductPage() {
                 <button 
                   className={`btn flex-center ${isInWishlist(product.id) ? 'btn-secondary text-accent' : 'btn-outline text-secondary hover:text-primary'}`}
                   onClick={(e) => { e.preventDefault(); toggleWishlist(product); }}
-                  aria-label="Toggle Wishlist"
+                  aria-label={tx('Toggle Wishlist')}
                   style={{ width: '56px', height: '100%', padding: 0 }}
                 >
                   <Heart size={20} fill={isInWishlist(product.id) ? "currentColor" : "none"} />
@@ -753,7 +708,7 @@ export default function ProductPage() {
               {!isNativeApp && !(product.salePrice === 0 || product.price === 0) && (
                 <div className="secure-badge flex-center gap-xs text-xs text-secondary justify-center">
                   <ShieldCheck size={14} className="text-success" />
-                  Card, PayPal, Apple Pay, Klarna &amp; local methods · secured by Stripe
+                  {tx('Card, PayPal, Apple Pay, Klarna & local methods · secured by Stripe')}
                 </div>
               )}
             </div>
@@ -763,7 +718,7 @@ export default function ProductPage() {
               <div className="product-facts">
                 {product.software?.length > 0 && (
                   <div className="product-facts-row">
-                    <span className="product-facts-label">Works with</span>
+                    <span className="product-facts-label">{tx('Works with')}</span>
                     <div className="product-facts-chips">
                       {softwareLabels(product.software).map(sw => <span key={sw} className="product-facts-chip">{sw}</span>)}
                     </div>
@@ -771,7 +726,7 @@ export default function ProductPage() {
                 )}
                 {(product.format || product.file_size) && (
                   <div className="product-facts-row">
-                    <span className="product-facts-label">You get</span>
+                    <span className="product-facts-label">{tx('You get')}</span>
                     <span className="product-facts-value">{[product.format && `${product.format} file`, product.file_size].filter(Boolean).join(' · ')}</span>
                   </div>
                 )}
@@ -783,17 +738,17 @@ export default function ProductPage() {
             <div className="product-features p-md rounded-xl bg-secondary">
               <div className="feature-item text-sm font-medium mb-sm flex gap-sm items-center">
                 <Download size={16} className="text-accent" />
-                <span>Instant Digital Download</span>
+                <span>{tx('Instant Digital Download')}</span>
               </div>
               {!(product.salePrice === 0 || product.price === 0) && (
               <div className="feature-item text-sm font-medium mb-sm flex gap-sm items-center">
                 <ShieldCheck size={16} className="text-success" />
-                <span>Card, PayPal &amp; more — secured by Stripe</span>
+                <span>{tx('Card, PayPal & more — secured by Stripe')}</span>
               </div>
               )}
               <div className="feature-item text-sm font-medium flex gap-sm items-center">
                 <RefreshCw size={16} className="text-primary" />
-                <span>Re-download anytime from your library</span>
+                <span>{tx('Re-download anytime from your library')}</span>
               </div>
             </div>
           </div>

@@ -10,6 +10,7 @@ import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import { getLocalizedString } from '../../utils/i18nHelpers';
 import { tap } from '../../lib/native';
 import './AppPages.css';
+import tx from '../../lib/tx';
 
 const ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers };
 const RECENT_KEY = 'nothi-recent-searches';
@@ -113,7 +114,7 @@ export default function AppSearchPage() {
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="Search presets, LUTs, SFX…"
+          placeholder={tx('Search presets, LUTs, SFX…')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search"
@@ -130,7 +131,7 @@ export default function AppSearchPage() {
           {recent.length > 0 && (
             <section className="app-group">
               <div className="app-group-head">
-                <p className="app-group-title">Recent</p>
+                <p className="app-group-title">{tx('Recent')}</p>
                 <button type="button" className="app-text-btn" onClick={() => { setRecent([]); saveRecent([]); }}>Clear</button>
               </div>
               <div className="app-group-card">
@@ -145,7 +146,7 @@ export default function AppSearchPage() {
             </section>
           )}
           <section className="app-group">
-            <p className="app-group-title">Browse categories</p>
+            <p className="app-group-title">{tx('Browse categories')}</p>
             <div className="app-cat-grid">
               {CATEGORIES.map((c) => {
                 const Icon = ICONS[c.icon] || Package;
@@ -162,7 +163,7 @@ export default function AppSearchPage() {
       ) : results.length === 0 ? (
         <div className="app-empty">
           <Search size={28} />
-          <p>No results for “{query.trim()}”.<br />Try another word or browse a category.</p>
+          <p>No results for “{query.trim()}”.<br />{tx('Try another word or browse a category.')}</p>
         </div>
       ) : (
         <section className="app-group">
@@ -192,7 +193,7 @@ export default function AppSearchPage() {
             })}
           </div>
           <button type="button" className="app-see-all" onClick={() => seeAll(query)}>
-            See all results with filters
+            {tx('See all results with filters')}
           </button>
         </section>
       )}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { XCircle, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { m as motion } from 'framer-motion';
+import tx from '../lib/tx';
 
 export default function CheckoutCancel() {
   return (
@@ -49,11 +50,11 @@ export default function CheckoutCancel() {
           marginBottom: '12px',
           fontFamily: 'var(--font-display)',
         }}>
-          Payment Cancelled
+          {tx('Payment Cancelled')}
         </h1>
 
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '15px', marginBottom: '32px', lineHeight: 1.6 }}>
-          No charge was made. Your cart is still saved — you can go back and try again whenever you're ready.
+          {tx('No charge was made. Your cart is still saved — you can go back and try again whenever you\'re ready.')}
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -63,7 +64,7 @@ export default function CheckoutCancel() {
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px 24px', fontSize: '15px' }}
           >
             <ArrowLeft size={18} />
-            Back to Marketplace
+            {tx('Back to Marketplace')}
           </Link>
 
           <Link
@@ -72,7 +73,7 @@ export default function CheckoutCancel() {
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '14px 24px', fontSize: '15px' }}
           >
             <ShoppingBag size={18} />
-            Go Home
+            {tx('Go Home')}
           </Link>
         </div>
       </motion.div>
