@@ -1,6 +1,7 @@
-import { useEffect, Suspense } from 'react';
+import { useEffect, useRef, Suspense } from 'react';
 import PageLoader from '../common/PageLoader';
-import { Outlet, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
+import useMotion, { useReveal } from '../../lib/useMotion';
 import { useAuth } from '../../context/AuthContext';
 import SideNav from './SideNav';
 import HubTabs from '../hub/HubTabs';
@@ -13,6 +14,11 @@ import '../../pages/dashboard/DashboardPages.css'; // shared by every dashboard 
 export default function DashboardLayout() {
   const navigate = useNavigate();
   const { profile, isAuthenticated, isLoading } = useAuth();
+  const { pathname } = useLocation();
+  const mainRef = useRef(null);
+  useMotion(mainRef, !isLoading && isAuthenticated);
+  useReveal();
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
 
   useEffect(() => {
     // Only redirect if we are fully loaded and there is no authenticated session
@@ -37,10 +43,12 @@ export default function DashboardLayout() {
     <div className="app-col is-dash">
       <IceBackdrop />
       <SideNav />
-      <main className="dashboard-content-area has-hub">
+      <main ref={mainRef} className="dashboard-content-area has-hub">
         <HubTabs />
         <Suspense fallback={<PageLoader />}>
-          <Outlet />
+          <div key={pathname} className="page-in">
+            <Outlet />
+          </div>
         </Suspense>
       </main>
       <CartDrawer />

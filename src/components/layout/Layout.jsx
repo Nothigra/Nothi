@@ -1,11 +1,11 @@
-import { useEffect, Suspense } from 'react';
+import { useEffect, useRef, Suspense } from 'react';
 import PageLoader from '../common/PageLoader';
 import { Outlet, useLocation } from 'react-router';
 import SideNav from './SideNav';
 import Footer from './Footer';
 import CartDrawer from '../cart/CartDrawer';
 import IceBackdrop from '../ice/IceBackdrop';
-import { motion } from 'framer-motion';
+import useMotion, { useReveal } from '../../lib/useMotion';
 
 export default function Layout() {
   const { pathname } = useLocation();
@@ -20,19 +20,10 @@ export default function Layout() {
     return () => (window.cancelIdleCallback || clearTimeout)(id);
   }, []);
 
-  // reveal on scroll ([data-reveal] blocks and word-by-word titles)
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return undefined;
-    document.documentElement.classList.add('reveal-on');
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('nl-in'); io.unobserve(e.target); }
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
-    const watch = (root) => root.querySelectorAll?.('[data-reveal]:not(.nl-in), .nl-words:not(.nl-in)').forEach((el) => io.observe(el));
-    watch(document);
-    const mo = new MutationObserver((list) => { for (const m of list) m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches?.('[data-reveal], .nl-words')) io.observe(n); watch(n); } }); });
-    mo.observe(document.body, { childList: true, subtree: true });
-    return () => { io.disconnect(); mo.disconnect(); };
-  }, []);
+  // reveal on scroll + every page and card animates in
+  useReveal();
+  const mainRef = useRef(null);
+  useMotion(mainRef);
 
   // a new page starts at the top
   useEffect(() => {
@@ -43,20 +34,14 @@ export default function Layout() {
     <div className={`app-col${pathname === '/' ? ' is-home' : ''}`}>
       <IceBackdrop />
       <SideNav />
-      <main className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>
-        {/* the new page fades in right away: no exit animation that could get stuck
-            and leave the page empty (it happened going back to the home page) */}
-        <motion.div
-          key={pathname}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
-        >
-          <Suspense fallback={<PageLoader />}>
+      <main ref={mainRef} className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>
+        {/* the page animates in once its code is loaded (inside Suspense),
+            never an exit animation that could get stuck */}
+        <Suspense fallback={<PageLoader />}>
+          <div key={pathname} className="page-in">
             <Outlet />
-          </Suspense>
-        </motion.div>
+          </div>
+        </Suspense>
       </main>
       <Footer />
       <CartDrawer />

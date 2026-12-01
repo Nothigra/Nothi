@@ -1,0 +1,104 @@
+/* ─────────────────────────────────────────────────────────────
+   Nothi motion: calm, quick, never flashy.
+   - every page arrives with a short rise + fade (.page-in)
+   - cards, rows, stats and empty states arrive one after another (.nl-pop)
+   - pictures fade in once loaded (.nl-img)
+   - overlays fade, panels rise, popovers grow from where they open
+   Animations only use opacity + `translate`/`scale` (not `transform`), so they
+   never fight with hover effects. All of it turns off with "reduce motion".
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --mo-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --mo-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --mo-page: 0.5s;
+  --mo-item: 0.55s;
+  --mo-step: 42ms;
+}
+
+@keyframes nl-page-in {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes nl-pop {
+  from { opacity: 0; translate: 0 16px; scale: 0.985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes nl-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nl-rise-panel {
+  from { opacity: 0; translate: 0 18px; scale: 0.97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes nl-drop {
+  from { opacity: 0; translate: 0 -6px; scale: 0.97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+/* ── pages ── */
+.page-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  animation: nl-page-in var(--mo-page) var(--mo-ease) backwards;
+}
+
+/* ── things that appear: cards, rows, stats, empty states ── */
+.nl-pop {
+  animation: nl-pop var(--mo-item) var(--mo-ease) backwards;
+  animation-delay: calc(var(--nl-i, 0) * var(--mo-step));
+}
+
+/* ── pictures fade in when they are ready (no hard pop) ── */
+img.nl-img { opacity: 0; transition: opacity 0.45s var(--mo-ease); }
+img.nl-img.nl-img-ok { opacity: 1; }
+
+/* ── overlays & panels ── */
+.modal-overlay, .cart-drawer-overlay, .theme-modal-overlay {
+  animation: nl-fade 0.25s ease backwards;
+}
+.boost-modal, .theme-modal-card, .creator-modal-card {
+  animation: nl-rise-panel 0.4s var(--mo-ease) backwards;
+}
+.v2-modal { animation: nl-rise-panel 0.38s var(--mo-ease) backwards; }
+
+/* dropdowns / popovers / menus grow from their trigger */
+.sb-pop, .mbn-popover, .search-dropdown, .digi-select-dropdown, .notif-dropdown, .user-dropdown {
+  animation: nl-drop 0.24s var(--mo-ease) backwards;
+  transform-origin: top center;
+}
+
+/* page tabs: the active pill slides (HubTabs) */
+.hub-tab { position: relative; z-index: 0; }
+.hub-tab.on { background: transparent !important; }
+.hub-pill {
+  position: absolute; inset: 0; z-index: -1; border-radius: 10px;
+  background: var(--color-bg-tertiary);
+}
+
+/* the loader of a page fades in, never blinks */
+.loader.spin { animation: nothi-spin .7s linear infinite, nl-fade 0.3s ease backwards; }
+
+/* inputs: focus ring grows softly */
+.digi-input-container, .digi-textarea-container, select, input, textarea {
+  transition-property: border-color, box-shadow, background-color;
+  transition-duration: 0.22s;
+  transition-timing-function: var(--mo-ease);
+}
+
+/* links in text: underline slides in */
+.footer a, .static-page a:not(.btn) {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px; background-position: 0 100%; background-repeat: no-repeat;
+  transition: background-size 0.35s var(--mo-ease), color 0.2s;
+}
+.footer a:hover, .static-page a:not(.btn):hover { background-size: 100% 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .nl-pop, .modal-overlay, .cart-drawer-overlay, .theme-modal-overlay,
+  .boost-modal, .theme-modal-card, .creator-modal-card, .v2-modal,
+  .sb-pop, .mbn-popover, .search-dropdown, .digi-select-dropdown, .notif-dropdown, .user-dropdown {
+    animation: none !important;
+  }
+  img.nl-img { opacity: 1; transition: none; }
+}
