@@ -296,9 +296,12 @@ begin
    order by created_at limit 1;
   if v_other is not null then
     new.needs_review := true;
-    insert into reports(reporter_id, reported_product_id, reason, details, auto)
-    values (null, new.id, 'duplicate_file',
-            'Same file as product ' || v_other || ' from another seller', true);
+    begin
+      insert into reports(reporter_id, reported_product_id, reason, details, auto)
+      values (null, coalesce(case when tg_op = 'UPDATE' then new.id end, v_other), 'duplicate_file',
+              'Same file as product ' || v_other || ' from another seller' || case when tg_op = 'INSERT' then ' (new product: ' || new.title || ')' else '' end, true);
+    exception when others then null;  -- a report must never block publishing
+    end;
   end if;
   return new;
 end $$;
