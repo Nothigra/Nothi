@@ -190,6 +190,10 @@ export default function CreatorProfilePage() {
   const headerBg = shopSettings.header_bg || (shopSettings.bg_color ? { type: 'solid', solid: { color: shopSettings.bg_color } } : null);
 
   const getCardStyles = (settings, isEditMode) => {
+    // no custom card look: the plain marketplace card
+    if (!settings.card_bg && !settings.card_radius && !(settings.card_shadow?.preset && settings.card_shadow.preset !== 'none') && !settings.card_typography) {
+      return isEditMode ? { pointerEvents: 'none' } : undefined;
+    }
     const bg = settings.card_bg || { type: 'solid', solid: { color: 'var(--color-bg-card)' } };
     const radius = settings.card_radius || '16px';
     const shadow = settings.card_shadow?.preset || 'none';
@@ -989,10 +993,10 @@ export default function CreatorProfilePage() {
       )}
 
       <div 
-        className={`profile-cover relative transition-all ${isEditing ? 'edit-mode-wrapper group' : ''}`} 
+        className={`profile-cover relative transition-all ${isEditing ? 'edit-mode-wrapper group' : ''}${!shopSettings.banner_url && !shopSettings.banner_bg ? ' no-banner' : ''}`} 
         style={{ 
           backgroundImage: shopSettings.banner_url ? `url(${shopSettings.banner_url})` : (shopSettings.banner_bg?.type === 'gradient' ? `linear-gradient(${shopSettings.banner_bg.gradient.angle}deg, ${shopSettings.banner_bg.gradient.colorA}, ${shopSettings.banner_bg.gradient.colorB})` : 'none'),
-          backgroundColor: shopSettings.banner_url ? 'transparent' : (shopSettings.banner_bg?.type === 'solid' ? shopSettings.banner_bg.solid.color : 'var(--color-bg-secondary)'),
+          backgroundColor: shopSettings.banner_url ? 'transparent' : (shopSettings.banner_bg?.type === 'solid' ? shopSettings.banner_bg.solid.color : undefined),
         }}
       >
         {isEditing && (
@@ -1097,7 +1101,7 @@ export default function CreatorProfilePage() {
                   }}
                 >
                   <UserPlus size={14} /> 
-                  {profile?.following?.find(f => f.creatorId === creator.id) ? 'Following' : 'Follow'}
+                  {profile?.following?.find(f => f.creatorId === creator.id) ? tx('Followed') : tx('Follow')}
                 </button>
                 <button 
                   className="btn btn-sm btn-outline text-secondary hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-colors"
@@ -1140,7 +1144,7 @@ export default function CreatorProfilePage() {
             {shopSettings.show_follower_count && (
               <div className="profile-stat">
                 <span className="stat-num">{creator.follower_count || 0}</span>
-                <span className="stat-lbl">Followers</span>
+                <span className="stat-lbl">{tx('Followers')}</span>
               </div>
             )}
             <div className="profile-stat">
@@ -1148,7 +1152,7 @@ export default function CreatorProfilePage() {
               <span className="stat-lbl">{tx('Products')}</span>
             </div>
             <div className="profile-stat">
-              <span className="stat-num uppercase" style={{ color: `var(--color-text-primary)` }}>{t(`grades.${gradeFor(creator.level).id}`, { defaultValue: gradeFor(creator.level).label })}</span>
+              <span className="stat-num" style={{ color: `var(--color-text-primary)` }}>{t(`grades.${gradeFor(creator.level).id}`, { defaultValue: gradeFor(creator.level).label })}</span>
               <span className="stat-lbl">{t('grades.level', { defaultValue: 'Level' })} {creator.level || 1}</span>
             </div>
             <div className="profile-stat">

@@ -3,7 +3,7 @@ import { Link, useSearchParams, useLocation } from 'react-router';
 import { 
   Plus, Search, Edit, Trash2, CheckSquare, Square, 
   Download, ChevronDown, Rocket, 
-  TrendingUp, CircleDollarSign, Box
+  TrendingUp, CircleDollarSign, Box, Eye
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
@@ -19,6 +19,8 @@ import { askConfirm, notify } from '../../components/common/ConfirmHost';
 import { isNativeApp } from '../../lib/native';
 import tx from '../../lib/tx';
 import EmptyState from '../../components/common/EmptyState';
+import Cover from '../../components/market/Cover';
+import { catLabel } from '../../components/market/cats';
 
 // Same rule as the DB function active_sale_price()
 const isSaleActive = (p) =>
@@ -31,7 +33,7 @@ export default function DashboardProducts() {
   const { profile, updateProfile, isLoading: isAuthLoading } = useAuth();
   // Earnings and charged amounts are real euros, whatever display currency is picked.
   const { formatEur: formatPrice } = useCurrency();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const baseLang = (i18n.language || 'en').split('-')[0];
   
   const [activeTab, setActiveTab] = useState('All');
@@ -275,7 +277,7 @@ export default function DashboardProducts() {
                 {selectedIds.length > 0 && selectedIds.length === filteredProducts.length ? <CheckSquare size={18} /> : <Square size={18} />}
               </div>
               <div className="flex-1">{tx('Product Details')}</div>
-              <div className="w-[300px] text-right pr-2xl">Performance</div>
+              <div className="w-[300px] text-right pr-2xl">{tx('Results')}</div>
             </div>
             {filteredProducts.length === 0 ? (
               <div className="text-center py-2xl text-secondary">{tx('No products found.')}</div>
@@ -285,7 +287,7 @@ export default function DashboardProducts() {
                 const isSelected = selectedIds.includes(product.id);
                 const status = product.status || 'published';
                 
-                let thumbnailUrl = 'https://via.placeholder.com/150';
+                let thumbnailUrl = '';
                 if (product.media && product.media.length > 0) {
                   const firstMedia = product.media[0];
                   thumbnailUrl = firstMedia.thumbUrl || (firstMedia.type === 'video' ? (firstMedia.posterUrl || thumbnailUrl) : firstMedia.url);
@@ -302,45 +304,48 @@ export default function DashboardProducts() {
                       {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
                     </div>
 
-                    <img 
-                      src={thumbnailUrl} 
-                      alt={title} 
-                      className="dp-item-image"
-                    />
+                    {thumbnailUrl ? (
+                      <img src={thumbnailUrl} alt="" className="dp-item-image" />
+                    ) : (
+                      <span className="dp-item-image dp-item-cover"><Cover category={product.category} seed={String(product.id)} /></span>
+                    )}
 
                     <div className="dp-item-info">
                       <div className="dp-item-title">{title}</div>
                       <div className="dp-item-meta">
                         <span className={`dp-status ${status}`}>
-                          {status.charAt(0).toUpperCase() + status.slice(1)}
+                          {tx({ published: 'Live', draft: 'Draft', archived: 'Archived', pending: 'In review' }[status] || status)}
                         </span>
                         {isSaleActive(product) ? (
                           <span className="dp-sale-price">
                             <s>{formatPrice(product.price)}</s> {formatPrice(product.sale_price)}
                             <span className="dp-sale-badge">
-                              Sale{product.sale_ends_at ? ` · until ${new Date(product.sale_ends_at).toLocaleDateString(document.documentElement.lang || 'en')}` : ''}
+                              {product.sale_ends_at ? tx('On sale until {{date}}', { date: new Date(product.sale_ends_at).toLocaleDateString(document.documentElement.lang || 'en') }) : tx('On sale')}
                             </span>
                           </span>
                         ) : (
                           <span>{formatPrice(product.price)}</span>
                         )}
-                        <span>{product.category}</span>
+                        <span>{catLabel(t, product.category)}</span>
                         {renderBoostBadge(product)}
                       </div>
                     </div>
 
                     <div className="dp-item-stats">
                       <div className="dp-stat-group">
-                        <span className="label">Downloads</span>
+                        <span className="label">{tx('Sales')}</span>
                         <span className="value">{product.sales_count || 0}</span>
                       </div>
                       <div className="dp-stat-group">
-                        <span className="label">Revenue</span>
+                        <span className="label">{tx('Revenue')}</span>
                         <span className="value text-success">{formatPrice(Number(product.revenue || 0))}</span>
                       </div>
                     </div>
 
                     <div className="dp-item-actions">
+                      <Link to={`/product/${product.id}`} className="dp-btn-icon" title={tx('See the public page')} aria-label={tx('See the public page')}>
+                        <Eye size={18} />
+                      </Link>
                       <button 
                         className="dp-btn-icon" 
                         title={tx('Boost Product')}

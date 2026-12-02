@@ -281,7 +281,7 @@ function FilterPanel({ t, category, software, style, price, rating, setParam, to
 
   return (
     <div className="fp">
-      <section className="fp-g">
+      <section className="fp-g fp-g-cat">
         <h3>{tx('Category')}</h3>
         <div className="fp-cats">
           <button type="button" className={!category ? 'on' : ''} onClick={() => setParam('category', '')}>

@@ -376,7 +376,7 @@ export default function ProductPage() {
       </div>
       {(!user || user.id !== product.creator_id) && (
         <button type="button" className={`btn btn-sm ${following ? 'btn-secondary' : 'btn-outline'}`} onClick={toggleFollow}>
-          {following ? <Check size={14} /> : <UserPlus size={14} />} {following ? tx('Following') : tx('Follow')}
+          {following ? <Check size={14} /> : <UserPlus size={14} />} {following ? tx('Followed') : tx('Follow')}
         </button>
       )}
     </div>

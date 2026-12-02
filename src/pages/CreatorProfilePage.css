@@ -886,3 +886,13 @@
   .social-edit-url { grid-column: 1 / span 3; }
   .social-edit-remove { grid-column: 3; grid-row: 1; }
 }
+
+/* v3: a thinner cover; without a picture, a soft ice light instead of a blank band */
+.profile-cover { height: 190px; }
+.profile-cover.no-banner {
+  background:
+    radial-gradient(80% 140% at 85% 0%, rgba(var(--ice-A), 0.35), transparent 60%),
+    linear-gradient(115deg, rgba(var(--ice-A), 0.08), rgba(var(--ice-A), 0.22));
+}
+.profile-name { font-size: clamp(30px, 3.2vw, 44px) !important; }
+@media (max-width: 768px) { .profile-cover { height: 130px; } }

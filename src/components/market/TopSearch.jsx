@@ -12,6 +12,7 @@ import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import { useDebounce } from '../../hooks/useUnifiedSearch';
 import Cover from './Cover';
 import { CATS, catLabel } from './cats';
+import { MOCK_CREATORS } from '../../lib/seed';
 import tx from '../../lib/tx';
 import './TopSearch.css';
 
@@ -219,7 +220,7 @@ export default function TopSearch() {
                         <span className="ts-th">{thumb ? <img src={thumb} alt="" /> : <Cover category={p.category} seed={String(p.id)} />}</span>
                         <span className="ts-pt">
                           <b>{title}</b>
-                          <small>{catLabel(t, p.category)} · {p.creator_username || p.creatorName || ''}</small>
+                          <small>{[catLabel(t, p.category), p.creator_username || p.creatorName || MOCK_CREATORS.find((c) => c.id === (p.creator_id || p.seller_id))?.username].filter(Boolean).join(' · ')}</small>
                         </span>
                         <span className="ts-pp">{price === 0 ? tx('Free') : formatPrice(price)}</span>
                       </Link>

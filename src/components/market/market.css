@@ -249,3 +249,13 @@
 .sellband p { margin: 4px 0 0; color: rgba(255, 255, 255, 0.82); font-size: 14.5px; }
 .sellband .btn { background: #fff; color: #0A2F52; border-color: #fff; position: relative; z-index: 1; }
 .sellband .btn:hover { background: #EAF4FB; }
+
+/* with the menu open on a wide screen, the categories are already in it */
+@media (min-width: 900px) {
+  html:not(.sb-col) .mk-home .catbar { display: none; }
+}
+@media (max-width: 640px) {
+  .welcome { gap: 14px; margin-bottom: 20px; }
+  .welcome h1 { font-size: 25px; flex-basis: 100%; }
+  .welcome-cta .btn { height: 40px; padding: 0 14px; font-size: 14px; }
+}

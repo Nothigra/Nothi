@@ -394,10 +394,10 @@ export default function SideNav() {
           <CapyMark className="mark" />
           <span>Nothi</span>
         </Link>
-        {!/^\/(login|onboarding|auth\/|parent\/)/.test(pathname) && !(sellHub && pathname.startsWith('/dashboard')) && <TopSearch />}
+        {!/^\/(login|onboarding|sell|auth\/|parent\/)/.test(pathname) && !(sellHub && pathname.startsWith('/dashboard')) && <TopSearch />}
         <span className="sp" />
         <div className="tgrp glass">
-          <button type="button" className="tbtn" onClick={openCart} aria-label={t('nav.cart', 'Cart')} title={t('nav.cart', 'Cart')}>
+          <button type="button" className="tbtn tbtn-cart" onClick={openCart} aria-label={t('nav.cart', 'Cart')} title={t('nav.cart', 'Cart')}>
             <ShoppingCart size={17} strokeWidth={1.8} />
             {cartItems.length > 0 && <b className="tct">{cartItems.length}</b>}
           </button>
@@ -406,7 +406,7 @@ export default function SideNav() {
               <Bell size={17} strokeWidth={1.8} />
             </Link>
           )}
-          {isAuthenticated ? (
+          {isAuthenticated ? (shown === 'sell' ? null :
             <Link to="/dashboard/upload" className="btn btn-primary btn-sm tcta tcta-pub">
               <Plus size={15} strokeWidth={2.2} />
               <span>{t('sb.publishShort', 'Publish')}</span>

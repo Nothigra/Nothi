@@ -64,8 +64,8 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
 
   return (
     <article
-      className={`pc pc-${size}`}
-      style={cardStyle}
+      className={`pc pc-${size}${cardStyle && cardStyle.background ? ' pc-boxed' : ''}`}
+      style={cardStyle || NO_STYLE}
       onMouseEnter={hoverable ? () => setPreviewing(true) : undefined}
       onMouseLeave={hoverable ? () => { setPreviewing(false); setVideoReady(false); } : undefined}
     >

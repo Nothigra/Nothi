@@ -4,7 +4,7 @@ import { useEffect } from 'react';
    Works for the first render of a page AND for data that shows up later
    (skeleton → real cards), without touching every page. */
 const POP = [
-  '.product-card', '.v2-card', '.glass-card', '.settings-card', '.premium-stat-card', '.quick-link-card',
+  '.product-card', '.pc', '.ccard', '.v2-card', '.glass-card', '.settings-card', '.premium-stat-card', '.quick-link-card',
   '.card-elevated', '.dashboard-card', '.money-card', '.dp-stat-card', '.dp-list-item', '.stat-item',
   '.v2-row', '.idea-row', '.order-row', '.promo-row', '.admin-row', '.badge-item', '.badge-row',
   '.svc-card', '.purchase-card', '.download-card', '.review-card', '.creator-card', '.category-card',

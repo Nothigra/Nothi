@@ -243,3 +243,11 @@
   .pc-media, .pc-act { transition: none; }
   .pc:hover .pc-media { translate: none; }
 }
+
+/* a shop that chose its own card look: the card gets a box again */
+.pc-boxed { padding: 7px 7px 12px; overflow: hidden; }
+.pc-boxed .pc-media { border-radius: 10px; }
+.pc-boxed .pc-act { top: 15px; right: 15px; }
+.pc-boxed .pc-body { padding: 0 6px; }
+.pc-title { color: var(--card-title-color, var(--color-text-primary)); }
+.pc-price b { color: var(--card-price-color, var(--color-text-primary)); }

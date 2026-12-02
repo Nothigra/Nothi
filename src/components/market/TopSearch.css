@@ -201,3 +201,16 @@
   }
   .tsearch-pop { max-height: calc(100dvh - 90px); }
 }
+
+/* phones: the logo shrinks to its mark so the search gets the room */
+@media (max-width: 899px) {
+  .top { gap: 8px; }
+  .top-brand { padding: 0 9px !important; }
+  .top-brand > span { display: none; }
+  .top .sp { display: none; }
+  .top .tgrp { flex: none; }
+}
+@media (max-width: 899px) {
+  /* the cart is in the tab bar at the bottom */
+  .tgrp .tbtn-cart { display: none; }
+}

@@ -281,7 +281,7 @@
 .xp-scrim {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 1200;
   background: rgba(3, 10, 16, 0.42);
   opacity: 0;
   pointer-events: none;
@@ -293,7 +293,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 201;
+  z-index: 1201;
   max-height: 88dvh;
   display: flex;
   flex-direction: column;
@@ -345,3 +345,15 @@
 @media (prefers-reduced-motion: reduce) {
   .xp-sheet, .xp-scrim { transition: none; }
 }
+
+/* the open left menu already lists the categories (and marks the current one) */
+@media (min-width: 961px) {
+  html:not(.sb-col) .xp-side .fp-g-cat { display: none; }
+  html:not(.sb-col) .xp-side .fp-g-cat + .fp-g { padding-top: 0; }
+}
+/* a compact sort menu, in line with the filter pills */
+.xp-sort { width: 224px; }
+.xp-sort .digi-select-container { border-radius: 11px; background: var(--color-bg-card); }
+.xp-sort .digi-select-display { min-height: 40px; padding: 0 36px 0 13px; font-size: 14px; white-space: nowrap; }
+.xp-sort .digi-select-display > * { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 960px) { .xp-sort { width: 200px; } }
