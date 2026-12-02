@@ -31,7 +31,7 @@ export default function Layout() {
   }, [pathname]);
 
   return (
-    <div className={`app-col${pathname === '/' ? ' is-home' : ''}`}>
+    <div className={`app-col${pathname === '/sell' ? ' is-home' : ''}`}>
       <IceBackdrop />
       <SideNav />
       <main ref={mainRef} className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>

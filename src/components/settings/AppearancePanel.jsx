@@ -190,9 +190,9 @@ export default function AppearancePanel({ mode, colors, onMode, onColors, onEdit
           <button
             type="button"
             role="switch"
-            aria-checked={!!prefs.pinned}
-            className={`ap-switch${prefs.pinned ? ' on' : ''}`}
-            onClick={() => setPrefs({ pinned: !prefs.pinned })}
+            aria-checked={!!(prefs.pinned ?? window.innerWidth >= 1280)}
+            className={`ap-switch${(prefs.pinned ?? window.innerWidth >= 1280) ? ' on' : ''}`}
+            onClick={() => setPrefs({ pinned: !(prefs.pinned ?? window.innerWidth >= 1280) })}
           >
             <i />
           </button>

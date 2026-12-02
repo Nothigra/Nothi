@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /* Layout preferences of this device: which side the menu sits on, and whether it stays open. */
 const KEY = 'nothi-ui';
-const DEFAULTS = { side: 'left', pinned: false };
+const DEFAULTS = { side: 'left' }; // pinned: unset = open on wide screens (see SideNav)
 
 export function getUiPrefs() {
   try {

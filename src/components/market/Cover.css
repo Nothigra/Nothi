@@ -1,0 +1,44 @@
+/* Drawn covers: ice gradient + one motif per category */
+.cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(var(--ice-A), 0.32), transparent 60%),
+    linear-gradient(var(--cv-a, 120deg), #E9F2F9 0%, #CFE1EE 100%);
+  color: var(--ice);
+}
+.cover svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.cover .m { fill: rgba(var(--ice-A), 0.26); }
+.cover .k { fill: rgba(var(--ice-A), 0.62); }
+.cover .b { fill: var(--ice); }
+.cover .ln { fill: none; stroke: #0D3A60; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+.cover .ph { stroke: #0D3A60; stroke-width: 2; opacity: 0.7; }
+.cover .phd { fill: #0D3A60; opacity: 0.8; }
+.cover .glow { fill: rgba(var(--ice-A), 0.35); filter: blur(18px); }
+.cover .glow2 { fill: rgba(255, 255, 255, 0.85); filter: blur(22px); }
+.cover .ring { fill: none; stroke: rgba(var(--ice-A), 0.7); stroke-width: 2; }
+
+/* black ice */
+.dark .cover,
+[data-theme="dark"] .cover {
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(120, 210, 255, 0.22), transparent 60%),
+    linear-gradient(var(--cv-a, 120deg), #0B1A24 0%, #10283A 100%);
+}
+.dark .cover .m, [data-theme="dark"] .cover .m { fill: rgba(150, 220, 255, 0.16); }
+.dark .cover .k, [data-theme="dark"] .cover .k { fill: rgba(150, 220, 255, 0.5); }
+.dark .cover .b, [data-theme="dark"] .cover .b { fill: #6FC3F2; }
+.dark .cover .ln, .dark .cover .ph, [data-theme="dark"] .cover .ln, [data-theme="dark"] .cover .ph { stroke: #CBEBFF; }
+.dark .cover .phd, [data-theme="dark"] .cover .phd { fill: #CBEBFF; }
+.dark .cover .glow2, [data-theme="dark"] .cover .glow2 { fill: rgba(150, 220, 255, 0.25); }
+
+/* black & white */
+[data-theme="mono"] .cover {
+  background: linear-gradient(var(--cv-a, 120deg), #161616, #222);
+  filter: grayscale(1);
+}

@@ -1,587 +1,356 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
-import { Package, Briefcase } from 'lucide-react';
-import { ServicesBrowse } from './v2/ServicesPages';
-import useS from '../lib/useS';
-import { Search, X, ChevronDown, ChevronRight, ArrowLeft, SlidersHorizontal } from 'lucide-react';
-import { m as motion, AnimatePresence } from 'framer-motion';
+import { SlidersHorizontal, X, Check, Star, ChevronDown, LayoutGrid } from 'lucide-react';
 import ProductCard from '../components/product/ProductCard';
+import { CardSkeleton } from '../components/market/ProductRail';
+import { CATS, catLabel } from '../components/market/cats';
+import Select from '../components/ui/Select';
+import PortalWhen from '../components/common/PortalWhen';
+import EmptyState from '../components/common/EmptyState';
+import { ServicesBrowse } from './v2/ServicesPages';
 import { useAuth } from '../context/AuthContext';
 import { useScreenFocus } from '../lib/screenFocus';
 import { queryPublicProducts } from '../api/productApi';
-import { CATEGORIES as categories, SOFTWARE_LIST as softwareList, STYLE_LIST as styleList } from '../lib/seed';
-import Input from '../components/ui/Input';
-import Select from '../components/ui/Select';
-import Checkbox from '../components/ui/Checkbox';
-import PortalWhen from '../components/common/PortalWhen';
-import { useUnifiedSearch } from '../hooks/useUnifiedSearch';
-import SearchDropdown from '../components/common/SearchDropdown';
-import BrandedLoader from '../components/common/BrandedLoader';
-import './MarketplacePage.css';
+import { SOFTWARE_LIST, STYLE_LIST } from '../lib/seed';
 import tx from '../lib/tx';
+import '../components/market/market.css';
+import './MarketplacePage.css';
 
+const PAGE_SIZE = 24;
+const SOFTWARE = SOFTWARE_LIST.filter((s) => s !== 'Other');
+
+// price filter: one choice, kept in the address (?price=)
+const PRICES = [
+  { id: '', label: 'Any price' },
+  { id: 'free', label: 'Free', free: true },
+  { id: 'u10', label: 'Under €10', max: 9.99 },
+  { id: 'u25', label: 'Under €25', max: 24.99 },
+  { id: 'u50', label: 'Under €50', max: 49.99 },
+  { id: 'o50', label: '€50 and more', min: 50 },
+];
+
+const SORTS = [
+  { value: 'popular', label: 'Most popular' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'priceLow', label: 'Price: low to high' },
+  { value: 'priceHigh', label: 'Price: high to low' },
+];
+
+const list = (v) => (v ? v.split(',').filter(Boolean) : []);
+
+/**
+ * Explore: every product, with the filters always on the left.
+ * The address holds the filters, so a search can be shared or bookmarked.
+ */
 export default function MarketplacePage() {
-  const { t, i18n } = useTranslation();
-  const { profile, isMockMode, isLoading: isAuthLoading } = useAuth();
-  
-  const baseLang = (i18n.language || 'en').split('-')[0];
+  const { t } = useTranslation();
+  const { isMockMode, isLoading: authLoading } = useAuth();
+  const [params, setParams] = useSearchParams();
 
-  const savedFilters = useMemo(() => {
-    try {
-      const saved = sessionStorage.getItem('marketplaceFilters');
-      return saved ? JSON.parse(saved) : null;
-    } catch(e) { return null; }
-  }, []);
+  const tab = params.get('tab') === 'services' ? 'services' : 'assets';
+  const category = CATS.some((c) => c.id === params.get('category')) ? params.get('category') : '';
+  const q = (params.get('q') || '').trim();
+  const sort = SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'popular';
+  const price = PRICES.find((p) => p.id === (params.get('price') || '')) || PRICES[0];
+  const software = list(params.get('software'));
+  const style = list(params.get('style'));
+  const rating = params.get('rating') === '4' ? 4 : 0;
 
-  const [searchTerm, setSearchTerm] = useState(savedFilters?.searchTerm || '');
-  
-  const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
-  const searchInputRef = useRef(null);
+  const setParam = useCallback((key, value) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) next.delete(key);
+      else next.set(key, Array.isArray(value) ? value.join(',') : String(value));
+      return next;
+    }, { replace: true });
+  }, [setParams]);
 
-  // The mobile filter sheet is portaled straight to <body> so it can
-  // visually stack above the floating bottom nav — normal in-place
-  // rendering is trapped inside Layout's page-transition wrapper (which
-  // animates transform/filter, creating a stacking context nothing inside
-  // it can escape via z-index alone). Desktop/tablet keep the sidebar as a
-  // normal flex child of the layout, unaffected.
-  const [isMobileFilterViewport, setIsMobileFilterViewport] = useState(
-    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
-  );
-  useEffect(() => {
-    const handleResize = () => setIsMobileFilterViewport(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-  // ?q= (from the app's search screen) fills the search box
-  const queryParam = searchParams.get('q');
-  const mkTab = searchParams.get('tab') === 'services' ? 'services' : 'packs';
-  const sv = useS();
-  useEffect(() => {
-    if (queryParam != null) setSearchTerm(queryParam);
-  }, [queryParam]);
-  const rawCategory = searchParams.get('category');
-  const isValidCategory = rawCategory === 'all' || categories.some(c => c.id === rawCategory);
-  const selectedCategory = rawCategory && isValidCategory ? rawCategory : 'all';
+  const toggleIn = (key, current, value) => setParam(key, current.includes(value) ? current.filter((x) => x !== value) : [...current, value]);
 
-  const handleCategoryChange = (catId) => {
-    setSearchParams(prev => {
-      if (catId === 'all') {
-        prev.delete('category');
-      } else {
-        prev.set('category', catId);
-      }
-      return prev;
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const clearAll = () => setParams(q ? { q } : {}, { replace: true });
 
-  // Products come page by page from the database (filters + sort run there)
-  const PAGE_SIZE = 24;
-  const [products, setProducts] = useState([]);
+  // ---------- products, page by page ----------
+  const priceId = price.id;
+  const swKey = software.join(',');
+  const stKey = style.join(',');
+  const query = useMemo(() => ({
+    category: category || 'all',
+    software: list(swKey),
+    style: list(stKey),
+    free: PRICES.find((x) => x.id === priceId).free ? true : undefined,
+    priceMin: PRICES.find((x) => x.id === priceId).min,
+    priceMax: PRICES.find((x) => x.id === priceId).max,
+    minRating: rating || undefined,
+    search: q,
+    sort,
+  }), [category, swKey, stKey, priceId, rating, q, sort]);
+
+  const [items, setItems] = useState([]);
+  const [count, setCount] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [more, setMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-  const [totalCount, setTotalCount] = useState(null);
-  const sentinelRef = useRef(null);
-
-  const [selectedPrice, setSelectedPrice] = useState(savedFilters?.selectedPrice || 'all');
-  const [selectedRating, setSelectedRating] = useState(savedFilters?.selectedRating || 'all');
-  const [selectedSoftware, setSelectedSoftware] = useState(savedFilters?.selectedSoftware || profile?.software || []);
-  const [selectedStyle, setSelectedStyle] = useState(savedFilters?.selectedStyle || profile?.style || []);
-  const [showPaid, setShowPaid] = useState(savedFilters?.showPaid !== undefined ? savedFilters.showPaid : true);
-  const [showFree, setShowFree] = useState(savedFilters?.showFree !== undefined ? savedFilters.showFree : true);
-  // Mobile filter sheet navigation: 'main' shows Paid/Free + the 3 category
-  // buttons; drilling into one shows its own checkbox list with a back arrow.
-  const [filterView, setFilterView] = useState('main');
-  const [sortBy, setSortBy] = useState(savedFilters?.sortBy || 'newest');
-  
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const { results: searchResults, debouncedQuery, isSearching: searchPending } = useUnifiedSearch(searchTerm, baseLang);
-  
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const sentinel = useRef(null);
 
   useEffect(() => {
-    if (!isFiltersOpen) setFilterView('main');
-  }, [isFiltersOpen]);
-  // The filter sheet is portaled: close it when this screen is hidden (app tabs stay mounted)
-  const { active: screenActive } = useScreenFocus();
-  useEffect(() => { if (!screenActive) setIsFiltersOpen(false); }, [screenActive]);
-  // Phone: the page behind the filter sheet doesn't scroll
-  useEffect(() => {
-    if (!(isFiltersOpen && isMobileFilterViewport)) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, [isFiltersOpen, isMobileFilterViewport]);
-  const [hasInitializedFilters, setHasInitializedFilters] = useState(!!savedFilters || !!profile?.software);
-
-  // Coming from the mobile header's search icon: jump straight into the search field
-  useEffect(() => {
-    if (location.state?.focusSearch) {
-      const t = setTimeout(() => searchInputRef.current?.focus(), 150);
-      return () => clearTimeout(t);
-    }
-  }, [location.state]);
-
-  // Sync profile software and style filters when auth loads if no session storage exists
-  useEffect(() => {
-    if (!savedFilters && !hasInitializedFilters) {
-      if (profile?.software) setSelectedSoftware(profile.software);
-      if (profile?.style) setSelectedStyle(profile.style);
-      if (profile?.software || profile?.style) setHasInitializedFilters(true);
-    }
-  }, [profile?.software, profile?.style, hasInitializedFilters, savedFilters]);
-
-  // Persist filters to session storage
-  useEffect(() => {
-    sessionStorage.setItem('marketplaceFilters', JSON.stringify({
-      searchTerm, selectedPrice, selectedRating, selectedSoftware, selectedStyle, showPaid, showFree, sortBy
-    }));
-  }, [searchTerm, selectedPrice, selectedRating, selectedSoftware, selectedStyle, showPaid, showFree, sortBy]);
-
-  const priceRanges = [
-    { id: 'all', label: t('marketplace.anyPrice', 'Any price') },
-    { id: 'free', label: t('common.free'), min: 0, max: 0 },
-    { id: 'under25', label: 'Under €25', min: 0, max: 24.99 },
-    { id: '25to50', label: '€25 - €50', min: 25, max: 50 },
-    { id: 'over50', label: '€50+', min: 50.01, max: 9999 }
-  ];
-
-  // What the database is asked for — rebuilt only when a filter really changes
-  const softwareKey = selectedSoftware.join('|');
-  const styleKey = selectedStyle.join('|');
-  const query = useMemo(() => {
-    const range = priceRanges.find(r => r.id === selectedPrice);
-    const rating = { '4': 4, '3': 3 }[selectedRating];
-    return {
-      category: selectedCategory,
-      software: softwareKey ? softwareKey.split('|') : [],
-      style: styleKey ? styleKey.split('|') : [],
-      free: showPaid === showFree ? undefined : showFree,
-      priceMin: range && range.id !== 'all' ? range.min : undefined,
-      priceMax: range && range.id !== 'all' ? range.max : undefined,
-      minRating: rating,
-      search: debouncedQuery || '',
-      sort: sortBy,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, softwareKey, styleKey, showPaid, showFree, selectedPrice, selectedRating, debouncedQuery, sortBy]);
-
-  useEffect(() => {
-    if (isAuthLoading) return;
+    if (authLoading || tab !== 'assets') return undefined;
     let alive = true;
     setLoading(true);
-    queryPublicProducts({ ...query, limit: PAGE_SIZE, offset: 0 }, isMockMode).then(({ items, count }) => {
+    queryPublicProducts({ ...query, limit: PAGE_SIZE, offset: 0 }, isMockMode).then(({ items: rows, count: n }) => {
       if (!alive) return;
-      setProducts(items);
-      setTotalCount(count);
-      setHasMore(items.length === PAGE_SIZE);
+      setItems(rows);
+      setCount(n ?? rows.length);
+      setMore(rows.length === PAGE_SIZE);
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [query, isMockMode, isAuthLoading, location.key]);
+  }, [query, isMockMode, authLoading, tab]);
 
   const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || !more) return;
     setLoadingMore(true);
-    const { items } = await queryPublicProducts({ ...query, limit: PAGE_SIZE, offset: products.length }, isMockMode);
-    setProducts(prev => {
-      const seen = new Set(prev.map(p => p.id));
-      return [...prev, ...items.filter(p => !seen.has(p.id))];
+    const { items: rows } = await queryPublicProducts({ ...query, limit: PAGE_SIZE, offset: items.length }, isMockMode);
+    setItems((prev) => {
+      const seen = new Set(prev.map((p) => p.id));
+      return [...prev, ...rows.filter((p) => !seen.has(p.id))];
     });
-    setHasMore(items.length === PAGE_SIZE);
+    setMore(rows.length === PAGE_SIZE);
     setLoadingMore(false);
-  }, [loadingMore, hasMore, query, products.length, isMockMode]);
+  }, [loadingMore, more, query, items.length, isMockMode]);
 
-  // Infinite scroll: load the next page a little before the end of the grid
   useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || !hasMore) return;
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some(e => e.isIntersecting)) loadMore();
-    }, { rootMargin: '600px 0px' });
+    const el = sentinel.current;
+    if (!el || !more) return undefined;
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) loadMore(); }, { rootMargin: '700px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [hasMore, loadMore]);
+  }, [more, loadMore]);
 
+  // ---------- phone: filters in a sheet ----------
+  const [sheet, setSheet] = useState(false);
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 960);
+  useEffect(() => {
+    const onResize = () => setPhone(window.innerWidth <= 960);
+    addEventListener('resize', onResize);
+    return () => removeEventListener('resize', onResize);
+  }, []);
+  const { active: screenActive } = useScreenFocus();
+  useEffect(() => { if (!screenActive) setSheet(false); }, [screenActive]);
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => e.key === 'Escape' && setSheet(false);
+    addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; removeEventListener('keydown', onKey); };
+  }, [sheet]);
 
-  const ratingRanges = [
-    { id: 'all', label: t('marketplace.anyRating', 'Any rating') },
-    { id: '4', label: '4+ Stars', min: 4 },
-    { id: '3', label: '3+ Stars', min: 3 }
+  // ---------- what is filtered right now (the removable pills) ----------
+  const pills = [
+    ...(category ? [{ key: 'category', label: catLabel(t, category), off: () => setParam('category', '') }] : []),
+    ...software.map((s) => ({ key: `sw-${s}`, label: s, off: () => toggleIn('software', software, s) })),
+    ...(price.id ? [{ key: 'price', label: tx(price.label), off: () => setParam('price', '') }] : []),
+    ...(rating ? [{ key: 'rating', label: tx('4 stars and up'), off: () => setParam('rating', '') }] : []),
+    ...style.map((s) => ({ key: `st-${s}`, label: s, off: () => toggleIn('style', style, s) })),
   ];
 
-  const sortOptions = [
-    { id: 'newest', label: t('marketplace.newest') },
-    { id: 'popular', label: t('marketplace.popular') },
-    { id: 'priceLow', label: t('marketplace.priceLow') },
-    { id: 'priceHigh', label: t('marketplace.priceHigh') }
-  ];
+  const title = q
+    ? tx('Results for “{{q}}”', { q })
+    : category ? catLabel(t, category) : tx('All assets');
 
-  // Filtering and sorting run in the database (queryPublicProducts)
-  const filteredProducts = products;
-
-  const toggleSoftware = (sw) => {
-    setSelectedSoftware(prev => 
-      prev.includes(sw) 
-        ? prev.filter(item => item !== sw)
-        : [...prev, sw]
-    );
-  };
-
-  const toggleStyle = (st) => {
-    setSelectedStyle(prev => 
-      prev.includes(st) 
-        ? prev.filter(item => item !== st)
-        : [...prev, st]
-    );
-  };
-
-  const clearFilters = () => {
-    setSearchTerm('');
-    handleCategoryChange('all');
-    setSelectedPrice('all');
-    setSelectedRating('all');
-    setSelectedSoftware([]);
-    setSelectedStyle([]);
-    setSortBy('newest');
-  };
+  const panel = (
+    <FilterPanel
+      t={t}
+      category={category}
+      software={software}
+      style={style}
+      price={price}
+      rating={rating}
+      setParam={setParam}
+      toggleIn={toggleIn}
+      clearAll={clearAll}
+      active={pills.length}
+    />
+  );
 
   return (
-    <div className="marketplace-page container-2xl pb-4xl mb-4xl">
-      <div className="marketplace-header-inline">
-        <div className="marketplace-header-text">
-          <h1 className="page-title">Marketplace</h1>
-          <p className="page-subtitle text-muted">{tx('Discover premium assets from top creators')}</p>
+    <div className="mk-page xp">
+      <header className="xp-head">
+        <div className="xp-title">
+          <h1>{title}</h1>
+          {tab === 'assets' && count != null && !loading && (
+            <span className="xp-count">{tx(count === 1 ? '1 result' : '{{n}} results', { n: count })}</span>
+          )}
         </div>
-        
-        <div className="marketplace-header-right">
-
-          <div style={{ flex: 1, maxWidth: '500px', position: 'relative', zIndex: 100 }}>
-            <Input 
-              ref={searchInputRef}
-              iconLeft={Search}
-              placeholder={t('marketplace.search')}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              clearable={true}
-              onClear={() => setSearchTerm('')}
-              onFocus={() => setIsSearchFocused(true)}
-              size="sm"
-              className="marketplace-search-input"
-              wrapperClassName="hero-search-input-wrapper"
-            />
-            <SearchDropdown 
-              query={searchTerm}
-              debouncedQuery={debouncedQuery}
-              results={searchResults}
-              isSearching={searchPending}
-              isVisible={isSearchFocused}
-              onClose={() => setIsSearchFocused(false)}
-            />
-          </div>
+        <div className="xp-tabs" role="tablist" aria-label={tx('What to browse')}>
+          {[['assets', tx('Assets')], ['services', tx('Services')]].map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''}
+              onClick={() => setParam('tab', id === 'services' ? 'services' : '')}>{label}</button>
+          ))}
         </div>
-      </div>
+      </header>
 
+      {tab === 'services' ? (
+        <ServicesBrowse query={q} />
+      ) : (
+        <div className="xp-body">
+          {!phone && <aside className="xp-side" aria-label={tx('Filters')}>{panel}</aside>}
 
-      {/* Packs | Services (editors selling their work) */}
-      <div className="mk-tabs" role="tablist">
-        {['packs', 'services'].map((k) => (
-          <button key={k} role="tab" aria-selected={mkTab === k} className={`mk-tab ${mkTab === k ? 'on' : ''}`}
-            onClick={() => { const p = new URLSearchParams(searchParams); if (k === 'packs') p.delete('tab'); else p.set('tab', k); setSearchParams(p); }}>
-            {k === 'packs' ? <Package size={16} /> : <Briefcase size={16} />} {sv(`mk.${k}`)}
-          </button>
-        ))}
-      </div>
-
-      {mkTab === 'services' ? <ServicesBrowse query={debouncedQuery || ''} /> : (<>
-      {/* Categories, always one tap away */}
-      <div className="marketplace-cats" role="tablist" aria-label="Categories">
-        {[{ id: 'all', name: t('marketplace.allCategories', 'All') }, ...categories].map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="tab"
-            aria-selected={selectedCategory === c.id}
-            className={`marketplace-cat ${selectedCategory === c.id ? 'active' : ''}`}
-            onClick={() => handleCategoryChange(c.id)}
-          >
-            {c.id === 'all' ? c.name : t(`categories.${c.id}`, { defaultValue: c.name })}
-          </button>
-        ))}
-      </div>
-
-      <div className="marketplace-toolbar">
-        <button 
-          className={`btn btn-sm btn-outline ${isFiltersOpen ? 'active' : ''}`}
-          onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-        >
-          <SlidersHorizontal size={14} /> 
-          <span>{isFiltersOpen ? sv('mkf.hide') : sv('mkf.show')}</span>
-        </button>
-
-        <span className="toolbar-results text-muted">
-          {sv('mkf.results', { n: totalCount ?? filteredProducts.length })}
-        </span>
-
-        <div className="toolbar-spacer"></div>
-
-        <div className="toolbar-sort" style={{ minWidth: '140px' }}>
-          <Select 
-            value={sortBy}
-            onChange={(val) => setSortBy(val)}
-            options={sortOptions.map(opt => ({ value: opt.id, label: opt.label }))}
-            className="marketplace-sort-select"
-            wrapperClassName="marketplace-sort-wrapper"
-          />
-        </div>
-      </div>
-
-      <div className={`marketplace-layout ${isFiltersOpen ? 'filters-open' : 'filters-closed'}`}>
-        {/* Sidebar Filters */}
-        <PortalWhen active={isMobileFilterViewport}>
-        <aside className={`marketplace-sidebar ${isFiltersOpen ? 'open' : 'sidebar-closed'}`}>
-          <div className="sidebar-header hidden-desktop">
-            <h3>{t('marketplace.filters')}</h3>
-            <button className="btn-icon" onClick={() => setIsFiltersOpen(false)}>
-              <X size={20} />
-            </button>
-          </div>
-
-          <div className="filter-group">
-            <h4 className="filter-title">{sv('mkf.price')}</h4>
-            <div className="filter-options">
-              <div style={{ marginBottom: '8px' }}>
-                <Checkbox label={sv('mkf.paid')} checked={showPaid} onChange={() => setShowPaid(v => !v)} />
-              </div>
-              <div style={{ marginBottom: '8px' }}>
-                <Checkbox label={sv('mkf.free')} checked={showFree} onChange={() => setShowFree(v => !v)} />
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop/tablet: every section visible at once (plenty of room) */}
-          {/* (categories are already the pills above the grid) */}
-          <div className="filter-sections-flat">
-          <div className="filter-group">
-            <h4 className="filter-title">{sv('mkf.software')}</h4>
-            <div className="filter-options">
-              {softwareList.map(sw => (
-                <div key={sw} style={{ marginBottom: '8px' }}>
-                  <Checkbox 
-                    label={sw}
-                    checked={selectedSoftware.includes(sw)}
-                    onChange={() => toggleSoftware(sw)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <h4 className="filter-title">{sv('mkf.style')}</h4>
-            <div className="filter-options">
-              {styleList.map(st => (
-                <div key={st} style={{ marginBottom: '8px' }}>
-                  <Checkbox 
-                    label={st}
-                    checked={selectedStyle.includes(st)}
-                    onChange={() => toggleStyle(st)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-          </div>
-
-          {/* Mobile: Category/Software/Style tucked behind a 3-button menu,
-              drilling into one at a time instead of a long single scroll */}
-          <div className="filter-sections-drilldown">
-            <AnimatePresence mode="wait" initial={false}>
-            {filterView === 'main' && (
-              <motion.div key="main" className="filter-group" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-                <div className="filter-nav-list">
-                  <button className="filter-nav-btn" onClick={() => setFilterView('category')}>
-                    <span>{sv('mkf.category')}</span>
-                    <span className="filter-nav-btn-right">
-                      {selectedCategory !== 'all' && <span className="filter-nav-count">1</span>}
-                      <ChevronRight size={18} />
-                    </span>
-                  </button>
-                  <button className="filter-nav-btn" onClick={() => setFilterView('software')}>
-                    <span>{sv('mkf.software')}</span>
-                    <span className="filter-nav-btn-right">
-                      {selectedSoftware.length > 0 && <span className="filter-nav-count">{selectedSoftware.length}</span>}
-                      <ChevronRight size={18} />
-                    </span>
-                  </button>
-                  <button className="filter-nav-btn" onClick={() => setFilterView('style')}>
-                    <span>{sv('mkf.style')}</span>
-                    <span className="filter-nav-btn-right">
-                      {selectedStyle.length > 0 && <span className="filter-nav-count">{selectedStyle.length}</span>}
-                      <ChevronRight size={18} />
-                    </span>
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
-            {filterView === 'category' && (
-              <motion.div key="category" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-                <button className="filter-back-btn" onClick={() => setFilterView('main')}>
-                  <ArrowLeft size={16} /> {sv('mkf.category')}
+          <div className="xp-main">
+            <div className="xp-bar">
+              {phone && (
+                <button type="button" className="xp-fbtn" onClick={() => setSheet(true)}>
+                  <SlidersHorizontal size={16} /> {tx('Filters')}
+                  {pills.length > 0 && <b>{pills.length}</b>}
                 </button>
-                <div className="filter-options">
-                  <button 
-                    className={`filter-btn ${selectedCategory === 'all' ? 'active' : ''}`}
-                    onClick={() => handleCategoryChange('all')}
-                  >
-                    {t('marketplace.allCategories', 'All Categories')}
-                  </button>
-                  {categories.map(cat => {
-                    const count = products.filter(p => p.category === cat.id).length;
-                    return (
-                      <button 
-                        key={cat.id}
-                        className={`filter-btn ${selectedCategory === cat.id ? 'active' : ''}`}
-                        onClick={() => handleCategoryChange(cat.id)}
-                      >
-                        {cat.name} <span className="text-muted">({count})</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </motion.div>
-            )}
-
-            {filterView === 'software' && (
-              <motion.div key="software" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-                <button className="filter-back-btn" onClick={() => setFilterView('main')}>
-                  <ArrowLeft size={16} /> {sv('mkf.software')}
-                </button>
-                <div className="filter-options">
-                  {softwareList.map(sw => (
-                    <div key={sw} style={{ marginBottom: '8px' }}>
-                      <Checkbox 
-                        label={sw}
-                        checked={selectedSoftware.includes(sw)}
-                        onChange={() => toggleSoftware(sw)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-
-            {filterView === 'style' && (
-              <motion.div key="style" className="filter-group" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
-                <button className="filter-back-btn" onClick={() => setFilterView('main')}>
-                  <ArrowLeft size={16} /> {sv('mkf.style')}
-                </button>
-                <div className="filter-options">
-                  {styleList.map(st => (
-                    <div key={st} style={{ marginBottom: '8px' }}>
-                      <Checkbox 
-                        label={st}
-                        checked={selectedStyle.includes(st)}
-                        onChange={() => toggleStyle(st)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          </div>
-
-          <div className="filter-group">
-            <h4 className="filter-title">{t('marketplace.priceRange')}</h4>
-            <div className="filter-options">
-              {priceRanges.map(range => (
-                <button 
-                  key={range.id}
-                  className={`filter-btn ${selectedPrice === range.id ? 'active' : ''}`}
-                  onClick={() => setSelectedPrice(range.id)}
-                >
-                  {range.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <h4 className="filter-title">{t('marketplace.rating')}</h4>
-            <div className="filter-options">
-              {ratingRanges.map(range => (
-                <button 
-                  key={range.id}
-                  className={`filter-btn ${selectedRating === range.id ? 'active' : ''}`}
-                  onClick={() => setSelectedRating(range.id)}
-                >
-                  {range.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button className="btn btn-outline w-full filter-clear-btn" onClick={clearFilters}>
-            {t('marketplace.clearFilters')}
-          </button>
-        </aside>
-        </PortalWhen>
-
-        {/* Main Content */}
-        <main className="marketplace-content" layout="true">
-          {loading ? (
-            <BrandedLoader />
-          ) : filteredProducts.length > 0 ? (
-            <>
-              <div className="products-grid-view">
-                {filteredProducts.map(product => (
-                  <div key={product.id} className="grid-fade-in"><ProductCard product={product} /></div>
-                ))}
-              </div>
-              {hasMore && (
-                <div ref={sentinelRef} className="grid-more">
-                  <button className="btn btn-outline" onClick={loadMore} disabled={loadingMore}>
-                    {loadingMore ? t('common.loading', 'Loading…') : t('marketplace.loadMore', 'Show more')}
-                  </button>
-                </div>
               )}
-            </>
-          ) : (
-            <div className="empty-state">
-              <Search size={40} className="text-muted mb-md" />
-              <h3>{t('marketplace.noProducts')}</h3>
-              <p className="text-muted">{t('marketplace.noProductsDesc')}</p>
-              <button className="btn btn-primary mt-md" onClick={clearFilters}>
-                {t('marketplace.clearFilters')}
+              <div className="xp-pills">
+                {pills.map((p) => (
+                  <button key={p.key} type="button" className="xp-pill" onClick={p.off} aria-label={tx('Remove filter {{f}}', { f: p.label })}>
+                    {p.label}<X size={13} strokeWidth={2.4} />
+                  </button>
+                ))}
+                {pills.length > 1 && <button type="button" className="xp-clear" onClick={clearAll}>{tx('Clear all')}</button>}
+              </div>
+              <div className="xp-sort">
+                <Select
+                  value={sort}
+                  onChange={(v) => setParam('sort', v === 'popular' ? '' : v)}
+                  options={SORTS.map((s) => ({ value: s.value, label: tx(s.label) }))}
+                  aria-label={tx('Sort')}
+                />
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="pgrid">{Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}</div>
+            ) : items.length > 0 ? (
+              <>
+                <div className="pgrid">
+                  {items.map((p) => <ProductCard key={p.id} product={p} />)}
+                </div>
+                {more && (
+                  <div ref={sentinel} className="xp-more">
+                    <button type="button" className="btn btn-outline" onClick={loadMore} disabled={loadingMore}>
+                      {loadingMore ? tx('Loading…') : tx('Show more')}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <EmptyState
+                mood="idle"
+                title={q ? tx('Nothing for “{{q}}” yet', { q }) : tx('No products match these filters')}
+                text={pills.length ? tx('Remove a filter or two to see more.') : tx('Try another word, or browse a category.')}
+                action={pills.length ? tx('Clear filters') : tx('Browse everything')}
+                onClick={pills.length ? clearAll : undefined}
+                to={pills.length ? undefined : '/marketplace'}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {phone && (
+        <PortalWhen active>
+          <div className={`xp-scrim${sheet ? ' on' : ''}`} onClick={() => setSheet(false)} aria-hidden="true" />
+          <div className={`xp-sheet${sheet ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label={tx('Filters')} aria-hidden={!sheet}>
+            <div className="xp-sheet-h">
+              <b>{tx('Filters')}</b>
+              <button type="button" className="xp-x" onClick={() => setSheet(false)} aria-label={tx('Close')}><X size={18} /></button>
+            </div>
+            <div className="xp-sheet-b">{panel}</div>
+            <div className="xp-sheet-f">
+              <button type="button" className="btn btn-primary" onClick={() => setSheet(false)}>
+                {loading ? tx('Show results') : tx(count === 1 ? 'Show 1 result' : 'Show {{n}} results', { n: count ?? 0 })}
               </button>
             </div>
-          )}
-        </main>
-      </div>
+          </div>
+        </PortalWhen>
+      )}
+    </div>
+  );
+}
 
-      </>)}
+/* the filters: categories, software, price, rating, style */
+function FilterPanel({ t, category, software, style, price, rating, setParam, toggleIn, clearAll, active }) {
+  const [allSw, setAllSw] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(style.length > 0);
+  const swShown = allSw ? SOFTWARE : SOFTWARE.slice(0, 7);
 
-      {/* Mobile Overlay */}
-      <PortalWhen active={isMobileFilterViewport}>
-      <AnimatePresence>
-        {isFiltersOpen && (
-          <motion.div
-            className="mobile-overlay hidden-desktop"
-            onClick={() => setIsFiltersOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-          />
+  return (
+    <div className="fp">
+      <section className="fp-g">
+        <h3>{tx('Category')}</h3>
+        <div className="fp-cats">
+          <button type="button" className={!category ? 'on' : ''} onClick={() => setParam('category', '')}>
+            <LayoutGrid size={16} strokeWidth={1.9} />{tx('All assets')}
+          </button>
+          {CATS.map(({ id, icon: Icon }) => (
+            <button key={id} type="button" className={category === id ? 'on' : ''} onClick={() => setParam('category', category === id ? '' : id)}>
+              <Icon size={16} strokeWidth={1.9} />{catLabel(t, id)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="fp-g">
+        <h3>{tx('Works with')}</h3>
+        <div className="fp-checks">
+          {swShown.map((s) => (
+            <label key={s} className="fp-check">
+              <input type="checkbox" checked={software.includes(s)} onChange={() => toggleIn('software', software, s)} />
+              <span className="fp-box"><Check size={12} strokeWidth={3} /></span>
+              {s}
+            </label>
+          ))}
+        </div>
+        {SOFTWARE.length > 7 && (
+          <button type="button" className="fp-more" onClick={() => setAllSw((v) => !v)}>
+            {allSw ? tx('Show less') : tx('Show all ({{n}})', { n: SOFTWARE.length })}
+          </button>
         )}
-      </AnimatePresence>
-      </PortalWhen>
+      </section>
+
+      <section className="fp-g">
+        <h3>{tx('Price')}</h3>
+        <div className="fp-chips">
+          {PRICES.map((p) => (
+            <button key={p.id || 'any'} type="button" className={price.id === p.id ? 'on' : ''} onClick={() => setParam('price', p.id)}>
+              {tx(p.label)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="fp-g">
+        <h3>{tx('Rating')}</h3>
+        <label className="fp-check">
+          <input type="checkbox" checked={rating === 4} onChange={() => setParam('rating', rating === 4 ? '' : '4')} />
+          <span className="fp-box"><Check size={12} strokeWidth={3} /></span>
+          <span className="fp-stars"><Star size={13} fill="currentColor" strokeWidth={0} /> {tx('4 stars and up')}</span>
+        </label>
+      </section>
+
+      <section className="fp-g">
+        <button type="button" className="fp-fold" aria-expanded={styleOpen} onClick={() => setStyleOpen((v) => !v)}>
+          <h3>{tx('Editing style')}{style.length > 0 && <b>{style.length}</b>}</h3>
+          <ChevronDown size={16} />
+        </button>
+        {styleOpen && (
+          <div className="fp-chips">
+            {STYLE_LIST.map((s) => (
+              <button key={s} type="button" className={style.includes(s) ? 'on' : ''} onClick={() => toggleIn('style', style, s)}>{s}</button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {active > 0 && <button type="button" className="fp-reset" onClick={clearAll}>{tx('Clear all filters')}</button>}
+      <p className="fp-note">
+        {tx('Selling your own assets?')} <Link to="/sell">{tx('Open a shop')}</Link>
+      </p>
     </div>
   );
 }

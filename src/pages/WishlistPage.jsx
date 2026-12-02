@@ -22,7 +22,7 @@ export default function WishlistPage() {
     <div className="container-2xl py-2xl">
       <h1 className="page-title mb-2xl">{t('wishlist.title')}</h1>
       
-      <div className="products-grid-view">
+      <div className="pgrid">
         {items.map(product => (
           <ProductCard 
             key={product.id} 

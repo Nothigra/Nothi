@@ -1322,7 +1322,7 @@ export default function CreatorProfilePage() {
               )}
             </div>
           ) : (
-            <div className="products-grid">
+            <div className="pgrid">
               {orderedProducts
                 .filter(product => !(shopSettings.show_featured !== false || isEditing) || !(shopSettings.featured_products || []).includes(product.id))
                 .map((product, idx) => (

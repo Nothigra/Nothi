@@ -63,7 +63,7 @@ export default function FeaturedProducts({ sort = 'popular', title, description,
           </div>
   
           <motion.div 
-            className="product-grid products-grid-view"
+            className="pgrid"
             variants={containerVariants}
             initial="hidden"
             whileInView="show"

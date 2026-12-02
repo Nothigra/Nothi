@@ -1,4 +1,5 @@
-.home-page {
-  display: flex;
-  flex-direction: column;
+.mk-home { padding-top: 14px; }
+.mk-home .catbar { margin-bottom: 34px; }
+@media (max-width: 760px) {
+  .mk-home .catbar { margin-bottom: 26px; }
 }

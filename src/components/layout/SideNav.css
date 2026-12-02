@@ -1098,3 +1098,26 @@ html.sb-col .sb:not(.peek) .sb-gear { margin: 0; }
   html.sb-col .sb:not(.peek) .me-more { display: grid; }
   html.sb-col .sb:not(.peek) .sb-gear { margin-left: auto; }
 }
+
+/* ── seller: the main action sits on top of the seller menu ── */
+.sb-pub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin: 2px 0 14px;
+  border-radius: 10px;
+  background: var(--color-text-primary);
+  color: var(--color-bg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+.sb-pub:hover { opacity: 0.88; }
+html.sb-col .sb:not(.peek) .sb-pub { width: 46px; margin-left: auto; margin-right: auto; }
+html.sb-col .sb:not(.peek) .sb-pub .lb { display: none; }
+/* the folded rail keeps only the main places, not every category */
+html.sb-col .sb:not(.peek) .grp-cats { display: none; }

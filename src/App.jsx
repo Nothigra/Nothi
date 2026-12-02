@@ -11,6 +11,7 @@ import DashboardLayout from './components/layout/DashboardLayout';
 
 // Main Pages
 const HomePage = lazyPage(() => import('./pages/HomePage'));
+const SellPage = lazyPage(() => import('./pages/SellPage'));
 const MarketplacePage = lazyPage(() => import('./pages/MarketplacePage'));
 const ProductPage = lazyPage(() => import('./pages/ProductPage'));
 const BestSellersPage = lazyPage(() => import('./pages/BestSellersPage'));
@@ -160,6 +161,8 @@ function SearchRedirect() {
 const sitePages = [
   { path: "search", element: <SearchRedirect /> },
   { path: "marketplace", element: <MarketplacePage /> },
+  { path: "sell", element: <SellPage /> },
+  { path: "vendre", element: <Navigate to="/sell" replace /> },
   { path: "product/:id", element: <ProductPage /> },
   { path: "best-sellers", element: <BestSellersPage /> },
   { path: "pricing", element: <PricingPage /> },

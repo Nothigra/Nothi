@@ -19,7 +19,7 @@ export default function IceBackdrop() {
   const small =
     typeof window !== 'undefined' &&
     (matchMedia('(pointer:coarse)').matches || innerWidth < 900);
-  const showTiles = pathname === '/' && !small;
+  const showTiles = pathname === '/sell' && !small;
   // Settings › Appearance › Animated background: auto (stops by itself on a slow device), on, off
   const [prefs] = useUiPrefs();
   const effects = prefs.effects || 'auto';

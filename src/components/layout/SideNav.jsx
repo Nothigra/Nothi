@@ -2,10 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Home, Compass, Trophy, Tag, ShoppingBag, Heart, MessageSquare, Bell,
-  LayoutDashboard, Plus, Package, Store, Settings, LogOut, ShoppingCart, Search,
-  X, ChevronsUpDown, ChevronDown, Crown,
+  Home, Compass, Trophy, ShoppingBag, Heart, MessageSquare, Bell,
+  LayoutDashboard, Plus, Package, Store, Settings, LogOut, ShoppingCart,
+  X, ChevronsUpDown, ChevronDown, Crown, Briefcase, Users, Wallet,
 } from 'lucide-react';
+import { CATS, catLabel } from '../market/cats';
+import tx from '../../lib/tx';
 import { useTheme } from '../../context/ThemeContext';
 import { useGamification } from '../../context/GamificationContext';
 import { useCart } from '../../context/CartContext';
@@ -20,14 +22,15 @@ import { useInstallApp } from '../../lib/installApp';
 import './SideNav.css';
 import { Lightbulb, ShieldAlert } from 'lucide-react';
 import { findHub } from '../hub/hubs';
+import TopSearch from '../market/TopSearch';
 import useS from '../../lib/useS';
 import { amIAdmin } from '../../api/v2Api';
 
 
 /* one menu line (a "hub" entry stays lit on every tab of its merged page) */
-function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathname, search, hub }) {
+function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathname, search, hub, on }) {
   const inHub = hub ? findHub(pathname, search)?.id === hub : false;
-  const active = inHub || (exact ? pathname === to : pathname === to || pathname.startsWith(to + '/'));
+  const active = on !== undefined ? on : inHub || (exact ? pathname === to : pathname === to || pathname.startsWith(to + '/'));
   return (
     <Link
       to={to}
@@ -49,7 +52,7 @@ function Item({ to, icon: Icon, label, count, dot, exact, state, onClick, pathna
 /* a menu group whose title folds it (open by default, remembered on this device) */
 function Group({ id, title, shut, onToggle, toggleLabel, children }) {
   return (
-    <div className={`grp${shut ? ' shut' : ''}`}>
+    <div className={`grp grp-${id}${shut ? ' shut' : ''}`}>
       <button type="button" className="grp-h" onClick={() => onToggle(id)} aria-expanded={!shut} title={toggleLabel}>
         <h6>{title}</h6>
         <ChevronDown className="grp-c" size={13} strokeWidth={2} aria-hidden="true" />
@@ -102,7 +105,8 @@ export default function SideNav() {
   // closed by default (a rail of icons); it opens over the page while the mouse is on it,
   // or stays open when pinned. Side (left / right) and pin come from the settings.
   const [prefs, setPrefs] = useUiPrefs();
-  const pinned = !!prefs.pinned;
+  // open by default on wide screens (names next to the icons), a thin rail elsewhere
+  const pinned = prefs.pinned ?? (typeof window !== 'undefined' && window.innerWidth >= 1280);
   const right = prefs.side === 'right';
   const [hover, setHover] = useState(false);
   const app = useInstallApp();
@@ -184,6 +188,9 @@ export default function SideNav() {
   const peek = !pinned && (hover || meOpen);
 
   const p = { pathname, search };
+  const sp = new URLSearchParams(search);
+  const cat = sp.get('category') || '';
+  const tab = sp.get('tab') || '';
   // Buy / Sell: the menu only shows what you need right now (remembered on this device)
   const sellHub = ['dashboard', 'products'].includes(findHub(pathname, search)?.id) || pathname.startsWith('/dashboard/upload') || pathname.startsWith('/dashboard/admin');
   const mode = prefs.mode === 'sell' ? 'sell' : 'buy';
@@ -261,31 +268,47 @@ export default function SideNav() {
         )}
 
         <nav className="sb-nav">
-          <Group id="market" title={t('nav.marketplace', 'Marketplace')} shut={collapsed.market} {...g}>
-            <Item {...p} to="/" exact icon={Home} label={t('nav.home', 'Home')} />
-            <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} />
-            <Item {...p} to="/rewards" hub="rewards" icon={Trophy} label={sv('hub.title.rewards')} dot={isAuthenticated && (hasUnclaimedReward || hasNewXp || hasNewBadges)} />
-            {!isAuthenticated && <Item {...p} to="/pricing" icon={Tag} label={t('nav.pricing', 'Pricing')} />}
-          </Group>
+          {shown === 'buy' ? (
+            <>
+              <Group id="market" title={t('nav.marketplace', 'Marketplace')} shut={collapsed.market} {...g}>
+                <Item {...p} to="/" exact icon={Home} label={t('nav.home', 'Home')} />
+                <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} on={pathname === '/marketplace' && !cat && tab !== 'services'} />
+                <Item {...p} to="/marketplace?tab=services" icon={Briefcase} label={tx('Services')} on={pathname === '/marketplace' && tab === 'services'} />
+                <Item {...p} to="/best-sellers" icon={Users} label={tx('Top creators')} />
+              </Group>
 
-          {isAuthenticated && shown === 'buy' && (
-            <Group id="me" title={t('sb.you', 'My space')} shut={collapsed.me} {...g}>
-              <Item {...p} to="/dashboard/purchases" hub="purchases" icon={ShoppingBag} label={sv('hub.title.purchases')} />
-              <Item {...p} to="/dashboard/wishlist" hub="favorites" icon={Heart} label={sv('hub.title.favorites')} count={wishlistItems.length} />
-              <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
-            </Group>
-          )}
-
-          {isAuthenticated && shown === 'sell' && (
-            <Group id="creator" title={t('sb.creator', 'Creator')} shut={collapsed.creator} {...g}>
-              <Item {...p} to="/dashboard" exact hub="dashboard" icon={LayoutDashboard} label={sv('hub.title.dashboard')} />
-              <Item {...p} to="/dashboard/products" hub="products" icon={Package} label={sv('hub.title.products')} />
-              <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
-              {profile?.username && (
-                <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={sv('sb2.myShop')} />
+              {isAuthenticated && (
+                <Group id="me" title={t('sb.you', 'My space')} shut={collapsed.me} {...g}>
+                  <Item {...p} to="/dashboard/purchases" hub="purchases" icon={ShoppingBag} label={tx('Library')} />
+                  <Item {...p} to="/dashboard/wishlist" hub="favorites" icon={Heart} label={sv('hub.title.favorites')} count={wishlistItems.length} />
+                  <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
+                  <Item {...p} to="/rewards" hub="rewards" icon={Trophy} label={sv('hub.title.rewards')} dot={hasUnclaimedReward || hasNewXp || hasNewBadges} />
+                </Group>
               )}
-              {isAdmin && <Item {...p} to="/dashboard/admin" icon={ShieldAlert} label={sv('nav.admin')} />}
-            </Group>
+
+              <Group id="cats" title={tx('Categories')} shut={collapsed.cats} {...g}>
+                {CATS.map(({ id, icon }) => (
+                  <Item key={id} {...p} to={`/marketplace?category=${id}`} icon={icon} label={catLabel(t, id)} on={pathname === '/marketplace' && cat === id} />
+                ))}
+              </Group>
+            </>
+          ) : (
+            <>
+              <Link to="/dashboard/upload" className="sb-pub" title={tx('Publish a product')}>
+                <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
+                <span className="lb">{tx('Publish a product')}</span>
+              </Link>
+              <Group id="creator" title={tx('My shop')} shut={collapsed.creator} {...g}>
+                <Item {...p} to="/dashboard" exact on={pathname === '/dashboard' || pathname === '/dashboard/analytics'} icon={LayoutDashboard} label={sv('hub.title.dashboard')} />
+                <Item {...p} to="/dashboard/products" hub="products" icon={Package} label={sv('hub.title.products')} />
+                <Item {...p} to="/dashboard/payouts" icon={Wallet} label={tx('Payouts')} />
+                <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
+                {profile?.username && (
+                  <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={tx('See my shop')} />
+                )}
+                {isAdmin && <Item {...p} to="/dashboard/admin" icon={ShieldAlert} label={sv('nav.admin')} />}
+              </Group>
+            </>
           )}
         </nav>
 
@@ -371,11 +394,9 @@ export default function SideNav() {
           <CapyMark className="mark" />
           <span>Nothi</span>
         </Link>
+        {!/^\/(login|onboarding|auth\/|parent\/)/.test(pathname) && !(sellHub && pathname.startsWith('/dashboard')) && <TopSearch />}
         <span className="sp" />
         <div className="tgrp glass">
-          <Link to="/marketplace" state={{ focusSearch: true }} className="tbtn" aria-label={t('sb.search', 'Search')} title={t('sb.search', 'Search')}>
-            <Search size={17} strokeWidth={1.8} />
-          </Link>
           <button type="button" className="tbtn" onClick={openCart} aria-label={t('nav.cart', 'Cart')} title={t('nav.cart', 'Cart')}>
             <ShoppingCart size={17} strokeWidth={1.8} />
             {cartItems.length > 0 && <b className="tct">{cartItems.length}</b>}

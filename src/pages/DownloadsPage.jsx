@@ -60,7 +60,7 @@ export default function DownloadsPage() {
         <div className="downloads-header mb-2xl">
           <h1 className="page-title">{t('downloads.title')}</h1>
         </div>
-        <div className="products-grid-view">
+        <div className="pgrid">
           {[1, 2, 3, 4].map(i => (
             <div key={i} className="download-card glass-card" style={{ height: 360, display: 'flex', flexDirection: 'column' }}>
               <div className="skeleton" style={{ height: '55%', borderTopLeftRadius: 'var(--radius-lg)', borderTopRightRadius: 'var(--radius-lg)' }}></div>
@@ -105,7 +105,7 @@ export default function DownloadsPage() {
         </div>
       )}
 
-      <div className="products-grid-view">
+      <div className="pgrid">
         {downloads.map(download => {
           const product = download.product;
           
