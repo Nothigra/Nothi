@@ -356,4 +356,4 @@
 .xp-sort .digi-select-container { border-radius: 11px; background: var(--color-bg-card); }
 .xp-sort .digi-select-display { min-height: 40px; padding: 0 36px 0 13px; font-size: 14px; white-space: nowrap; }
 .xp-sort .digi-select-display > * { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 960px) { .xp-sort { width: 200px; } }
+@media (max-width: 960px) { .xp-sort { width: auto; flex: 1 1 auto; max-width: 220px; min-width: 0; } }
