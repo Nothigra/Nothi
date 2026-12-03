@@ -173,13 +173,16 @@ export default function SideNav() {
   }, [pinned, setPrefs]);
 
   const pending = useRef(null);
+  // after folding with the button, the menu stays folded until the mouse leaves it
+  const justFolded = useRef(false);
   const enter = () => {
-    if (pending.current === 'in') return;
+    if (justFolded.current || pending.current === 'in') return;
     clearTimeout(hoverT.current);
     pending.current = 'in';
     hoverT.current = setTimeout(() => { pending.current = null; setHover(true); }, 90);
   };
   const leave = () => {
+    justFolded.current = false;
     clearTimeout(hoverT.current);
     pending.current = 'out';
     hoverT.current = setTimeout(() => { pending.current = null; setHover(false); }, 220);
@@ -230,7 +233,7 @@ export default function SideNav() {
         onMouseEnter={enter}
         onMouseMove={hover ? undefined : enter}
         onMouseLeave={leave}
-        onFocus={() => setHover(true)}
+        onFocus={(e) => { if (!justFolded.current && e.target.matches(':focus-visible')) setHover(true); }}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHover(false); }}
       >
         <div className="sbh">
@@ -242,7 +245,13 @@ export default function SideNav() {
           <button
             type="button"
             className="colb"
-            onClick={() => { setPrefs({ pinned: !pinned }); setHover(false); }}
+            onClick={(e) => {
+              if (pinned) { justFolded.current = true; e.currentTarget.blur(); }
+              clearTimeout(hoverT.current);
+              pending.current = null;
+              setPrefs({ pinned: !pinned });
+              setHover(false);
+            }}
             aria-label={pinned ? t('sb.unpin', 'Close the menu') : t('sb.pin', 'Keep the menu open')}
             aria-pressed={pinned}
             title={`${pinned ? t('sb.unpin', 'Close the menu') : t('sb.pin', 'Keep the menu open')}  [`}

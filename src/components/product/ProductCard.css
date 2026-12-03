@@ -230,11 +230,13 @@
 .pc-lg .pc-title { font-size: 16px; }
 
 /* ---------- the shared grid of cards ---------- */
+/* four cards a row at most, fewer on smaller screens */
 .pgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 224px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px 16px;
 }
+@media (max-width: 1180px) { .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pgrid > * { min-width: 0; }
 @media (max-width: 640px) {
   .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
