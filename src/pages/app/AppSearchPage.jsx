@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search, X, Clock, ArrowUpRight, Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers } from 'lucide-react';
+import { Search, X, Clock, ArrowUpRight, Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, Puzzle, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getPublicProducts, peekPublicProducts, queryPublicProducts } from '../../api/productApi';
 import { useAuth } from '../../context/AuthContext';
@@ -12,7 +12,7 @@ import { tap } from '../../lib/native';
 import './AppPages.css';
 import tx from '../../lib/tx';
 
-const ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers };
+const ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, Puzzle, PanelRight };
 const RECENT_KEY = 'nothi-recent-searches';
 
 function readRecent() {

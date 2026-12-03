@@ -457,6 +457,8 @@
     "templates": "Plantillas",
     "templatesDesc": "Listos para Usar",
     "scripts": "Scripts",
+    "plugins": "Plugins",
+    "extensions": "Extensiones",
     "scriptsDesc": "Automatización",
     "overlays": "Overlays",
     "overlaysDesc": "Fugas de Luz"

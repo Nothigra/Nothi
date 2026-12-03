@@ -247,7 +247,14 @@ export default function TopSearch() {
               )}
 
               {fresh && res.products.length === 0 && res.creators.length === 0 && (
-                <p className="ts-none">{tx('Nothing matches yet. Try a software name, like “After Effects”.')}</p>
+                <div className="ts-none">
+                  <p>{tx('Nothing matches yet. Try a software name, like “After Effects”, or look in:')}</p>
+                  <div className="ts-cats">
+                    {CATS.slice(0, 6).map(({ id, icon: Icon }) => (
+                      <Link key={id} to={`/marketplace?category=${id}`} onClick={() => setOpen(false)}><Icon size={15} />{catLabel(t, id)}</Link>
+                    ))}
+                  </div>
+                </div>
               )}
             </>
           )}

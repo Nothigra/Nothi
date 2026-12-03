@@ -209,7 +209,7 @@ html.is-app body::before, html.is-app body::after { display: none; }
   color: var(--f-btn-t);
   border: 1px solid var(--f-btn-b);
   box-shadow: var(--f-btn-sh);
-  transition: background 0.25s, box-shadow 0.3s, translate 0.3s var(--f-ease), scale 0.2s var(--f-ease);
+  transition: background 0.42s, box-shadow 0.45s, translate 0.45s var(--f-ease), scale 0.35s var(--f-ease);
 }
 .btn-primary:hover,
 [data-theme="light"] .btn-primary:hover,
@@ -302,9 +302,9 @@ html.mono .btn-primary, html.mono .btn-primary:hover { background: #FFFFFF; colo
   border-radius: 9px;
   border: 1px solid transparent;
   color: var(--f-ink2);
-  transition: color 0.2s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.3s var(--f-ease);
+  transition: color 0.35s, background-color 0.42s, border-color 0.42s, box-shadow 0.42s, transform 0.45s var(--f-ease);
 }
-.nv .i { transition: translate 0.35s var(--f-ease), color 0.2s; }
+.nv .i { transition: translate 0.5s var(--f-ease), color 0.35s; }
 .nv:hover { color: var(--f-ink); background: var(--f-hover); }
 @media (hover: hover) { .nv:hover .i { translate: 2px 0; } }
 .nv[aria-current="page"],
@@ -334,14 +334,14 @@ html.mono .nv[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-s
   background: rgba(var(--ice-P), 0.06);
   border: 1px solid var(--f-line);
 }
-.sb-mode-k { border-radius: 7px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 52, 82, 0.12), 0 4px 10px -4px rgba(16, 52, 82, 0.25); transition: transform 0.45s var(--f-ease); }
+.sb-mode-k { border-radius: 7px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 52, 82, 0.12), 0 4px 10px -4px rgba(16, 52, 82, 0.25); transition: transform 0.6s var(--f-ease); }
 [data-theme="dark"] .sb-mode-k {
   border: 1px solid transparent;
   background: linear-gradient(180deg, #26272B, #1A1B1E) padding-box, var(--f-chroma) border-box;
   box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.9);
 }
 .sb-mode button { font-weight: 600; }
-.sb-mode button svg { transition: scale 0.3s var(--f-ease); }
+.sb-mode button svg { transition: scale 0.45s var(--f-ease); }
 .sb-mode button[aria-checked="true"] svg { scale: 1.08; }
 
 /* the seller side has more links: a little tighter */
@@ -352,7 +352,7 @@ html.mono .nv[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-s
 /* the links swap with a short slide from the side of the switch */
 @keyframes sb-from-r { from { opacity: 0; translate: 16px 0; } }
 @keyframes sb-from-l { from { opacity: 0; translate: -16px 0; } }
-.sb-swap > * { animation: sb-from-l 0.42s var(--f-ease) backwards; }
+.sb-swap > * { animation: sb-from-l 0.58s var(--f-ease) backwards; }
 .sb-swap-sell > * { animation-name: sb-from-r; }
 .sb-swap > :nth-child(2) { animation-delay: 0.035s; }
 .sb-swap > :nth-child(3) { animation-delay: 0.07s; }
@@ -370,10 +370,10 @@ html.mono .nv[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-s
   border: 1px solid var(--f-btn-b);
   font-weight: 600;
   box-shadow: var(--f-btn-sh);
-  transition: background 0.25s, transform 0.3s var(--f-ease);
+  transition: background 0.42s, transform 0.45s var(--f-ease);
 }
 .sb-pub:hover { opacity: 1; background: var(--f-btn-h); }
-.sb-pub svg { transition: rotate 0.4s var(--f-ease); }
+.sb-pub svg { transition: rotate 0.55s var(--f-ease); }
 .sb-pub:hover svg { rotate: 90deg; }
 
 
@@ -388,7 +388,7 @@ html.mono .nv[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-s
 .sb-guest-cta.btn { height: 40px; justify-content: center; }
 .sb-guest-more { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--f-ink2); text-decoration: none; }
 .sb-guest-more:hover { color: var(--f-ink); }
-.sb-guest-more svg { transition: translate 0.3s var(--f-ease); }
+.sb-guest-more svg { transition: translate 0.45s var(--f-ease); }
 .sb-guest-more:hover svg { translate: 2px -2px; }
 html.sb-col .sb:not(.peek) .sb-guest { display: none; }
 
@@ -404,7 +404,7 @@ html.sb-col .sb:not(.peek) .sb-guest { display: none; }
   --pad: clamp(16px, 3vw, 40px);
   padding: 10px max(var(--pad), calc((100% - 1640px) / 2 + var(--pad))) 10px;
   height: 70px;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease, -webkit-backdrop-filter 0.3s, backdrop-filter 0.3s;
+  transition: background-color 0.45s ease, box-shadow 0.45s ease, -webkit-backdrop-filter 0.45s, backdrop-filter 0.45s;
 }
 @media (max-width: 899px) {
   .top { height: auto; min-height: 64px; padding: max(8px, env(safe-area-inset-top)) 14px 8px; }
@@ -417,15 +417,15 @@ html.sb-col .sb:not(.peek) .sb-guest { display: none; }
 }
 .top.solid .glass { box-shadow: inset 0 1px 0 var(--f-edge); }
 /* on the home page the hero has its own big search: the bar's one comes in once it scrolls away */
-.top .tsearch { transition: opacity 0.3s ease, translate 0.45s var(--f-ease), visibility 0s; }
+.top .tsearch { transition: opacity 0.45s ease, translate 0.6s var(--f-ease), visibility 0s; }
 html.hero-search-on .top .tsearch-f { -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.hero-search-on .top .tsearch { opacity: 0; translate: 0 -10px; pointer-events: none; visibility: hidden; transition: opacity 0.2s ease, translate 0.3s ease, visibility 0s linear 0.3s; }
+html.hero-search-on .top .tsearch { opacity: 0; translate: 0 -10px; pointer-events: none; visibility: hidden; transition: opacity 0.35s ease, translate 0.45s ease, visibility 0s linear 0.45s; }
 .mk-page { max-width: 1640px; }
 .tgrp { border-radius: 12px; height: 48px; }
 .tbtn { border-radius: 9px; }
-.tbtn svg { transition: scale 0.3s var(--f-ease); }
+.tbtn svg { transition: scale 0.45s var(--f-ease); }
 .tbtn:hover svg { scale: 1.08; }
-.tct, [data-theme="light"] .tct { background: var(--f-blue); color: #FFFFFF; border-radius: 6px; animation: f-pop 0.4s var(--f-ease) backwards; }
+.tct, [data-theme="light"] .tct { background: var(--f-blue); color: #FFFFFF; border-radius: 6px; animation: f-pop 0.55s var(--f-ease) backwards; }
 .tcta.btn { border-radius: 9px; }
 .top-brand { border-radius: 12px; }
 
@@ -450,7 +450,7 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
   border: 1px solid var(--f-line);
   box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow-up);
   transform-origin: top center;
-  animation: f-drop 0.26s var(--f-ease) backwards;
+  animation: f-drop 0.45s var(--f-ease) backwards;
 }
 .ts-row, .ts-prod { border-radius: 7px; }
 .ts-cats a { border-radius: 6px !important; }
@@ -482,14 +482,14 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 
 /* every little menu, popover and dropdown grows from where it opens */
 .sb-pop, .me-pop, .lang-pop, .digi-select-dropdown, .digi-select-menu, .notif-dropdown, .user-dropdown, .dropdown-menu, [role="menu"], [role="listbox"]:not(.tsearch-pop) {
-  animation: f-drop 0.24s var(--f-ease) backwards;
+  animation: f-drop 0.42s var(--f-ease) backwards;
 }
 /* dialogs and drawers */
-.modal, .v2-modal, .boost-modal, .theme-modal-card, .creator-modal-card { animation: nl-rise-panel 0.4s var(--f-ease) backwards; }
-.cart-drawer { animation: f-slide-in 0.45s var(--f-ease) backwards; }
+.modal, .v2-modal, .boost-modal, .theme-modal-card, .creator-modal-card { animation: nl-rise-panel 0.55s var(--f-ease) backwards; }
+.cart-drawer { animation: f-slide-in 0.6s var(--f-ease) backwards; }
 @keyframes f-slide-in { from { translate: 30px 0; opacity: 0; } }
 /* toasts */
-.toast, .capy-say, [class*="toast-"] { animation: f-rise 0.35s var(--f-ease) backwards; }
+.toast, .capy-say, [class*="toast-"] { animation: f-rise 0.5s var(--f-ease) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .sb-swap > *, .tct, .pc-add svg, .tsearch-pop, .sb-pop, .me-pop, .lang-pop, .digi-select-dropdown, .digi-select-menu,
@@ -500,7 +500,7 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 }
 
 /* page changes: a short cross-fade, and the clicked product picture flies to its page */
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.28s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
 ::view-transition-group(pc-hero) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
 ::view-transition-old(pc-hero), ::view-transition-new(pc-hero) { height: 100%; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {

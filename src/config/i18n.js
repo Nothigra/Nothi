@@ -4,6 +4,15 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import resourcesToBackend from 'i18next-resources-to-backend';
 
+// Dec 2026: the site speaks English everywhere by default. A language picked before
+// that date is reset once; people can still choose another one in Settings.
+try {
+  if (!localStorage.getItem('nothi-lang-en-2026-12')) {
+    localStorage.setItem('digilab-lang', 'en');
+    localStorage.setItem('nothi-lang-en-2026-12', '1');
+  }
+} catch { /* private mode */ }
+
 i18n
   .use(LanguageDetector)
   .use(resourcesToBackend((language, namespace) => import(`../locales/${language}.json`)))

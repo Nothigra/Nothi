@@ -86,6 +86,8 @@ export const CATEGORIES = [
   { id: 'templates', name: 'Templates', icon: 'LayoutTemplate' },
   { id: 'scripts', name: 'Scripts', icon: 'TerminalSquare' },
   { id: 'overlays', name: 'Overlays', icon: 'Layers' },
+  { id: 'plugins', name: 'Plugins', icon: 'Puzzle' },
+  { id: 'extensions', name: 'Extensions', icon: 'PanelRight' },
 ];
 
 // "Works with every software" (SFX, music, overlays, images…). Stored as the

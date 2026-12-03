@@ -15,7 +15,7 @@
   display: flex;
   flex-direction: column;
   margin-left: calc(var(--sb-w) + var(--sb-gap) * 2);
-  transition: margin-left 0.45s var(--ice-ease);
+  transition: margin-left 0.6s var(--ice-ease);
 }
 html.sb-col .app-col {
   margin-left: calc(var(--sb-wc) + var(--sb-gap) * 2);
@@ -42,7 +42,7 @@ html.sb-col .app-col {
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 1px 0 0 rgba(255, 255, 255, 0.05),
     0 30px 60px -28px rgba(0, 0, 0, 0.75);
-  transition: width 0.45s var(--ice-ease), transform 0.5s var(--ice-ease), padding 0.45s var(--ice-ease), box-shadow 0.45s;
+  transition: width 0.6s var(--ice-ease), transform 0.5s var(--ice-ease), padding 0.6s var(--ice-ease), box-shadow 0.6s;
 }
 /* The blur is only switched on when the menu floats over the page (opened by hover,
    or the phone drawer). Resting next to the page it only has the soft smoke behind it,
@@ -126,7 +126,7 @@ html.sb-col .sb.peek,
   place-items: center;
   border-radius: 7px;
   color: var(--color-text-tertiary);
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.35s, background 0.35s;
 }
 .colb:hover {
   color: var(--color-text-primary);
@@ -142,7 +142,7 @@ html.sb-col .sb.peek,
   stroke-linejoin: round;
 }
 .colb .chev {
-  transition: transform 0.45s var(--ice-ease);
+  transition: transform 0.6s var(--ice-ease);
   transform-origin: 14.5px 12px;
 }
 html.sb-col .colb .chev {
@@ -177,7 +177,7 @@ html.sb-col .colb .chev {
   letter-spacing: 0.01em;
   color: var(--color-text-tertiary);
   white-space: nowrap;
-  transition: opacity 0.25s;
+  transition: opacity 0.42s;
 }
 .nv {
   position: relative;
@@ -193,7 +193,7 @@ html.sb-col .colb .chev {
   color: var(--color-text-secondary);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.25s, background 0.25s, box-shadow 0.25s;
+  transition: color 0.42s, background 0.42s, box-shadow 0.42s;
 }
 .nv .i {
   flex: none;
@@ -222,7 +222,7 @@ html.sb-col .colb .chev {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity 0.25s;
+  transition: opacity 0.42s;
 }
 .nv .ct {
   margin-left: auto;
@@ -230,7 +230,7 @@ html.sb-col .colb .chev {
   font-weight: 400;
   color: var(--color-text-tertiary);
   font-variant-numeric: tabular-nums;
-  transition: opacity 0.25s;
+  transition: opacity 0.42s;
 }
 .nv .dt {
   margin-left: auto;
@@ -250,7 +250,7 @@ html.sb-col .colb .chev {
 .team-card {
   padding: 16px 10px 14px;
   border-top: 1px solid var(--ice-line);
-  transition: opacity 0.25s;
+  transition: opacity 0.42s;
 }
 .team-card b {
   display: flex;
@@ -276,7 +276,7 @@ html.sb-col .colb .chev {
   font-weight: 550;
   color: var(--color-text-primary);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.35s;
 }
 .tlink:hover {
   color: var(--ice);
@@ -296,7 +296,7 @@ html.sb-col .colb .chev {
   border-radius: 9px;
   text-align: left;
   color: inherit;
-  transition: background 0.2s;
+  transition: background 0.35s;
 }
 .me:hover,
 .me[aria-expanded="true"] {
@@ -391,7 +391,7 @@ html.sb-col .colb .chev {
   font-weight: 550;
   font-family: var(--font-mono);
   color: var(--color-text-secondary);
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  transition: color 0.35s, border-color 0.35s, background 0.35s;
 }
 .sb-ic:hover,
 .sb-ic[aria-expanded="true"],
@@ -422,7 +422,7 @@ html.sb-col .colb .chev {
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  animation: sb-pop 0.25s var(--ice-ease);
+  animation: sb-pop 0.42s var(--ice-ease);
 }
 .lang-pop {
   left: auto;
@@ -580,7 +580,7 @@ html.sb-col .sb.peek .grp h6,
 html.sb-col .sb.peek .team-card,
 html.sb-col .sb.peek .me-t,
 html.sb-col .sb.peek .sb-signin .lb {
-  animation: sb-fade 0.4s var(--ice-ease) both;
+  animation: sb-fade 0.55s var(--ice-ease) both;
 }
 @keyframes sb-fade {
   from {
@@ -593,7 +593,7 @@ html.sb-col .sb.peek .sb-signin .lb {
 html.sb-right .app-col {
   margin-left: 0;
   margin-right: calc(var(--sb-w) + var(--sb-gap) * 2);
-  transition: margin-right 0.45s var(--ice-ease);
+  transition: margin-right 0.6s var(--ice-ease);
 }
 html.sb-right.sb-col .app-col {
   margin-left: 0;
@@ -673,7 +673,7 @@ html.sb-right .top .menu {
   place-items: center;
   border-radius: 7px;
   color: var(--color-text-secondary);
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.35s, background 0.35s;
 }
 .tbtn:hover {
   color: var(--color-text-primary);
@@ -844,7 +844,7 @@ html.sb-right .top .menu {
     background: rgba(2, 8, 12, 0.5);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.4s var(--ice-ease);
+    transition: opacity 0.55s var(--ice-ease);
   }
   [data-theme="light"] .scrim {
     background: rgba(16, 40, 60, 0.28);
@@ -913,7 +913,7 @@ html.sb-right .top .menu {
   height: 24px;
   border-radius: 99px;
   background: rgba(var(--ice-P), 0.09);
-  transition: transform 0.45s var(--ice-ease);
+  transition: transform 0.6s var(--ice-ease);
 }
 .ice-tog[data-t="dark"] .ice-tog-k {
   transform: translateX(100%);
@@ -940,7 +940,7 @@ html.sb-right .top .menu {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  transition: transform 0.35s var(--ice-ease), box-shadow 0.3s;
+  transition: transform 0.5s var(--ice-ease), box-shadow 0.45s;
 }
 .ice-tog .tsw-l {
   background: #E9F1F7;
@@ -1033,7 +1033,7 @@ html.sb-right .top .menu {
 .sb-mode button {
   position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   height: 32px; border-radius: 8px; font-size: 13px; font-weight: 550;
-  color: var(--color-text-secondary); transition: color .2s;
+  color: var(--color-text-secondary); transition: color .35s;
 }
 .sb-mode button[aria-checked="true"] { color: var(--color-text-primary); }
 .sb-mode button:hover { color: var(--color-text-primary); }
@@ -1048,13 +1048,13 @@ html.sb-right .top .menu {
 .grp-h h6 { flex: 1; }
 .grp-c {
   margin: 0 10px 6px 0; color: var(--color-text-tertiary); opacity: 0;
-  transition: transform .3s var(--m-ease, ease), opacity .2s;
+  transition: transform .45s var(--m-ease, ease), opacity .35s;
 }
 .grp-h:hover .grp-c, .grp-h:focus-visible .grp-c, .grp.shut .grp-c { opacity: .9; }
 .grp.shut .grp-c { transform: rotate(-90deg); }
 .grp-h:hover h6 { color: var(--color-text-secondary); }
 .grp-h:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.grp-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .32s var(--m-ease, ease), opacity .25s; }
+.grp-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .32s var(--m-ease, ease), opacity .42s; }
 .grp-b > div { overflow: hidden; min-height: 0; }
 .grp.shut .grp-b { grid-template-rows: 0fr; opacity: 0; }
 @media (hover: none) { .grp-c { opacity: .7; } }
@@ -1065,12 +1065,12 @@ html.sb-right .top .menu {
 .me-main {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
   padding: 6px 4px; border-radius: 9px; color: inherit; text-decoration: none;
-  transition: background .2s;
+  transition: background .35s;
 }
 .me-main:hover { background: rgba(var(--ice-P), 0.06); }
 .me-more {
   flex: none; width: 30px; height: 34px; display: grid; place-items: center;
-  border-radius: 8px; color: var(--color-text-tertiary); transition: background .2s, color .2s;
+  border-radius: 8px; color: var(--color-text-tertiary); transition: background .35s, color .35s;
 }
 .me-more:hover, .me-more[aria-expanded="true"] { background: rgba(var(--ice-P), 0.06); color: var(--color-text-primary); }
 .sb-gear { margin-left: auto; padding: 0; width: 30px; }
@@ -1114,7 +1114,7 @@ html.sb-col .sb:not(.peek) .sb-gear { margin: 0; }
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: opacity 0.2s;
+  transition: opacity 0.35s;
 }
 .sb-pub:hover { opacity: 0.88; }
 html.sb-col .sb:not(.peek) .sb-pub { width: 46px; margin-left: auto; margin-right: auto; }

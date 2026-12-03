@@ -12,7 +12,7 @@
   border-radius: var(--r3, 14px);
   background: var(--f-tile, var(--color-bg-card));
   box-shadow: 0 0 0 1px var(--f-line, var(--color-border)), var(--f-shadow, none);
-  transition: translate 0.4s var(--f-ease, ease), box-shadow 0.35s ease;
+  transition: translate 0.55s var(--f-ease, ease), box-shadow 0.5s ease;
 }
 [data-theme="light"] .pc { box-shadow: 0 0 0 1px rgba(16, 52, 82, 0.06), var(--f-shadow); }
 /* dark: anodised tile with a thin metal edge on top */
@@ -39,7 +39,7 @@
   object-fit: cover;
   transition: scale 0.7s var(--f-ease, ease);
 }
-.pc-media > img { animation: pc-img 0.4s ease backwards; }
+.pc-media > img { animation: pc-img 0.55s ease backwards; }
 @keyframes pc-img { from { opacity: 0; } }
 @media (hover: hover) {
   .pc:hover .pc-media > img,
@@ -54,7 +54,7 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.42s ease;
   z-index: 1;
 }
 .pc-video.on { opacity: 1; }
@@ -126,7 +126,7 @@
   color: #1D5F98;
   background: radial-gradient(120% 100% at 30% 15%, #FFFFFF 0%, #E2EFF8 40%, #A9CDE8 100%);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 -4px 7px -3px rgba(42, 120, 184, 0.5), 0 3px 8px -3px rgba(16, 52, 82, 0.55);
-  transition: translate 0.35s var(--f-ease, ease);
+  transition: translate 0.5s var(--f-ease, ease);
 }
 .pc-sw i::after {
   content: "";
@@ -168,7 +168,7 @@
   cursor: pointer;
   opacity: 0;
   scale: 0.85;
-  transition: opacity 0.2s ease, scale 0.3s var(--f-ease, ease), color 0.15s ease;
+  transition: opacity 0.35s ease, scale 0.45s var(--f-ease, ease), color 0.3s ease;
 }
 .pc:hover .pc-act,
 .pc-act:focus-visible,
@@ -263,9 +263,9 @@
   color: var(--f-btn-t, var(--color-accent-text));
   box-shadow: var(--f-btn-sh, none);
   cursor: pointer;
-  transition: background 0.2s, scale 0.3s var(--f-ease, ease);
+  transition: background 0.35s, scale 0.45s var(--f-ease, ease);
 }
-.pc-add svg { animation: pc-pop 0.35s var(--f-ease, ease) backwards; transition: rotate 0.35s var(--f-ease, ease); }
+.pc-add svg { animation: pc-pop 0.5s var(--f-ease, ease) backwards; transition: rotate 0.5s var(--f-ease, ease); }
 @keyframes pc-pop { from { opacity: 0; scale: 0.5; } }
 @media (hover: hover) { .pc-add:not(.on):hover svg { rotate: 90deg; } }
 .pc-add:active { scale: 0.88; }
@@ -338,7 +338,7 @@
   cursor: pointer;
   opacity: 0;
   translate: 0 6px;
-  transition: opacity 0.22s ease, translate 0.35s var(--f-ease, ease), background-color 0.2s;
+  transition: opacity 0.38s ease, translate 0.5s var(--f-ease, ease), background-color 0.35s;
 }
 .pc:hover .pc-ql, .pc-ql:focus-visible { opacity: 1; translate: 0 0; }
 .pc-ql:hover { background: #FFFFFF; }
@@ -364,3 +364,12 @@
 
 /* the clicked picture grows into the product page */
 .pc-media.vt { view-transition-name: pc-hero; }
+
+/* the whole card opens the product: the title's link stretches over the card,
+   the small buttons and the creator's name sit above it */
+.pc-title::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.pc { cursor: pointer; }
+.pc-top { z-index: 2; }
+.pc-by, .pc-add { position: relative; z-index: 2; }
+.pc-title:focus-visible { outline: none; }
+.pc:has(.pc-title:focus-visible) { box-shadow: 0 0 0 2px var(--f-blue, #2A78B8), var(--f-shadow-up, none); }

@@ -34,6 +34,7 @@ import { notify } from '../components/common/ConfirmHost';
 import tx from '../lib/tx';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import BackBar from '../components/nav/BackBar';
+import { swMark } from '../components/market/software';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -139,7 +140,8 @@ export default function ProductPage() {
 
   const galleryMedia = useMemo(() => {
     if (!product) return [];
-    if (product.media?.length > 0) return product.media;
+    // the video comes first: it shows the product better than any picture
+    if (product.media?.length > 0) return [...product.media].sort((a, b) => (b.type === 'video') - (a.type === 'video'));
     
     // Fallback for legacy
     const fallback = [];
@@ -156,6 +158,7 @@ export default function ProductPage() {
   }, [product]);
 
   // ── Real reviews state ──────────────────────────────────────────────────
+  const [ppTab, setPpTab] = useState('about');
   const [realReviews, setRealReviews] = useState([]);
   const [ownReview, setOwnReview] = useState(null);   // current user's review if any
   const [reviewRating, setReviewRating] = useState(0);
@@ -419,40 +422,70 @@ export default function ProductPage() {
               </div>
             )}
 
-            <section className="pp-sec">
-              <h2>{tx('About this product')}</h2>
-              <p className="pp-desc">{getLocalizedString(product.description, baseLang)}</p>
-            </section>
+            {/* Description | Reviews, like before */}
+            <div className="pp-tabs" role="tablist" data-t={ppTab}>
+              <button type="button" role="tab" aria-selected={ppTab === 'about'} onClick={() => setPpTab('about')}>{tx('Description')}</button>
+              <button type="button" role="tab" aria-selected={ppTab === 'reviews'} onClick={() => setPpTab('reviews')} id="reviews">
+                {tx('Reviews')} {nReviews > 0 && <span className="pp-tab-n">{nReviews}</span>}
+              </button>
+              <i className="pp-tabs-k" aria-hidden="true" />
+            </div>
 
-            <section className="pp-sec">
-              <h2>{tx('What you get')}</h2>
-              <dl className="pp-facts">
+            {ppTab === 'about' ? (
+              <div className="pp-tab" key="about">
+                <p className="pp-desc">{getLocalizedString(product.description, baseLang)}</p>
+
+                <h3 className="pp-h3">{tx("What's in the file")}</h3>
+                <ul className="pp-inside">
+                  {(Array.isArray(product.contents) && product.contents.length ? product.contents : [
+                    product.format && tx('Files: {{f}}', { f: product.format }),
+                    product.file_size && tx('Download size: {{s}}', { s: product.file_size }),
+                    product.version && tx('Version {{v}}', { v: product.version }),
+                    tx('A read-me with how to install and use it'),
+                  ].filter(Boolean)).map((line) => <li key={line}><Check size={15} strokeWidth={2.4} />{line}</li>)}
+                </ul>
+
                 {product.software?.length > 0 && (
-                  <div><dt>{tx('Works with')}</dt><dd className="pp-chips">{softwareLabels(product.software).map((sw) => <span key={sw}>{sw}</span>)}</dd></div>
+                  <>
+                    <h3 className="pp-h3">{tx('Works with')}</h3>
+                    <div className="pp-sw">{softwareLabels(product.software).map((sw) => <span key={sw}><i>{swMark(sw)}</i>{sw}</span>)}</div>
+                  </>
                 )}
-                {(product.format || product.file_size) && (
-                  <div><dt>{tx('Files')}</dt><dd>{[product.format, product.file_size].filter(Boolean).join(', ')}</dd></div>
-                )}
-                {product.version && <div><dt>{tx('Version')}</dt><dd>{product.version}</dd></div>}
                 {product.style?.length > 0 && (
-                  <div><dt>{tx('Good for')}</dt><dd className="pp-chips">{styleLabels(product.style).map((st) => <span key={st}>{st}</span>)}</dd></div>
+                  <>
+                    <h3 className="pp-h3">{tx('Style')}</h3>
+                    <div className="pp-chips">{styleLabels(product.style).map((st) => <span key={st}>{st}</span>)}</div>
+                  </>
                 )}
-                <div>
-                  <dt>{tx('Licence')}</dt>
-                  <dd>{tx('Use it in all your videos, client work included. Reselling the files is not allowed.')} <Link to="/license">{tx('Read the licence')}</Link></dd>
-                </div>
-              </dl>
-              <ProductExtras product={product} />
-            </section>
 
-            <section className="pp-sec" id="reviews">
-              <div className="pp-sec-h">
-                <h2>{tx('Reviews')}</h2>
-                {nReviews > 0 && (
-                  <span className="pp-avg"><Star size={15} fill="currentColor" strokeWidth={0} /> <b>{avg.toFixed(1)}</b> {tx(nReviews === 1 ? '1 review' : '{{n}} reviews', { n: nReviews })}</span>
+                <h3 className="pp-h3">{tx('Licence')}</h3>
+                <p className="pp-licence">{tx('One licence, included in the price: use it in all your videos, client work included. Reselling or sharing the files is not allowed.')} <Link to="/license">{tx('Read the licence')}</Link></p>
+
+                <ProductExtras product={product} />
+
+                {realReviews.some((r) => r.comment) && (
+                  <div className="pp-latest">
+                    <div className="pp-sec-h">
+                      <h3 className="pp-h3">{tx('What buyers say')}</h3>
+                      <button type="button" className="pp-link" onClick={() => setPpTab('reviews')}>{tx('See all reviews')}</button>
+                    </div>
+                    {realReviews.filter((r) => r.comment).slice(0, 2).map((r) => (
+                      <blockquote key={r.id}>
+                        <span className="pp-rv-stars">{[...Array(5)].map((_, i) => <Star key={i} size={12} fill={i < r.rating ? 'currentColor' : 'none'} strokeWidth={i < r.rating ? 0 : 1.5} />)}</span>
+                        <p>{r.comment}</p>
+                        <cite>{r.buyer?.username || tx('Buyer')}</cite>
+                      </blockquote>
+                    ))}
+                  </div>
                 )}
               </div>
-
+            ) : (
+              <div className="pp-tab" key="reviews">
+                <div className="pp-sec-h">
+                  {nReviews > 0 && (
+                    <span className="pp-avg"><Star size={15} fill="currentColor" strokeWidth={0} /> <b>{avg.toFixed(1)}</b> {tx(nReviews === 1 ? '1 review' : '{{n}} reviews', { n: nReviews })}</span>
+                  )}
+                </div>
               {realReviews.length > 0 && (
                 <div className="pp-dist">
                   {ratingDistribution.map(({ star, pct }) => (
@@ -502,7 +535,10 @@ export default function ProductPage() {
               ) : nReviews === 0 ? (
                 <p className="pp-muted">{hasPurchased && !isOwnProduct ? tx('No reviews yet. Be the first to leave one.') : tx('No reviews yet.')}</p>
               ) : null}
-            </section>
+              </div>
+            )}
+
+            {creatorCard}
 
             <MadeWithPack productId={product.id} canShare={hasPurchased && !isOwnProduct} />
           </div>
@@ -562,7 +598,6 @@ export default function ProductPage() {
               </ul>
             </div>
 
-            {creatorCard}
             {hasPurchased && !isOwnProduct && (
               <button
                 type="button"

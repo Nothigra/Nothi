@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Upload, X, Video, Image as ImageIcon, Loader2, PlayCircle, ImagePlus, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { Upload, X, Video, Loader2, PlayCircle, ImagePlus, ChevronLeft, ChevronRight, AlertCircle, Film, Crop, Check } from 'lucide-react';
 import { supabase, withTimeoutSafety, isMockMode, invokeFunction } from '../../lib/supabase';
 import './MediaUploader.css';
 import { notify } from '../common/ConfirmHost';
@@ -28,10 +28,103 @@ async function makeThumbnail(source, maxWidth = 720) {
   }
 }
 
+/**
+ * Every picture is cropped to 16:10 (the shape of cards and the product page),
+ * from the centre, so a shop looks tidy without any work. Already right? Left as is.
+ */
+async function cropTo1610(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const { width: w, height: h } = bitmap;
+    const target = 16 / 10;
+    if (Math.abs(w / h - target) < 0.02) { bitmap.close?.(); return { file, cropped: false }; }
+    let cw = w, ch = h;
+    if (w / h > target) cw = Math.round(h * target); else ch = Math.round(w / target);
+    const canvas = document.createElement('canvas');
+    canvas.width = cw; canvas.height = ch;
+    canvas.getContext('2d').drawImage(bitmap, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch);
+    bitmap.close?.();
+    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise((res) => canvas.toBlob(res, type, 0.92));
+    if (!blob) return { file, cropped: false };
+    return { file: new File([blob], file.name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg'), { type }), cropped: true };
+  } catch {
+    return { file, cropped: false };
+  }
+}
+
+/* Pick the cover of a video: scrub to the right moment, keep that frame (cropped to 16:10). */
+function FramePicker({ src, onPick, onClose }) {
+  const vid = useRef(null);
+  const [dur, setDur] = useState(0);
+  const [t, setT] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const grab = async () => {
+    const v = vid.current;
+    if (!v) return;
+    setBusy(true);
+    try {
+      const w = v.videoWidth, h = v.videoHeight;
+      let cw = w, ch = h;
+      if (w / h > 1.6) cw = Math.round(h * 1.6); else ch = Math.round(w / 1.6);
+      const canvas = document.createElement('canvas');
+      canvas.width = cw; canvas.height = ch;
+      canvas.getContext('2d').drawImage(v, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch);
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.9));
+      if (!blob) throw new Error('no frame');
+      await onPick(new File([blob], 'cover.jpg', { type: 'image/jpeg' }));
+    } catch {
+      notify(tx('This video can’t be read here. Upload a picture as the cover instead.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="fpick" role="dialog" aria-modal="true" aria-label={tx('Pick a cover from the video')}>
+      <div className="fpick-scrim" onClick={onClose} />
+      <div className="fpick-panel">
+        <div className="fpick-h">
+          <b>{tx('Pick a cover from the video')}</b>
+          <button type="button" onClick={onClose} aria-label={tx('Close')}><X size={16} /></button>
+        </div>
+        <div className="fpick-stage">
+          <video
+            ref={vid}
+            src={src}
+            crossOrigin="anonymous"
+            muted
+            playsInline
+            preload="auto"
+            onLoadedMetadata={(e) => { setDur(e.currentTarget.duration || 0); e.currentTarget.currentTime = Math.min(0.1, (e.currentTarget.duration || 1) / 2); }}
+          />
+        </div>
+        <input
+          type="range"
+          min="0"
+          max={dur || 1}
+          step="0.04"
+          value={t}
+          onChange={(e) => { const v = Number(e.target.value); setT(v); if (vid.current) vid.current.currentTime = v; }}
+          aria-label={tx('Moment of the video')}
+        />
+        <p className="fpick-note">{tx('Slide to the moment that shows your product best. It is cropped to 16:10, like every card.')}</p>
+        <div className="fpick-f">
+          <button type="button" className="btn btn-outline" onClick={onClose}>{tx('Cancel')}</button>
+          <button type="button" className="btn btn-primary" onClick={grab} disabled={busy || !dur}>
+            {busy ? <Loader2 size={16} className="spin" /> : <Check size={16} />}{tx('Use this frame')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 10, maxVideos = 5 }) {
   const fileInputRef = useRef(null);
   const posterInputRef = useRef(null);
   const [activeVideoIdForPoster, setActiveVideoIdForPoster] = useState(null);
+  const [framePick, setFramePick] = useState(null); // the video item whose cover is being picked
+  const [croppedSome, setCroppedSome] = useState(false);
 
   const extractVideoFrame = (file) => {
     return new Promise((resolve, reject) => {
@@ -140,7 +233,13 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
   };
 
   const processUploads = async (files) => {
-    for (const file of files) {
+    for (const original of files) {
+      let file = original;
+      if (file.type.startsWith('image/')) {
+        const res = await cropTo1610(file);
+        file = res.file;
+        if (res.cropped) setCroppedSome(true);
+      }
       const isVideo = file.type.startsWith('video/');
       const isImage = file.type.startsWith('image/');
       
@@ -241,9 +340,9 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
     });
   };
 
-  const handlePosterUpload = async (e) => {
-    const file = e.target.files?.[0];
-    const videoId = activeVideoIdForPoster;
+  const handlePosterUpload = async (e, picked) => {
+    const file = picked ? picked.file : e.target.files?.[0];
+    const videoId = picked ? picked.id : activeVideoIdForPoster;
     setActiveVideoIdForPoster(null);
     if (posterInputRef.current) posterInputRef.current.value = '';
 
@@ -311,6 +410,16 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
                     <video src={item.previewUrl} muted />
                   ) : (
                     <div className="media-item-fallback"><PlayCircle size={24}/></div>
+                  )}
+                  {!item.isUploading && (item.previewUrl || item.url) && (
+                    <button
+                      type="button"
+                      className="media-item-change-poster media-item-frame"
+                      onClick={() => setFramePick(item)}
+                      title={tx('Pick a cover from the video')}
+                    >
+                      <Film size={16} />
+                    </button>
                   )}
                   {!item.isUploading && (
                     <button 
@@ -383,6 +492,21 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
           <p className="media-uploader-dropzone-sub">{tx('JPEG, PNG, MP4 up to 100MB')}</p>
         </div>
       </div>
+
+      <div className="media-uploader-tips">
+        <p><Crop size={14} /> {tx('Pictures are cropped to 16:10 from the centre, so your product looks the same on every card.')}{croppedSome ? ` ${tx('Done for the ones you added.')}` : ''}</p>
+        {!mediaItems.some((m) => m.type === 'video') && (
+          <p className="media-uploader-tip-video"><Video size={14} /> {tx('Add a short preview video: it plays when buyers hover your card, and it is the first thing they see on your page.')}</p>
+        )}
+      </div>
+
+      {framePick && (
+        <FramePicker
+          src={framePick.previewUrl || framePick.url}
+          onClose={() => setFramePick(null)}
+          onPick={async (file) => { const id = framePick.id; setFramePick(null); await handlePosterUpload(null, { file, id }); }}
+        />
+      )}
     </div>
   );
 }

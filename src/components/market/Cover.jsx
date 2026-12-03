@@ -136,7 +136,35 @@ function Leak({ r }) {
   );
 }
 
+// plugins: a panel of knobs and sliders, like a plugin's window
+function Panel({ r }) {
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const cx = 92 + i * 68;
+    out.push(<circle key={`k${i}`} cx={cx} cy={78} r="20" className="m" />);
+    out.push(<circle key={`d${i}`} cx={cx + Math.cos(r() * 6.28) * 12} cy={78 + Math.sin(r() * 6.28) * 12} r="4" className="b" />);
+  }
+  for (let i = 0; i < 2; i++) {
+    out.push(<rect key={`s${i}`} x="60" y={124 + i * 22} width="200" height="6" rx="3" className="m" />);
+    out.push(<rect key={`t${i}`} x="60" y={124 + i * 22} width={60 + r() * 130} height="6" rx="3" className="k" />);
+  }
+  return <g>{out}</g>;
+}
+
+// extensions: a docked side panel with buttons
+function Dock({ r }) {
+  const out = [<rect key="p" x="200" y="30" width="96" height="140" rx="10" className="m" />];
+  for (let i = 0; i < 4; i++) {
+    out.push(<rect key={i} x="212" y={46 + i * 30} width={40 + r() * 32} height="16" rx="5" className={i === 1 ? 'k' : 'm'} />);
+  }
+  out.push(<rect key="w" x="30" y="50" width="150" height="100" rx="10" className="m" />);
+  out.push(<path key="a" d="M150 100 H196" className="ln" />);
+  return <g>{out}</g>;
+}
+
 const MOTIFS = {
+  plugins: Panel,
+  extensions: Dock,
   sfx: Waveform,
   luts: Bands,
   projects: Timeline,
@@ -156,7 +184,7 @@ const MOTIFS = {
 const TONE = {
   transitions: 'transitions', luts: 'luts', presets: 'luts', sfx: 'sfx', effects: 'effects', 'motion-graphics': 'effects',
   overlays: 'overlays', templates: 'templates', packs: 'packs', 'editing-packs': 'packs', projects: 'projects',
-  'project-files': 'projects', scripts: 'scripts',
+  'project-files': 'projects', scripts: 'scripts', plugins: 'plugins', extensions: 'extensions',
 };
 
 function Cover({ category, seed = '', className = '' }) {

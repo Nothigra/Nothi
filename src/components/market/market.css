@@ -60,7 +60,7 @@
   background: var(--color-bg-card);
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition: background 0.3s ease, opacity 0.3s ease;
 }
 .rail-btn:hover:not(:disabled) { background: rgba(var(--ice-A), 0.1); }
 .rail-btn:disabled { opacity: 0.35; cursor: default; }
@@ -137,7 +137,7 @@
   font-size: 14px;
   font-weight: 560;
   text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.3s ease, background 0.3s ease;
 }
 .catbar a svg { color: var(--ice); }
 .catbar a:hover { border-color: rgba(var(--ice-A), 0.5); }
@@ -199,7 +199,7 @@
   text-decoration: none;
   color: var(--color-text-primary);
   min-width: 0;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.3s ease;
 }
 .ccard:hover { border-color: rgba(var(--ice-A), 0.5); }
 .ccard-av {

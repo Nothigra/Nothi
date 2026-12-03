@@ -19,6 +19,8 @@
 .cover[data-c="packs"]       { --cv-bg: #DCE8C9; --cv-ink: #2C4710; }
 .cover[data-c="projects"]    { --cv-bg: #E9E0CD; --cv-ink: #4A391A; }
 .cover[data-c="scripts"]     { --cv-bg: #1A1E23; --cv-ink: #9FE6B8; }
+.cover[data-c="plugins"]     { --cv-bg: #D3E1F2; --cv-ink: #1C3D63; }
+.cover[data-c="extensions"]  { --cv-bg: #EEE3CB; --cv-ink: #5A4210; }
 .cover[data-c="scripts"] { background: radial-gradient(110% 80% at 90% 0%, rgba(159, 230, 184, 0.12), transparent 60%), linear-gradient(var(--cv-a, 120deg), #1A1E23, #111418); }
 
 .cover svg { width: 100%; height: 100%; display: block; }

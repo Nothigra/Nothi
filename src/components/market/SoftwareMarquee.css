@@ -1,0 +1,31 @@
+/* software marquee: a slow, calm band of names */
+.smq {
+  position: relative;
+  margin: 8px 0 64px;
+  padding: 26px 0;
+  overflow: hidden;
+  border-top: 1px solid var(--f-line);
+  border-bottom: 1px solid var(--f-line);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.smq-track { display: flex; width: max-content; animation: smq 70s linear infinite; }
+.smq:hover .smq-track { animation-play-state: paused; }
+.smq-row { display: flex; flex: none; }
+.smq-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 38px;
+  padding-right: 38px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.6vw, 56px);
+  font-weight: 300;
+  font-stretch: 120%;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--f-ink);
+  white-space: nowrap;
+}
+.smq-mk { width: 30px; height: 26px; color: var(--f-blue); opacity: 0.55; }
+@keyframes smq { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .smq-track { animation: none; } }

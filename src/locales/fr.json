@@ -458,6 +458,8 @@
     "templates": "Modèles",
     "templatesDesc": "Prêts à l'emploi",
     "scripts": "Scripts",
+    "plugins": "Plugins",
+    "extensions": "Extensions",
     "scriptsDesc": "Automatisation",
     "overlays": "Overlays",
     "overlaysDesc": "Fuites de lumière"

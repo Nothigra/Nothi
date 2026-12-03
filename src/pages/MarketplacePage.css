@@ -28,7 +28,7 @@
   font-size: 14px;
   color: var(--f-ink3);
   font-variant-numeric: tabular-nums;
-  animation: xp-fade 0.4s ease 0.1s backwards;
+  animation: xp-fade 0.55s ease 0.1s backwards;
 }
 
 /* Assets | Services: the knob slides */
@@ -50,7 +50,7 @@
   border-radius: 7px;
   background: var(--f-btn);
   box-shadow: var(--f-btn-sh);
-  transition: translate 0.45s var(--f-ease);
+  transition: translate 0.6s var(--f-ease);
 }
 .xp-tabs[data-t="services"] .xp-tabs-k { translate: 100% 0; }
 .xp-tabs button {
@@ -66,11 +66,54 @@
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.3s;
+  transition: color 0.45s;
 }
 .xp-tabs button.on { color: var(--f-btn-t); }
 
 /* ---------- toolbar ---------- */
+/* Assets | Services */
+.kind {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--f-glass);
+  border: 1px solid var(--f-glass-b);
+  box-shadow: inset 0 1px 0 var(--f-edge), 0 0 0 1px var(--f-line);
+}
+.kind-k {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9px;
+  background: var(--f-btn);
+  box-shadow: var(--f-btn-sh);
+  transition: translate 0.6s var(--f-ease);
+}
+.kind[data-k="services"] .kind-k { translate: 100% 0; }
+.kind a {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  color: var(--f-ink2);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 0.6s ease;
+}
+.kind a:hover { color: var(--f-ink); }
+.kind a.on { color: var(--f-btn-t); }
+.kind a.on .ni .na { fill: currentColor; opacity: 0.6; }
 .xp-tools {
   display: flex;
   align-items: center;
@@ -94,9 +137,9 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.25s, color 0.25s, border-color 0.25s, scale 0.25s var(--f-ease);
+  transition: background-color 0.42s, color 0.42s, border-color 0.42s, scale 0.42s var(--f-ease);
 }
-.fbtn svg { transition: rotate 0.45s var(--f-ease); }
+.fbtn svg { transition: rotate 0.6s var(--f-ease); }
 .fbtn:hover { border-color: var(--f-ink); }
 .fbtn:active { scale: 0.96; }
 .fbtn.on { background: var(--f-on); border-color: var(--f-on-c); color: var(--f-on-t); }
@@ -113,7 +156,7 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   font-size: 11px;
   background: var(--f-on);
   color: var(--f-on-t);
-  animation: xp-pop 0.35s var(--f-ease) backwards;
+  animation: xp-pop 0.5s var(--f-ease) backwards;
 }
 .fbtn.on b { background: var(--f-on-t); color: var(--f-on-c); }
 [data-theme="dark"] .fbtn.on b { background: #FFFFFF; color: #0A0B0D; }
@@ -165,9 +208,9 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   font-weight: 560;
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.25s, background-color 0.25s;
+  transition: color 0.42s, background-color 0.42s;
 }
-.ctabs a svg, .ctabs button svg { color: var(--f-ink3); transition: color 0.25s, translate 0.35s var(--f-ease); }
+.ctabs a svg, .ctabs button svg { color: var(--f-ink3); transition: color 0.42s, translate 0.5s var(--f-ease); }
 .ctabs a:hover, .ctabs button:hover { color: var(--f-ink); background: var(--f-hover); }
 @media (hover: hover) { .ctabs a:hover svg, .ctabs button:hover svg { translate: 0 -1px; } }
 .ctabs [aria-current="page"] { color: var(--f-ink); font-weight: 620; background: transparent; }
@@ -182,8 +225,8 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   border-radius: 9px;
   background: #FFFFFF;
   box-shadow: 0 1px 2px rgba(16, 52, 82, 0.12), 0 4px 10px -4px rgba(16, 52, 82, 0.22);
-  transition: translate 0.45s var(--f-ease), width 0.45s var(--f-ease);
-  animation: xp-fade 0.3s ease backwards;
+  transition: translate 0.6s var(--f-ease), width 0.6s var(--f-ease);
+  animation: xp-fade 0.45s ease backwards;
 }
 [data-theme="dark"] .ctabs-mk { background: linear-gradient(180deg, #26272B, #1A1B1E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.08); }
 [data-theme="dark"] .ctabs [aria-current="page"] svg { color: #FFFFFF; }
@@ -205,12 +248,12 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   font-size: 13.5px;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.2s, scale 0.25s var(--f-ease);
+  transition: border-color 0.35s, scale 0.42s var(--f-ease);
 }
 .sortm-b b { color: var(--f-ink); font-weight: 620; }
 .sortm-b:hover, .sortm.open .sortm-b { border-color: var(--f-ink); }
 .sortm-b:active { scale: 0.97; }
-.sortm-c { color: var(--f-ink3); transition: rotate 0.35s var(--f-ease); }
+.sortm-c { color: var(--f-ink3); transition: rotate 0.5s var(--f-ease); }
 .sortm.open .sortm-c { rotate: 180deg; }
 .sortm-p {
   position: absolute;
@@ -228,7 +271,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   border: 1px solid var(--f-line);
   box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow-up);
   transform-origin: top right;
-  animation: sortm-in 0.24s var(--f-ease) backwards;
+  animation: sortm-in 0.42s var(--f-ease) backwards;
 }
 [data-theme="light"] .sortm-p { background: rgba(255, 255, 255, 0.94); }
 .sortm-p button {
@@ -246,21 +289,21 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   font-size: 13.5px;
   text-align: left;
   cursor: pointer;
-  animation: xp-fade 0.25s ease backwards;
+  animation: xp-fade 0.42s ease backwards;
 }
 .sortm-p button:nth-child(2) { animation-delay: 0.03s; }
 .sortm-p button:nth-child(3) { animation-delay: 0.06s; }
 .sortm-p button:nth-child(4) { animation-delay: 0.09s; }
 .sortm-p button:hover, .sortm-p button:focus-visible { background: var(--f-hover); color: var(--f-ink); outline: 0; }
 .sortm-p [aria-checked="true"] { color: var(--f-ink); font-weight: 620; }
-.sortm-p svg { color: var(--f-blue); animation: xp-pop 0.3s var(--f-ease) backwards; }
+.sortm-p svg { color: var(--f-blue); animation: xp-pop 0.45s var(--f-ease) backwards; }
 @keyframes sortm-in { from { opacity: 0; translate: 0 -6px; scale: 0.97; } }
 
 /* active filters: the row opens when there is something in it */
 .xp-pills {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.4s var(--f-ease), margin 0.4s var(--f-ease);
+  transition: grid-template-rows 0.55s var(--f-ease), margin 0.55s var(--f-ease);
   margin-bottom: 0;
 }
 .xp-pills.on { grid-template-rows: 1fr; margin-bottom: 24px; }
@@ -279,10 +322,10 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  animation: xp-pop 0.32s var(--f-ease) backwards;
-  transition: border-color 0.2s, scale 0.2s var(--f-ease);
+  animation: xp-pop 0.5s var(--f-ease) backwards;
+  transition: border-color 0.35s, scale 0.35s var(--f-ease);
 }
-.xp-pill svg { color: var(--f-ink3); transition: rotate 0.3s var(--f-ease), color 0.2s; }
+.xp-pill svg { color: var(--f-ink3); transition: rotate 0.45s var(--f-ease), color 0.35s; }
 .xp-pill:hover { border-color: var(--f-ink); }
 .xp-pill:hover svg { color: var(--f-ink); rotate: 90deg; }
 .xp-pill:active { scale: 0.94; }
@@ -297,7 +340,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-  animation: xp-fade 0.3s ease backwards;
+  animation: xp-fade 0.45s ease backwards;
 }
 .xp-clear:hover { color: var(--f-ink); }
 
@@ -330,7 +373,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow);
   opacity: 0;
   translate: -24px 0;
-  transition: opacity 0.3s ease, translate 0.55s var(--f-ease);
+  transition: opacity 0.45s ease, translate 0.55s var(--f-ease);
 }
 [data-theme="light"] .xp-side-in {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.56));
@@ -355,7 +398,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   background: rgba(6, 8, 12, 0.42);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.45s ease;
 }
 .xp-scrim.on { opacity: 1; pointer-events: auto; }
 .xp-sheet {
@@ -371,10 +414,10 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   background: var(--f-tile);
   box-shadow: 0 -20px 50px -20px rgba(0, 0, 0, 0.45);
   translate: 0 104%;
-  transition: translate 0.45s var(--f-ease), visibility 0s linear 0.45s;
+  transition: translate 0.6s var(--f-ease), visibility 0s linear 0.6s;
   visibility: hidden;
 }
-.xp-sheet.on { translate: 0 0; visibility: visible; transition: translate 0.45s var(--f-ease); }
+.xp-sheet.on { translate: 0 0; visibility: visible; transition: translate 0.6s var(--f-ease); }
 .xp-grab { display: block; width: 38px; height: 4px; margin: 9px auto 4px; border-radius: 2px; background: var(--f-line2); }
 .xp-sheet-b { flex: 1; overflow-y: auto; padding: 8px 18px 14px; overscroll-behavior: contain; }
 .xp-sheet-f { padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--f-line); }
@@ -398,3 +441,9 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   .sortm-p, .sortm-p button { animation: none; }
   .xp-title h1, .xp-count, .xp-pill, .fbtn b, .xp-clear { animation: none; }
 }
+
+/* empty results: a few places to look instead */
+.xp-suggest { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 18px; font-size: 13.5px; color: var(--f-ink3); }
+.xp-suggest span { margin-right: 4px; }
+.xp-suggest a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--f-glass-b); background: var(--f-glass); box-shadow: 0 0 0 1px var(--f-line); color: var(--f-ink2); font-weight: 600; text-decoration: none; transition: border-color 0.55s ease, translate 0.5s var(--f-ease), color 0.55s; }
+.xp-suggest a:hover { border-color: var(--f-blue); color: var(--f-ink); translate: 0 -2px; }

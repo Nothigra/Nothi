@@ -515,3 +515,30 @@ export async function getSellerSalesCount(sellerId) {
   }
   return count || 0;
 }
+
+/**
+ * Real numbers for the home page's proof line: how many creators sell,
+ * how many products are live, and the average rating buyers gave.
+ */
+export async function getMarketStats(isMockMode) {
+  const sum = (rows) => {
+    const creators = new Set(rows.map((r) => r.creator_id || r.seller_id).filter(Boolean));
+    let votes = 0; let total = 0;
+    rows.forEach((r) => {
+      const n = Number(r.reviews_count ?? r.reviews ?? 0);
+      const v = Number(r.rating ?? 0);
+      if (n > 0 && v > 0) { votes += n; total += v * n; }
+    });
+    return { creators: creators.size, products: rows.length, rating: votes ? total / votes : 0, votes };
+  };
+  if (isMockMode) {
+    const { MOCK_PRODUCTS } = await import('../lib/seed');
+    return sum(MOCK_PRODUCTS || []);
+  }
+  try {
+    const { data } = await supabase.from('public_products').select('*').limit(2000);
+    return sum(data || []);
+  } catch {
+    return { creators: 0, products: 0, rating: 0, votes: 0 };
+  }
+}

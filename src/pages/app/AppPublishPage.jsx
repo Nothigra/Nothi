@@ -3,7 +3,7 @@ import { Link, useBlocker, useLocation, useNavigate } from 'react-router';
 import {
   ArrowLeft, ArrowRight, Check, ChevronRight, CircleDollarSign, FileArchive, Image as ImageIcon,
   Pencil, Rocket, Share2, Sparkles, Tag, Upload, Wallet, X, Zap, Package, Contrast, Volume2,
-  ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, FolderArchive, AlertCircle, Globe,
+  ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, Puzzle, PanelRight, FolderArchive, AlertCircle, Globe,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useGamification } from '../../context/GamificationContext';
@@ -21,7 +21,7 @@ import { tap, notify, shareLink } from '../../lib/native';
 import './AppPublish.css';
 import tx from '../../lib/tx';
 
-const CAT_ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers };
+const CAT_ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, Puzzle, PanelRight };
 const INTRO_KEY = 'nothi-seller-intro-seen';
 
 const STEPS = [

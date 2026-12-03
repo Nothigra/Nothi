@@ -6,7 +6,7 @@
   background: rgba(8, 20, 32, 0.38);
   -webkit-backdrop-filter: blur(10px) saturate(120%);
   backdrop-filter: blur(10px) saturate(120%);
-  animation: ql-fade 0.3s ease both;
+  animation: ql-fade 0.45s ease both;
 }
 [data-theme="dark"] .ql-scrim { background: rgba(0, 0, 0, 0.6); }
 .ql-panel {
@@ -23,11 +23,11 @@
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);
   outline: none;
-  animation: ql-in 0.42s var(--f-ease) both;
+  animation: ql-in 0.58s var(--f-ease) both;
 }
 [data-theme="light"] .ql-panel { background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(246, 250, 252, 0.9)); }
-.ql.out .ql-panel { animation: ql-out 0.22s ease both; }
-.ql.out .ql-scrim { animation: ql-fade 0.22s ease reverse both; }
+.ql.out .ql-panel { animation: ql-out 0.38s ease both; }
+.ql.out .ql-scrim { animation: ql-fade 0.38s ease reverse both; }
 .ql-x {
   position: absolute;
   top: 12px;
@@ -43,7 +43,7 @@
   color: var(--f-ink);
   box-shadow: 0 0 0 1px var(--f-line);
   cursor: pointer;
-  transition: rotate 0.35s var(--f-ease), scale 0.2s;
+  transition: rotate 0.5s var(--f-ease), scale 0.35s;
 }
 .ql-x:hover { rotate: 90deg; }
 .ql-media { position: relative; min-height: 360px; background: #0A0F14; }

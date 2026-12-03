@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import ProductCard from '../components/product/ProductCard';
@@ -7,6 +7,7 @@ import { CardSkeleton } from '../components/market/ProductRail';
 import { CATS, catLabel } from '../components/market/cats';
 import FilterPanel from '../components/market/FilterPanel';
 import CatTabs from '../components/market/CatTabs';
+import KindSwitch from '../components/market/KindSwitch';
 import { PRICES, SORTS, list } from '../components/market/filters';
 import SortMenu from '../components/market/SortMenu';
 import PortalWhen from '../components/common/PortalWhen';
@@ -143,6 +144,15 @@ export default function MarketplacePage() {
     ...style.map((s) => ({ key: `st-${s}`, label: s, off: () => toggleIn('style', style, s) })),
   ];
 
+  // Assets / Services keeps the search words
+  const kindHref = (id) => {
+    const next = new URLSearchParams();
+    if (q) next.set('q', q);
+    if (id === 'services') next.set('tab', 'services');
+    const qs = next.toString();
+    return `/marketplace${qs ? `?${qs}` : ''}`;
+  };
+
   // a category tab keeps the other filters
   const hrefFor = (id) => {
     const next = new URLSearchParams(params);
@@ -176,20 +186,19 @@ export default function MarketplacePage() {
             <span className="xp-count" key={count}>{tx(count === 1 ? '1 result' : '{{n}} results', { n: count })}</span>
           )}
         </div>
-        <div className="xp-tabs" role="tablist" aria-label={tx('What to browse')} data-t={tab}>
-          <i className="xp-tabs-k" aria-hidden="true" />
-          {[['assets', tx('Assets')], ['services', tx('Services')]].map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''}
-              onClick={() => setParam('tab', id === 'services' ? 'services' : '')}>{label}</button>
-          ))}
-        </div>
       </header>
 
       {tab === 'services' ? (
-        <ServicesBrowse query={q} />
+        <>
+          <div className="xp-tools">
+            <KindSwitch active="services" hrefFor={kindHref} />
+          </div>
+          <ServicesBrowse query={q} />
+        </>
       ) : (
         <>
           <div className="xp-tools">
+            <KindSwitch active="assets" hrefFor={kindHref} />
             <button type="button" className={`fbtn${fOpen && !phone ? ' on' : ''}`} onClick={toggleFilters} aria-expanded={phone ? sheet : fOpen}>
               <NiFilters size={18} aria-hidden="true" />
               <span>{tx('Filters')}</span>
@@ -245,7 +254,16 @@ export default function MarketplacePage() {
                   action={pills.length || category ? tx('Clear filters') : tx('Browse everything')}
                   onClick={pills.length || category ? clearAll : undefined}
                   to={pills.length || category ? undefined : '/marketplace'}
-                />
+                >
+                  {/* never a dead end: a few places to look instead */}
+                  <div className="xp-suggest">
+                    <span>{tx('Or look in')}</span>
+                    {CATS.filter((c) => c.id !== category).slice(0, 5).map(({ id, icon: Icon }) => (
+                      <Link key={id} to={`/marketplace?category=${id}`}><Icon size={15} />{catLabel(t, id)}</Link>
+                    ))}
+                    <Link to="/marketplace?tab=services">{tx('Services')}</Link>
+                  </div>
+                </EmptyState>
               )}
             </div>
           </div>

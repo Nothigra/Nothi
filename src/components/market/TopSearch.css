@@ -12,7 +12,7 @@
   height: 50px;
   padding: 0 8px 0 16px;
   border-radius: 14px;
-  transition: box-shadow 0.18s ease;
+  transition: box-shadow 0.32s ease;
 }
 .tsearch.open .tsearch-f,
 .tsearch-f:focus-within {
@@ -214,3 +214,4 @@
   /* the cart is in the tab bar at the bottom */
   .tgrp .tbtn-cart { display: none; }
 }
+.ts-none p { margin: 0 0 10px; }

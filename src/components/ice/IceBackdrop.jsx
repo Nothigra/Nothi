@@ -26,8 +26,15 @@ export default function IceBackdrop() {
   const [slowSeen, setSlowSeen] = useState(() => {
     try { return sessionStorage.getItem('nothi-slow') === '1'; } catch { return false; }
   });
+  // small or power-saving devices get the smoke as a still picture from the start
+  const weak = typeof navigator !== 'undefined' && (
+    navigator.connection?.saveData ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
   const motion = {
-    still: effects === 'off' || (effects === 'auto' && slowSeen),
+    still: effects === 'off' || (effects === 'auto' && (slowSeen || weak)),
     auto: effects === 'auto',
     // the device can't keep up: everything (smoke and tiles) goes still for this visit
     onSlow: () => {

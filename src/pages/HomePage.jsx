@@ -1,25 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search, ArrowRight, Store, Download, ShieldCheck, RefreshCw, Percent, X, Plus, Check } from 'lucide-react';
+import { ArrowRight, Store, Download, ShieldCheck, Users, Star, X, Plus, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
-import { queryPublicProducts } from '../api/productApi';
+import { queryPublicProducts, getMarketStats } from '../api/productApi';
 import ProductCard from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/market/ProductRail';
 import FilterPanel from '../components/market/FilterPanel';
 import CatTabs from '../components/market/CatTabs';
+import KindSwitch from '../components/market/KindSwitch';
+import SoftwareMarquee from '../components/market/SoftwareMarquee';
+import { ServiceCard } from './v2/ServicesPages';
+import { listServices } from '../api/v2Api';
 import Cover from '../components/market/Cover';
 import { PRICES } from '../components/market/filters';
 import { swMark, swList } from '../components/market/software';
 import { getTopSellers } from '../api/leaderboardApi';
 import { useCart } from '../context/CartContext';
-import { catLabel } from '../components/market/cats';
 import { getLocalizedString } from '../utils/i18nHelpers';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import { MOCK_CREATORS } from '../lib/seed';
 import tx from '../lib/tx';
-import { NiFilters } from '../components/icons/NothiIcons';
+import { NiFilters, NiSearch } from '../components/icons/NothiIcons';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 import './HomePage.css';
@@ -45,65 +48,9 @@ function Shelf({ title, sub, to, items, loading, n = 8 }) {
   );
 }
 
-/* the hero's stack of the three most popular products; the front one changes by itself */
-function PickStack({ products }) {
-  const { i18n, t } = useTranslation();
-  const { formatPrice } = useCurrency();
-  const [front, setFront] = useState(0);
-  const [hold, setHold] = useState(false);
-  const n = products.length;
-  useEffect(() => {
-    if (n < 2 || hold || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const id = setInterval(() => setFront((f) => (f + 1) % n), 4200);
-    return () => clearInterval(id);
-  }, [n, hold]);
-  if (!n) return <div className="pick pick-empty" aria-hidden="true"><span className="pick-card sk" /></div>;
-  const lang = (i18n.language || 'en').split('-')[0];
-
-  return (
-    <div className="pick" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
-      {products.map((p, i) => {
-        const pos = (i - front + n) % n; // 0 = front
-        const thumb = getThumbnailUrl(p);
-        const title = getLocalizedString(p.title, lang);
-        const now = Number(p.sale_price ?? p.salePrice ?? p.price) || 0;
-        const by = p.creator_username || p.creatorName || MOCK_CREATORS.find((c) => c.id === (p.creator_id || p.seller_id))?.username;
-        return (
-          <Link
-            key={p.id}
-            to={`/product/${p.id}`}
-            state={{ product: p }}
-            className="pick-card"
-            data-pos={pos}
-            tabIndex={pos === 0 ? 0 : -1}
-            aria-hidden={pos !== 0}
-          >
-            <span className="pick-media">
-              {thumb ? <img src={thumb} alt="" /> : <Cover category={p.category} seed={String(p.id)} />}
-            </span>
-            <span className="pick-info">
-              <small>{tx('Popular this week')} · {catLabel(t, p.category)}</small>
-              <b>{title}</b>
-              <span className="pick-row">
-                <span>{by}</span>
-                <strong>{now === 0 ? tx('Free') : formatPrice(now)}</strong>
-              </span>
-            </span>
-          </Link>
-        );
-      })}
-      <div className="pick-dots" role="tablist" aria-label={tx('Popular this week')}>
-        {products.map((p, i) => (
-          <button key={p.id} type="button" role="tab" aria-selected={i === front} aria-label={`${i + 1}`} onClick={() => setFront(i)} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* the big "pick of the week" banner */
 function Featured({ p }) {
-  const { i18n, t } = useTranslation();
+  const { i18n } = useTranslation();
   const { formatPrice } = useCurrency();
   const cart = useCart();
   const lang = (i18n.language || 'en').split('-')[0];
@@ -121,7 +68,7 @@ function Featured({ p }) {
         {thumb ? <img src={thumb} alt="" /> : <Cover category={p.category} seed={`${p.id}-f`} />}
       </Link>
       <div className="feat-t">
-        <small className="feat-k">{tx('Pick of the week')} · {catLabel(t, p.category)}</small>
+        <small className="feat-k">{tx('Pick of the week')}</small>
         <h2><Link to={`/product/${p.id}`} state={{ product: p }}>{title}</Link></h2>
         {desc && <p>{desc}</p>}
         {sw.length > 0 && (
@@ -180,7 +127,7 @@ function Collections({ pool }) {
             </span>
             <span className="coll-t">
               <b>{tx(c.title)}</b>
-              <small>{tx(c.sub)} · {tx(c.items.length === 1 ? '1 product' : '{{n}} products', { n: c.items.length })}</small>
+              <small>{tx(c.items.length === 1 ? '1 product' : '{{n}} products', { n: c.items.length })}</small>
             </span>
             <ArrowRight className="coll-go" size={17} strokeWidth={2} aria-hidden="true" />
           </Link>
@@ -225,6 +172,8 @@ export default function HomePage() {
   const { isAuthenticated, isMockMode, isLoading } = useAuth();
   const [data, setData] = useState(null);
   const [creators, setCreators] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [services, setServices] = useState([]);
   const [q, setQ] = useState('');
   const [fOpen, setFOpen] = useState(false);
   const [f, setF] = useState(NO_FILTERS);
@@ -240,6 +189,8 @@ export default function HomePage() {
       get({ free: true, sort: 'popular', limit: 4 }),
     ]).then(([pool, fresh, free]) => { if (alive) setData({ pool, fresh, free }); });
     getTopSellers(false, isMockMode).then((l) => { if (alive) setCreators(l || []); }).catch(() => {});
+    getMarketStats(isMockMode).then((st) => { if (alive) setStats(st); });
+    listServices().then((l) => { if (alive) setServices(l || []); }).catch(() => {});
     return () => { alive = false; };
   }, [isMockMode, isLoading]);
 
@@ -284,9 +235,8 @@ export default function HomePage() {
 
   const loading = !data;
   const pool = data?.pool || [];
-  const picks = pool.slice(0, 3);
-  const popular = pool.length > 6 ? pool.slice(3, 11) : pool.slice(0, 8);
-  const featured = pool.length > 11 ? pool[11] : pool.length > 3 ? pool[3] : null;
+  const popular = pool.slice(0, 8);
+  const featured = pool.length > 12 ? pool[8] : null;
   const resLoading = nActive > 0 && res?.key !== fKey;
 
   const search = (e) => {
@@ -298,42 +248,48 @@ export default function HomePage() {
   return (
     <div className="mk-page home2">
       <section className="hero2">
-        <div className="hero2-t">
-          <h1>
-            <span className="hl"><span>{tx('Assets for video editors,')}</span></span>
-            <span className="hl"><span className="f-em">{tx('made by video editors.')}</span></span>
-          </h1>
-          <p className="hero2-p">{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
-          <form className="hero2-search" role="search" onSubmit={search}>
-            <Search size={18} strokeWidth={1.9} aria-hidden="true" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={tx('Search a preset, a LUT, a sound…')}
-              aria-label={tx('Search')}
-              enterKeyHint="search"
-            />
-            <button type="submit" className="btn btn-primary">{tx('Search')}</button>
-          </form>
+        <h1>
+          <span className="hl"><span>{tx('Assets for video editors,')}</span></span>
+          <span className="hl"><span className="f-em">{tx('made by video editors.')}</span></span>
+        </h1>
+        <p className="hero2-p">{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
+        <form className="hero2-search" role="search" onSubmit={search}>
+          <NiSearch size={22} aria-hidden="true" />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={tx('Search a preset, a LUT, a sound…')}
+            aria-label={tx('Search')}
+            enterKeyHint="search"
+          />
+          <button type="submit" className="btn btn-primary">{tx('Search')}</button>
+        </form>
+        <div className="hero2-under">
           <div className="hero2-try">
             <span>{tx('Try:')}</span>
             {['Transitions', 'LUT', 'Glitch', 'Whoosh'].map((w) => (
               <Link key={w} to={`/marketplace?q=${encodeURIComponent(w)}`}>{w}</Link>
             ))}
           </div>
+          <Link to="/marketplace" className="hero2-browse">
+            {tx('Browse the whole marketplace')}<ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+          </Link>
         </div>
-        <PickStack products={picks} />
+        <ul className="proof" aria-label={tx('Why buy on Nothi')}>
+          <li><ShieldCheck size={16} strokeWidth={1.9} aria-hidden="true" />{tx('Secure payment by Stripe')}</li>
+          {stats?.creators > 0 && (
+            <li><Users size={16} strokeWidth={1.9} aria-hidden="true" /><b>{stats.creators.toLocaleString()}</b> {tx(stats.creators === 1 ? 'creator' : 'creators')}</li>
+          )}
+          {stats?.votes > 0 && (
+            <li><Star size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" className="proof-star" />{tx('Rated')} <b>{stats.rating.toFixed(1)}/5</b> <span>({tx('{{n}} reviews', { n: stats.votes.toLocaleString() })})</span></li>
+          )}
+          <li><Download size={16} strokeWidth={1.9} aria-hidden="true" />{tx('Instant download')}</li>
+        </ul>
       </section>
 
-      <ul className="trust" aria-label={tx('Why buy on Nothi')}>
-        <li><Download size={17} strokeWidth={1.8} aria-hidden="true" /><span><b>{tx('Instant download')}</b>{tx('Then anytime from your library')}</span></li>
-        <li><ShieldCheck size={17} strokeWidth={1.8} aria-hidden="true" /><span><b>{tx('Secure payment')}</b>{tx('Card, PayPal, Apple Pay, by Stripe')}</span></li>
-        <li><RefreshCw size={17} strokeWidth={1.8} aria-hidden="true" /><span><b>{tx('Free updates')}</b>{tx('Every new version is yours')}</span></li>
-        <li><Percent size={17} strokeWidth={1.8} aria-hidden="true" /><span><b>{tx('95% to the creator')}</b>{tx('Your money goes to the people who make it')}</span></li>
-      </ul>
-
       <div className="xp-tools home2-tools">
+        <KindSwitch active="assets" hrefFor={(id) => (id === 'services' ? '/marketplace?tab=services' : '/marketplace')} />
         <button type="button" className={`fbtn${fOpen ? ' on' : ''}`} onClick={() => setFOpen((o) => !o)} aria-expanded={fOpen}>
           <NiFilters size={18} aria-hidden="true" />
           <span>{tx('Filters')}</span>
@@ -386,6 +342,23 @@ export default function HomePage() {
               <Collections pool={pool} />
               <Shelf title={tx('Newest')} sub={tx('Just published by the creators.')} to="/marketplace?sort=newest" items={data?.fresh} loading={loading} />
               <Creators list={creators} />
+
+              <SoftwareMarquee />
+
+              {services.length > 0 && (
+                <section className="shelf svc-shelf" data-reveal>
+                  <header className="shelf-h">
+                    <div>
+                      <h2>{tx('Hire an editor')}</h2>
+                      <p>{tx('Editing, motion, colour or sound: creators do it for you. You pay once the job is delivered.')}</p>
+                    </div>
+                    <Link to="/marketplace?tab=services" className="shelf-all">{tx('See all services')}<ArrowRight size={15} strokeWidth={2} aria-hidden="true" /></Link>
+                  </header>
+                  <div className="svc-grid">
+                    {services.slice(0, 4).map((svc) => <ServiceCard key={svc.id} svc={svc} />)}
+                  </div>
+                </section>
+              )}
 
               <aside className="shopband" data-reveal>
                 <span className="shopband-i"><Store size={22} strokeWidth={1.7} aria-hidden="true" /></span>

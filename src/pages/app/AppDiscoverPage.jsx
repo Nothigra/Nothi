@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search, Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, ChevronRight } from 'lucide-react';
+import { Search, Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, Puzzle, PanelRight, ChevronRight } from 'lucide-react';
 import { getPublicProducts, peekPublicProducts } from '../../api/productApi';
 import { useAuth } from '../../context/AuthContext';
 import { CATEGORIES } from '../../lib/seed';
@@ -10,7 +10,7 @@ import { useScreenFocus } from '../../lib/screenFocus';
 import './AppPages.css';
 import tx from '../../lib/tx';
 
-const ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers };
+const ICONS = { Package, Sparkles, FolderArchive, Contrast, Volume2, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers, Puzzle, PanelRight };
 
 function Rail({ title, to, products }) {
   if (!products.length) return null;

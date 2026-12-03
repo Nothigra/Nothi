@@ -459,6 +459,8 @@
     "templates": "Templates",
     "templatesDesc": "Ready to Use",
     "scripts": "Scripts",
+    "plugins": "Plugins",
+    "extensions": "Extensions",
     "scriptsDesc": "Automation",
     "overlays": "Overlays",
     "overlaysDesc": "Light Leaks"

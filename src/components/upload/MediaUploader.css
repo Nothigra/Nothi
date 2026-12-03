@@ -197,3 +197,38 @@
   gap: 4px;
   z-index: 5;
 }
+
+/* tips under the uploader */
+.media-uploader-tips { display: grid; gap: 6px; margin-top: 12px; }
+.media-uploader-tips p { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--f-ink3, var(--color-text-tertiary)); }
+.media-uploader-tips svg { flex: none; margin-top: 3px; color: var(--f-blue, var(--ice)); }
+.media-uploader-tip-video { padding: 10px 12px; border-radius: 10px; background: var(--f-blue-s, rgba(42, 120, 184, 0.1)); color: var(--f-ink2, var(--color-text-secondary)) !important; }
+.media-item-frame { right: 44px !important; }
+
+/* pick a cover from the video */
+.fpick { position: fixed; inset: 0; z-index: 1400; display: grid; place-items: center; padding: 20px; }
+.fpick-scrim { position: absolute; inset: 0; background: rgba(8, 20, 32, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fp-fade 0.35s ease both; }
+.fpick-panel {
+  position: relative;
+  width: min(720px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--f-glass2, var(--color-bg-card));
+  border: 1px solid var(--f-glass-b, var(--color-border));
+  box-shadow: inset 0 1px 0 var(--f-edge, transparent), 0 40px 80px -36px rgba(8, 20, 32, 0.6);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  animation: fp-in 0.5s var(--f-ease, ease) both;
+}
+.fpick-h { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.fpick-h button { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 9px; background: var(--f-hover, rgba(0, 0, 0, 0.05)); color: inherit; cursor: pointer; }
+.fpick-stage { aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #000; }
+.fpick-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fpick input[type="range"] { width: 100%; accent-color: var(--f-blue, #2A78B8); }
+.fpick-note { margin: 0; font-size: 13px; color: var(--f-ink3, var(--color-text-tertiary)); }
+.fpick-f { display: flex; justify-content: flex-end; gap: 8px; }
+.fpick-f .btn { height: 42px; padding: 0 16px; gap: 8px; }
+@keyframes fp-fade { from { opacity: 0; } }
+@keyframes fp-in { from { opacity: 0; scale: 0.96; translate: 0 12px; } }

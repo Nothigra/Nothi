@@ -793,9 +793,9 @@ export function startIce(opts) {
       var gap = now - lastScroll < 250 ? 66 : 33;
       if (reduce && drawn > 3) {
         // still: nothing moves, only redraw when the theme / scroll changed
-        if (setters.dirty || Math.abs(U.sy.value - scrollY / innerHeight) > 0.002) {
+        if (setters.dirty) {
           setters.dirty = false;
-          U.sy.value = scrollY / innerHeight;
+          U.sy.value = 0; // the background stays put while the page scrolls
           if (now - lf >= 66) {
             lf = now;
             R.render(S, C);
@@ -805,7 +805,7 @@ export function startIce(opts) {
         lf = now;
         drawn++;
         U.t.value = reduce ? 10 : (now - t0) / 1000 + 10;
-        U.sy.value = scrollY / innerHeight;
+        U.sy.value = 0; // the smoke keeps moving on its own but no longer follows the scroll
         var fe = 0;
         if (!reduce && !LIGHT) {
           var ts = (now - t0) / 1000;

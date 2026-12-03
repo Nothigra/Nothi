@@ -1,4 +1,4 @@
-import { NiTransitions, NiLuts, NiSfx, NiEffects, NiOverlays, NiTemplates, NiPacks, NiProjects, NiScripts } from '../icons/NothiIcons';
+import { NiTransitions, NiLuts, NiSfx, NiEffects, NiOverlays, NiTemplates, NiPacks, NiProjects, NiScripts, NiPlugins, NiExtensions } from '../icons/NothiIcons';
 
 // The marketplace categories, in the order buyers look for them
 export const CATS = [
@@ -11,6 +11,8 @@ export const CATS = [
   { id: 'packs', name: 'Packs', icon: NiPacks },
   { id: 'projects', name: 'Project Files', icon: NiProjects },
   { id: 'scripts', name: 'Scripts', icon: NiScripts },
+  { id: 'plugins', name: 'Plugins', icon: NiPlugins },
+  { id: 'extensions', name: 'Extensions', icon: NiExtensions },
 ];
 
 export const catLabel = (t, id) => {

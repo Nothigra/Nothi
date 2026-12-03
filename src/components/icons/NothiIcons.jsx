@@ -82,6 +82,17 @@ export const NiScripts = mk('scripts', <>
   <rect x="11.5" y="13.6" width="5.5" height="2.2" rx="1.1" className="na" />
 </>);
 
+export const NiPlugins = mk('plugins', <>
+  <path d="M9 3.5h6v3a1.6 1.6 0 1 0 3.2 0v-.2A1.8 1.8 0 0 1 20 8.1V12h-2.8a2 2 0 1 0 0 4H20v2.7a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 18.7V5.3a1.8 1.8 0 0 1 1.8-1.8Z" />
+  <rect x="7.5" y="10" width="5" height="5" rx="1.4" className="na" />
+</>);
+export const NiExtensions = mk('extensions', <>
+  <rect x="3" y="4" width="18" height="16" rx="2.6" />
+  <path d="M14.5 4v16" />
+  <rect x="16.4" y="7.5" width="2.8" height="2.6" rx="0.9" className="na" />
+  <path d="M16.6 12.8h2.4M16.6 15.8h2.4" />
+</>);
+
 /* ── menu ── */
 export const NiHome = mk('home', <>
   <path d="M3.5 10.4 12 3.8l8.5 6.6v8.2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />
