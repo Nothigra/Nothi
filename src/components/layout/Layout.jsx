@@ -3,6 +3,7 @@ import PageLoader from '../common/PageLoader';
 import { Outlet, useLocation } from 'react-router';
 import SideNav from './SideNav';
 import Footer from './Footer';
+import QuickLook from '../market/QuickLook';
 import CartDrawer from '../cart/CartDrawer';
 import IceBackdrop from '../ice/IceBackdrop';
 import useMotion, { useReveal } from '../../lib/useMotion';
@@ -45,6 +46,7 @@ export default function Layout() {
       </main>
       {!/^\/(login|onboarding|auth\/|parent\/|checkout\/)/.test(pathname) && <Footer />}
       <CartDrawer />
+      <QuickLook />
     </div>
   );
 }

@@ -1,16 +1,16 @@
-import { Package, Sparkles, FolderArchive, Contrast, AudioLines, ArrowRightLeft, LayoutTemplate, TerminalSquare, Layers } from 'lucide-react';
+import { NiTransitions, NiLuts, NiSfx, NiEffects, NiOverlays, NiTemplates, NiPacks, NiProjects, NiScripts } from '../icons/NothiIcons';
 
 // The marketplace categories, in the order buyers look for them
 export const CATS = [
-  { id: 'transitions', name: 'Transitions', icon: ArrowRightLeft },
-  { id: 'luts', name: 'LUTs', icon: Contrast },
-  { id: 'sfx', name: 'SFX', icon: AudioLines },
-  { id: 'effects', name: 'Effects', icon: Sparkles },
-  { id: 'overlays', name: 'Overlays', icon: Layers },
-  { id: 'templates', name: 'Templates', icon: LayoutTemplate },
-  { id: 'packs', name: 'Packs', icon: Package },
-  { id: 'projects', name: 'Project Files', icon: FolderArchive },
-  { id: 'scripts', name: 'Scripts', icon: TerminalSquare },
+  { id: 'transitions', name: 'Transitions', icon: NiTransitions },
+  { id: 'luts', name: 'LUTs', icon: NiLuts },
+  { id: 'sfx', name: 'SFX', icon: NiSfx },
+  { id: 'effects', name: 'Effects', icon: NiEffects },
+  { id: 'overlays', name: 'Overlays', icon: NiOverlays },
+  { id: 'templates', name: 'Templates', icon: NiTemplates },
+  { id: 'packs', name: 'Packs', icon: NiPacks },
+  { id: 'projects', name: 'Project Files', icon: NiProjects },
+  { id: 'scripts', name: 'Scripts', icon: NiScripts },
 ];
 
 export const catLabel = (t, id) => {

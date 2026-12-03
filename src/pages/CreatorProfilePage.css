@@ -904,3 +904,5 @@
 .profile-avatar-large img, .profile-avatar-large .avatar-img { border-radius: inherit; }
 .shop-pinned-label { font: 600 13px/1.2 var(--font-sans); letter-spacing: 0; text-transform: none; }
 [data-theme="light"] .profile-header-card { background: rgba(255, 255, 255, 0.66); border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.05), var(--f-shadow); }
+.cp-back { padding-top: 22px; }
+.cp-back .backbar { margin-bottom: 0; }

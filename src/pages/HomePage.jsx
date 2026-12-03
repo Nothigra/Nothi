@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search, SlidersHorizontal, ArrowRight, Store, Download, ShieldCheck, RefreshCw, Percent, X, Plus, Check } from 'lucide-react';
+import { Search, ArrowRight, Store, Download, ShieldCheck, RefreshCw, Percent, X, Plus, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -19,6 +19,7 @@ import { getLocalizedString } from '../utils/i18nHelpers';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import { MOCK_CREATORS } from '../lib/seed';
 import tx from '../lib/tx';
+import { NiFilters } from '../components/icons/NothiIcons';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 import './HomePage.css';
@@ -300,7 +301,7 @@ export default function HomePage() {
         <div className="hero2-t">
           <h1>
             <span className="hl"><span>{tx('Assets for video editors,')}</span></span>
-            <span className="hl"><span>{tx('made by video editors.')}</span></span>
+            <span className="hl"><span className="f-em">{tx('made by video editors.')}</span></span>
           </h1>
           <p className="hero2-p">{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
           <form className="hero2-search" role="search" onSubmit={search}>
@@ -334,7 +335,7 @@ export default function HomePage() {
 
       <div className="xp-tools home2-tools">
         <button type="button" className={`fbtn${fOpen ? ' on' : ''}`} onClick={() => setFOpen((o) => !o)} aria-expanded={fOpen}>
-          <SlidersHorizontal size={16} strokeWidth={1.9} aria-hidden="true" />
+          <NiFilters size={18} aria-hidden="true" />
           <span>{tx('Filters')}</span>
           {nActive > 0 && <b key={nActive}>{nActive}</b>}
         </button>

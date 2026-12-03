@@ -1,0 +1,52 @@
+/* Back + breadcrumb, at the top of detail pages */
+.backbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin: 0 0 22px;
+  animation: bb-in 0.45s var(--f-ease, ease) backwards;
+}
+.backbar-b {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px 0 11px;
+  border-radius: var(--r2, 10px);
+  border: 1px solid var(--f-glass-b, var(--color-border));
+  background: var(--f-glass, var(--color-bg-card));
+  box-shadow: inset 0 1px 0 var(--f-edge, transparent), 0 0 0 1px var(--f-line, transparent);
+  color: var(--f-ink, var(--color-text-primary));
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 620;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  transition: border-color 0.2s, scale 0.2s var(--f-ease, ease);
+}
+.backbar-b svg { transition: translate 0.35s var(--f-ease, ease); }
+.backbar-b:hover { border-color: var(--f-blue, var(--ice)); }
+.backbar-b:hover svg { translate: -3px 0; }
+.backbar-b:active { scale: 0.96; }
+.backbar-c {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--f-ink3, var(--color-text-tertiary));
+  white-space: nowrap;
+}
+.backbar-i { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.backbar-i + .backbar-i { margin-left: 6px; }
+.backbar-i svg { flex: none; opacity: 0.6; }
+.backbar-c a { color: var(--f-ink2, var(--color-text-secondary)); text-decoration: none; }
+.backbar-c a:hover { color: var(--f-ink, var(--color-text-primary)); text-decoration: underline; text-underline-offset: 3px; }
+.backbar-c [aria-current="page"] { color: var(--f-ink, var(--color-text-primary)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.backbar-i:last-child { flex: 1 1 auto; min-width: 0; }
+@keyframes bb-in { from { opacity: 0; translate: -8px 0; } }
+@media (max-width: 640px) { .backbar-c .backbar-i:not(:last-child) { display: none; } .backbar-i + .backbar-i { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .backbar { animation: none; } }

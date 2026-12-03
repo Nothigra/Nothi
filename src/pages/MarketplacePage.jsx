@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import ProductCard from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/market/ProductRail';
 import { CATS, catLabel } from '../components/market/cats';
@@ -17,10 +17,13 @@ import { useScreenFocus } from '../lib/screenFocus';
 import { useUiPrefs } from '../lib/uiPrefs';
 import { queryPublicProducts } from '../api/productApi';
 import tx from '../lib/tx';
+import { NiFilters } from '../components/icons/NothiIcons';
+import emLast from '../components/market/emLast';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 
 const PAGE_SIZE = 24;
+
 
 /**
  * Explore: every product, with the filters always on the left.
@@ -168,7 +171,7 @@ export default function MarketplacePage() {
     <div className="mk-page xp">
       <header className="xp-head">
         <div className="xp-title">
-          <h1 key={title}>{title}</h1>
+          <h1 key={title}>{emLast(title)}</h1>
           {tab === 'assets' && count != null && !loading && (
             <span className="xp-count" key={count}>{tx(count === 1 ? '1 result' : '{{n}} results', { n: count })}</span>
           )}
@@ -188,7 +191,7 @@ export default function MarketplacePage() {
         <>
           <div className="xp-tools">
             <button type="button" className={`fbtn${fOpen && !phone ? ' on' : ''}`} onClick={toggleFilters} aria-expanded={phone ? sheet : fOpen}>
-              <SlidersHorizontal size={16} strokeWidth={1.9} aria-hidden="true" />
+              <NiFilters size={18} aria-hidden="true" />
               <span>{tx('Filters')}</span>
               {pills.length > 0 && <b key={pills.length}>{pills.length}</b>}
             </button>

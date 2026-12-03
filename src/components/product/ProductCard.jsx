@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Star, X, Rocket, Play, Heart, Plus, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,8 @@ import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import Cover from '../market/Cover';
 import { swMark, swList } from '../market/software';
+import { NiEye } from '../icons/NothiIcons';
+import { openQuickLook } from '../market/quickLook';
 import ProBadge from '../common/ProBadge';
 import tx from '../../lib/tx';
 import './ProductCard.css';
@@ -64,6 +66,24 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
   };
 
   const hoverable = previewVideo && CAN_HOVER;
+  // moving the mouse across the picture scrubs the video, like a timeline
+  const vid = useRef(null);
+  const [scrub, setScrub] = useState(-1);
+  const onScrub = (e) => {
+    const v = vid.current;
+    if (!v || !v.duration || !isFinite(v.duration)) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    v.pause();
+    v.currentTime = x * v.duration;
+    setScrub(x);
+  };
+  // the picture grows into the product page (view transition)
+  const media = useRef(null);
+  const markHero = () => {
+    document.querySelectorAll('.pc-media.vt').forEach((el) => el.classList.remove('vt'));
+    media.current?.classList.add('vt');
+  };
   const sw = swList(product);
   const inCart = cart?.isInCart ? cart.isInCart(product.id) : false;
   const canAdd = !isFree && !isOwner && !onRemove && cart?.addItem;
@@ -79,9 +99,19 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
       className={`pc pc-${size}${cardStyle && cardStyle.background ? ' pc-boxed' : ''}`}
       style={cardStyle || NO_STYLE}
       onMouseEnter={hoverable ? () => setPreviewing(true) : undefined}
-      onMouseLeave={hoverable ? () => { setPreviewing(false); setVideoReady(false); } : undefined}
+      onMouseLeave={hoverable ? () => { setPreviewing(false); setVideoReady(false); setScrub(-1); } : undefined}
     >
-      <Link to={`/product/${product.id}`} state={{ product }} className="pc-media" aria-label={title}>
+      <div className="pc-top">
+      <Link
+        to={`/product/${product.id}`}
+        state={{ product }}
+        className="pc-media"
+        aria-label={title}
+        ref={media}
+        viewTransition
+        onClick={markHero}
+        onMouseMove={hoverable && videoReady ? onScrub : undefined}
+      >
         {thumb && !imgError ? (
           <img src={thumb} alt="" loading="lazy" decoding="async" onError={() => setImgError(true)} />
         ) : (
@@ -89,6 +119,7 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
         )}
         {previewing && (
           <video
+            ref={vid}
             className={`pc-video${videoReady ? ' on' : ''}`}
             src={previewVideo}
             muted
@@ -111,10 +142,22 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
             {sw.length > 3 && <i title={sw.slice(3).join(', ')}>+{sw.length - 3}</i>}
           </span>
         )}
+        {scrub >= 0 && <span className="pc-scrub" style={{ '--x': scrub }} aria-hidden="true" />}
         {previewVideo && !previewing && (
           <span className="pc-play" aria-label={tx('Has a video preview')}><Play size={10} fill="currentColor" /></span>
         )}
       </Link>
+
+      <button
+        type="button"
+        className="pc-ql"
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); openQuickLook(product); }}
+        title={tx('Quick look')}
+        aria-label={tx('Quick look')}
+      >
+        <NiEye size={16} />
+        <span>{tx('Quick look')}</span>
+      </button>
 
       {onRemove ? (
         <button
@@ -138,9 +181,10 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
           <Heart size={15} strokeWidth={2} fill={saved ? 'currentColor' : 'none'} />
         </button>
       ) : null}
+      </div>
 
       <div className="pc-body">
-        <Link to={`/product/${product.id}`} state={{ product }} className="pc-title" title={title}>{title}</Link>
+        <Link to={`/product/${product.id}`} state={{ product }} className="pc-title" title={title} viewTransition onClick={markHero}>{title}</Link>
         <div className="pc-row">
           <Link to={`/creator/${creatorName}`} className="pc-by">
             <span className="pc-av">

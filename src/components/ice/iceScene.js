@@ -611,13 +611,14 @@ export function startIce(opts) {
       x: [0.75, 0.35, 1],
     },
     ice: {
-      a: [0.25, 0.8, 1],
-      b: [0.36, 0.32, 1],
-      w: [0.88, 0.97, 1],
-      s0: [0.012, 0.014, 0.02],
-      s1: [0.06, 0.15, 0.28],
-      n: [0.8, 1.1, 1.25],
-      x: [0.4, 0.85, 1],
+      // dark = brushed metal: graphite smoke, silver light, no colour
+      a: [0.78, 0.8, 0.84],
+      b: [0.55, 0.57, 0.6],
+      w: [0.94, 0.95, 0.97],
+      s0: [0.039, 0.039, 0.043],
+      s1: [0.14, 0.14, 0.15],
+      n: [1, 1, 1.03],
+      x: [0.85, 0.87, 0.9],
     },
     lime: {
       a: [0.78, 0.9, 0.22],
@@ -637,8 +638,8 @@ export function startIce(opts) {
       a: [0.56, 0.74, 0.89],
       b: [0.64, 0.77, 0.91],
       w: [0.97, 0.98, 1],
-      s0: [0.9, 0.903, 0.91],
-      s1: [0.56, 0.68, 0.84],
+      s0: [0.851, 0.886, 0.918],
+      s1: [0.52, 0.66, 0.83],
       n: [0.92, 0.97, 1.02],
       x: [0.55, 0.75, 0.92],
     },
@@ -688,7 +689,7 @@ export function startIce(opts) {
     GU.cX.value.setRGB(xx[0], xx[1], xx[2]);
     GU.lt.value = n === "light" ? 1 : 0;
     // dark only: a faint rainbow sheen in the smoke (not in black & white)
-    GU.chr.value = n === "ice" && !document.documentElement.classList.contains("mono") ? 1 : 0;
+    GU.chr.value = 0; // dark is metal now: no rainbow in the smoke
   }
   gpal(themeName());
   setters.push(gpal);
@@ -736,7 +737,7 @@ export function startIce(opts) {
       " vec2 q=vec2(fbm(p+vec2(0.,tm)),fbm(p+vec2(5.2,1.3)-tm));vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+tm*.6),fbm(p+3.*q+vec2(8.3,2.8)-tm*.4));float f=fbm(p+3.*r);",
       " float smoke=smoothstep(.3,.95,f)*(.55+.45*q.x);float gw=(.36+.04*sin(vU.y*5.+tm*8.))*g;float gap=smoothstep(gw-.1,gw+.06,ad);float cm=smoothstep(.9,.05,length((vU-vec2(.5,.5))*vec2(ar*.7,1.05)));smoke*=mix(.08+1.45*cm,1.,g);smoke*=mix(1.,gap,g);smoke*=1.+1.4*g*smoothstep(.24,.48,ad);float wisps=pow(smoothstep(.55,.9,f),3.);",
       " float nearOrb=smoothstep(.75,.0,length((vU-vec2(.74,.52))*vec2(ar*.8,1.)));",
-      " vec3 sm=mix(vec3(.15,.165,.2),vec3(.55,.68,.86),lt);vec3 tint=mix(sm,sm*cN,nearOrb*(1.-lt));vec3 c=mix(s0,tint,smoke*(.75+.35*nearOrb))+mix(cA,cX,nearOrb)*wisps*.05;c*=mix(.7+.3*smoothstep(1.2,.2,length(vU-vec2(.72,.52))),1.,lt);",
+      " vec3 sm=mix(vec3(.2,.2,.21),vec3(.5,.65,.84),lt);vec3 tint=mix(sm,sm*cN,nearOrb*(1.-lt));vec3 c=mix(s0,tint,smoke*(.75+.35*nearOrb))+mix(cA,cX,nearOrb)*wisps*.05;c*=mix(.7+.3*smoothstep(1.2,.2,length(vU-vec2(.72,.52))),1.,lt);",
       " c+=mix(vec3(.55,.62,.7)*.35,vec3(1.,1.,1.),lt)*wisps*mix(.3,.5,lt);c=mix(c,vec3(.97,.98,1.),lt*smoothstep(.62,.8,f)*smoothstep(.4,.9,q.y)*.18);",
       " float tl=smoothstep(.85,.0,length((vU-vec2(.08,.95))*vec2(ar*.75,1.)))*(1.-smoothstep(.0,1.1,sy))*lt;c=mix(c,vec3(.6,.76,.9),tl*(.3+.7*smoothstep(.25,.85,f))*.2);",
       /* dark: a slow rainbow sheen on the edges of the smoke, like light through a prism */

@@ -14,6 +14,7 @@ import Cover from './Cover';
 import { CATS, catLabel } from './cats';
 import { MOCK_CREATORS } from '../../lib/seed';
 import tx from '../../lib/tx';
+import { NiSearch } from '../icons/NothiIcons';
 import './TopSearch.css';
 
 const RECENT_KEY = 'nothi-recent-searches';
@@ -143,7 +144,7 @@ export default function TopSearch() {
   return (
     <div className={`tsearch${open ? ' open' : ''}`} ref={box}>
       <form role="search" className="tsearch-f glass" onSubmit={(e) => { e.preventDefault(); go(); }}>
-        <Search className="tsearch-i" size={17} strokeWidth={1.9} aria-hidden="true" />
+        <NiSearch className="tsearch-i" size={18} aria-hidden="true" />
         <input
           ref={input}
           type="search"

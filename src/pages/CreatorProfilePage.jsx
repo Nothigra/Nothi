@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { shrinkImage } from '../utils/mediaHelpers';
 import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate, useBlocker } from 'react-router';
-import { Star, CheckCircle2, LayoutDashboard, Edit2, Camera, Upload, Check, X, GripVertical, Plus, Settings, Eye, EyeOff, Loader2, ArrowLeft, UserPlus, Flag, Palette } from 'lucide-react';
+import { Star, CheckCircle2, LayoutDashboard, Edit2, Camera, Upload, Check, X, GripVertical, Plus, Settings, Eye, EyeOff, Loader2, UserPlus, Flag, Palette } from 'lucide-react';
 import ProductCard from '../components/product/ProductCard';
 import PortalWhen from '../components/common/PortalWhen';
 import BackgroundCustomizer from '../components/common/BackgroundCustomizer';
@@ -34,6 +34,7 @@ import { notify } from '../components/common/ConfirmHost';
 import SocialIcon from '../components/common/SocialIcon';
 import { SOCIAL_PLATFORMS, MAX_SOCIAL_LINKS, normalizeUrl, detectPlatform, cleanLinks } from '../lib/socialLinks';
 import tx from '../lib/tx';
+import BackBar from '../components/nav/BackBar';
 import EmptyState from '../components/common/EmptyState';
 export default function CreatorProfilePage() {
   const { username } = useParams();
@@ -464,24 +465,9 @@ export default function CreatorProfilePage() {
     <div className={`creator-profile-page ${isEditing ? 'edit-mode-active' : ''}`} style={customStyles}>
       
       {!isEditing && (
-        <button 
-          onClick={() => navigate(-1)} 
-          className="btn btn-icon" 
-          style={{ 
-            position: 'absolute', 
-            top: '24px', 
-            left: '24px', 
-            zIndex: 50, 
-            background: 'var(--color-bg-card)', 
-            color: 'var(--color-text-primary)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-md)',
-            borderRadius: 'var(--radius-full)'
-          }}
-          aria-label={tx('Go back')}
-        >
-          <ArrowLeft size={20} />
-        </button>
+        <div className="cp-back mk-page">
+          <BackBar fallback="/best-sellers" crumbs={[{ label: tx('Top creators'), to: '/best-sellers' }, { label: username }]} />
+        </div>
       )}
 
 

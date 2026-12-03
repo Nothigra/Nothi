@@ -1,37 +1,42 @@
+/* A small glass note in the bottom-left corner: essential cookies only need explaining */
 .cookie-note {
   position: fixed;
   z-index: 1000;
-  left: 16px;
-  right: 16px;
-  margin: 0 auto;
-  max-width: 560px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100vw - 40px));
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
-  padding: 10px 10px 10px 16px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--color-text-secondary);
+  padding: 12px 12px 12px 14px;
+  border-radius: var(--r3, 14px);
+  background: var(--f-glass2, var(--color-bg-card));
+  border: 1px solid var(--f-glass-b, var(--color-border));
+  box-shadow: inset 0 1px 0 var(--f-edge, transparent), 0 0 0 1px var(--f-line, transparent), var(--f-shadow-up, 0 8px 24px rgba(0, 0, 0, 0.18));
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--f-ink2, var(--color-text-secondary));
 }
 .cookie-note p { margin: 0; flex: 1; min-width: 0; }
-.cookie-note a { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.cookie-note a { color: var(--f-ink, var(--color-text-primary)); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .cookie-note-ok {
   flex: none;
-  border: 0;
-  border-radius: 8px;
-  padding: 8px 14px;
+  height: 32px;
+  border: 1px solid var(--f-btn-b, transparent);
+  border-radius: 9px;
+  padding: 0 14px;
   font: 600 13px/1 var(--font-sans);
-  background: var(--color-text-primary);
-  color: var(--color-bg);
+  background: var(--f-btn, var(--color-text-primary));
+  color: var(--f-btn-t, var(--color-bg));
+  box-shadow: var(--f-btn-sh, none);
   cursor: pointer;
+  transition: scale 0.2s var(--f-ease, ease);
 }
-.cookie-note-ok:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
-/* above the floating bottom bar on phones */
+.cookie-note-ok:active { scale: 0.95; }
+.cookie-note-ok:focus-visible { outline: 2px solid var(--f-blue, var(--color-text-primary)); outline-offset: 2px; }
+/* on phones: above the bottom bar, full width */
 @media (max-width: 768px) {
-  .cookie-note { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); font-size: 12.5px; }
+  .cookie-note { left: 12px; right: 12px; width: auto; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }

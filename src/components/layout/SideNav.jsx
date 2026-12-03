@@ -2,10 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Home, Compass, Trophy, ShoppingBag, Heart, MessageSquare, Bell,
-  LayoutDashboard, Plus, Package, Store, Settings, LogOut, ShoppingCart,
-  X, ChevronsUpDown, ChevronDown, Crown, Briefcase, Users, Wallet,
-  BarChart3, Receipt, Megaphone, Award, Gift, ArrowUpRight,
+  Bell,
+  Plus, Settings, LogOut, X, ChevronsUpDown, ChevronDown, Crown, Wallet,
+  BarChart3, ArrowUpRight,
 } from 'lucide-react';
 import tx from '../../lib/tx';
 import { useTheme } from '../../context/ThemeContext';
@@ -20,7 +19,11 @@ import MobileTabBar from './MobileTabBar';
 import InstallApp, { IosInstallSheet } from './InstallApp';
 import { useInstallApp } from '../../lib/installApp';
 import './SideNav.css';
-import { Lightbulb, ShieldAlert } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
+import {
+  NiHome, NiExplore, NiServices, NiCreators, NiLibrary, NiHeart, NiMessages, NiRewards, NiDashboard, NiAnalytics,
+  NiProducts, NiOrders, NiPromo, NiWallet, NiPlan, NiShop, NiBadges, NiInvite, NiAdmin, NiBuy, NiSell, NiPublish, NiCart,
+} from '../icons/NothiIcons';
 import { findHub } from '../hub/hubs';
 import TopSearch from '../market/TopSearch';
 import useS from '../../lib/useS';
@@ -290,10 +293,10 @@ export default function SideNav() {
         <div className="sb-mode" role="radiogroup" aria-label={sv('sb2.mode')} data-m={mode}>
           <i className="sb-mode-k" aria-hidden="true" />
           <button type="button" role="radio" aria-checked={mode === 'buy'} title={sv('sb2.buy')} onClick={() => setPrefs({ mode: 'buy' })}>
-            <ShoppingBag size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.buy')}</span>
+            <NiBuy size={16} aria-hidden="true" /><span>{sv('sb2.buy')}</span>
           </button>
           <button type="button" role="radio" aria-checked={mode === 'sell'} title={sv('sb2.sell')} onClick={() => setPrefs({ mode: 'sell' })}>
-            <Store size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.sell')}</span>
+            <NiSell size={16} aria-hidden="true" /><span>{sv('sb2.sell')}</span>
           </button>
         </div>
 
@@ -303,49 +306,49 @@ export default function SideNav() {
           {shown === 'buy' ? (
             <>
               <Group id="market" title={t('nav.marketplace', 'Marketplace')} shut={collapsed.market} {...g}>
-                <Item {...p} to="/" exact icon={Home} label={t('nav.home', 'Home')} />
-                <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} on={pathname === '/marketplace' && tab !== 'services'} />
-                <Item {...p} to="/marketplace?tab=services" icon={Briefcase} label={tx('Services')} on={pathname === '/marketplace' && tab === 'services'} />
-                <Item {...p} to="/best-sellers" icon={Users} label={tx('Top creators')} />
+                <Item {...p} to="/" exact icon={NiHome} label={t('nav.home', 'Home')} />
+                <Item {...p} to="/marketplace" icon={NiExplore} label={t('sb.explore', 'Explore')} on={pathname === '/marketplace' && tab !== 'services'} />
+                <Item {...p} to="/marketplace?tab=services" icon={NiServices} label={tx('Services')} on={pathname === '/marketplace' && tab === 'services'} />
+                <Item {...p} to="/best-sellers" icon={NiCreators} label={tx('Top creators')} />
               </Group>
 
               {isAuthenticated && (
                 <Group id="me" title={t('sb.you', 'My space')} shut={collapsed.me} {...g}>
-                  <Item {...p} to="/dashboard/purchases" hub="purchases" icon={ShoppingBag} label={tx('Library')} />
-                  <Item {...p} to="/dashboard/wishlist" hub="favorites" icon={Heart} label={sv('hub.title.favorites')} count={wishlistItems.length} />
-                  <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
-                  <Item {...p} to="/rewards" hub="rewards" icon={Trophy} label={sv('hub.title.rewards')} dot={hasUnclaimedReward || hasNewXp || hasNewBadges} />
+                  <Item {...p} to="/dashboard/purchases" hub="purchases" icon={NiLibrary} label={tx('Library')} />
+                  <Item {...p} to="/dashboard/wishlist" hub="favorites" icon={NiHeart} label={sv('hub.title.favorites')} count={wishlistItems.length} />
+                  <Item {...p} to="/dashboard/messages" icon={NiMessages} label={t('nav.messages', 'Messages')} count={unread} />
+                  <Item {...p} to="/rewards" hub="rewards" icon={NiRewards} label={sv('hub.title.rewards')} dot={hasUnclaimedReward || hasNewXp || hasNewBadges} />
                 </Group>
               )}
             </>
           ) : isAuthenticated ? (
             <>
               <Link to="/dashboard/upload" className="sb-pub" title={tx('Publish a product')}>
-                <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
+                <NiPublish size={17} strokeWidth={2} aria-hidden="true" />
                 <span className="lb">{tx('Publish a product')}</span>
               </Link>
               <Group id="sov" title={tx('Overview')} shut={collapsed.sov} {...g}>
-                <Item {...p} to="/dashboard" exact icon={LayoutDashboard} label={sv('hub.title.dashboard')} />
-                <Item {...p} to="/dashboard/analytics" icon={BarChart3} label={tx('Analytics')} />
+                <Item {...p} to="/dashboard" exact icon={NiDashboard} label={sv('hub.title.dashboard')} />
+                <Item {...p} to="/dashboard/analytics" icon={NiAnalytics} label={tx('Analytics')} />
               </Group>
               <Group id="ssell" title={tx('Sales')} shut={collapsed.ssell} {...g}>
-                <Item {...p} to="/dashboard/products" icon={Package} label={tx('My products')} on={pathname === '/dashboard/products'} />
-                <Item {...p} to="/dashboard/services" icon={Briefcase} label={tx('My services')} />
-                <Item {...p} to="/dashboard/orders?role=selling" icon={Receipt} label={tx('Orders')} on={pathname.startsWith('/dashboard/orders') && role === 'selling'} />
-                <Item {...p} to="/dashboard/promo" icon={Megaphone} label={tx('Promotions')} />
-                <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
+                <Item {...p} to="/dashboard/products" icon={NiProducts} label={tx('My products')} on={pathname === '/dashboard/products'} />
+                <Item {...p} to="/dashboard/services" icon={NiServices} label={tx('My services')} />
+                <Item {...p} to="/dashboard/orders?role=selling" icon={NiOrders} label={tx('Orders')} on={pathname.startsWith('/dashboard/orders') && role === 'selling'} />
+                <Item {...p} to="/dashboard/promo" icon={NiPromo} label={tx('Promotions')} />
+                <Item {...p} to="/dashboard/messages" icon={NiMessages} label={t('nav.messages', 'Messages')} count={unread} />
               </Group>
               <Group id="smoney" title={tx('Money')} shut={collapsed.smoney} {...g}>
-                <Item {...p} to="/dashboard/payouts" icon={Wallet} label={tx('Withdraw money')} />
-                <Item {...p} to="/dashboard/subscription" icon={Crown} label={tx('My plan')} />
+                <Item {...p} to="/dashboard/payouts" icon={NiWallet} label={tx('Withdraw money')} />
+                <Item {...p} to="/dashboard/subscription" icon={NiPlan} label={tx('My plan')} />
               </Group>
               <Group id="sshop" title={tx('My shop')} shut={collapsed.sshop} {...g}>
                 {profile?.username && (
-                  <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={tx('See my shop')} />
+                  <Item {...p} to={`/creator/${profile.username}`} icon={NiShop} label={tx('See my shop')} />
                 )}
-                <Item {...p} to="/dashboard/badges" icon={Award} label={tx('Badges')} dot={hasNewBadges} />
-                <Item {...p} to="/dashboard/referral" icon={Gift} label={tx('Invite creators')} />
-                {isAdmin && <Item {...p} to="/dashboard/admin" icon={ShieldAlert} label={sv('nav.admin')} />}
+                <Item {...p} to="/dashboard/badges" icon={NiBadges} label={tx('Badges')} dot={hasNewBadges} />
+                <Item {...p} to="/dashboard/referral" icon={NiInvite} label={tx('Invite creators')} />
+                {isAdmin && <Item {...p} to="/dashboard/admin" icon={NiAdmin} label={sv('nav.admin')} />}
               </Group>
             </>
           ) : (
@@ -437,7 +440,7 @@ export default function SideNav() {
         <span className="sp" />
         <div className="tgrp glass">
           <button type="button" className={`tbtn tbtn-cart${bump ? ' bump' : ''}`} onClick={openCart} aria-label={t('nav.cart', 'Cart')} title={t('nav.cart', 'Cart')}>
-            <ShoppingCart size={17} strokeWidth={1.8} />
+            <NiCart size={19} />
             {cartItems.length > 0 && <b className="tct" key={cartItems.length}>{cartItems.length}</b>}
           </button>
           {isAuthenticated && (

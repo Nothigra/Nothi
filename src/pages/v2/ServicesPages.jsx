@@ -16,6 +16,8 @@ import {
   myServices, saveService, deleteService, getSellerStatus, SERVICE_CATEGORIES, v2Ready,
 } from '../../api/v2Api';
 import './v2pages.css';
+import BackBar from '../../components/nav/BackBar';
+import tx from '../../lib/tx';
 
 const eur = (v, lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(v) % 1 ? 2 : 0 }).format(Number(v));
 const cover = (svc) => svc.media?.[0]?.url || svc.media?.[0] || null;
@@ -101,7 +103,7 @@ export function ServicePage() {
   const mine = profile?.id && svc.seller_id === profile.id;
   return (
     <div className="v2page container">
-      <Link to="/marketplace?tab=services" className="v2-back"><ArrowLeft size={16} /> {s('svc.back')}</Link>
+      <BackBar fallback="/marketplace?tab=services" crumbs={[{ label: tx('Services'), to: '/marketplace?tab=services' }, { label: svc.title }]} />
       <div className="svc-page">
         <div>
           <h1 className="svc-title">{svc.title}</h1>

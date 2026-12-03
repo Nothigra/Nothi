@@ -32,6 +32,8 @@ import { usePageTitle } from '../lib/pageTitle';
 import { avatarFallback } from '../utils/helpers';
 import { notify } from '../components/common/ConfirmHost';
 import tx from '../lib/tx';
+import { getThumbnailUrl } from '../utils/mediaHelpers';
+import BackBar from '../components/nav/BackBar';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -263,7 +265,7 @@ export default function ProductPage() {
     const el = purchaseActionsRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setShowStickyBar(!entry.isIntersecting),
+      ([entry]) => setShowStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0),
       { threshold: 0 }
     );
     observer.observe(el);
@@ -386,11 +388,11 @@ export default function ProductPage() {
   return (
     <div className={`product-page pp ${isNativeApp ? 'is-app-page' : ''}`}>
       <div className="mk-page">
-        <nav className="pp-crumbs" aria-label={tx('You are here')}>
-          <Link to="/marketplace">{tx('Explore')}</Link>
-          <span aria-hidden="true">/</span>
-          <Link to={`/marketplace?category=${product.category}`}>{catLabel(t, product.category)}</Link>
-        </nav>
+        <BackBar crumbs={[
+          { label: tx('Explore'), to: '/marketplace' },
+          { label: catLabel(t, product.category), to: `/marketplace?category=${product.category}` },
+          { label: getLocalizedString(product.title, (i18n.language || 'en').split('-')[0]) },
+        ]} />
 
         <div className="pp-grid">
           {/* left: what you get to see */}
@@ -595,7 +597,11 @@ export default function ProductPage() {
       {createPortal(
         <AnimatePresence>
           {showStickyBar && (
-            <motion.div className="sticky-buy-bar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
+            <motion.div className="sticky-buy-bar" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+              <div className="sticky-buy-bar-who">
+                <span className="sticky-buy-bar-th">{getThumbnailUrl(product) ? <img src={getThumbnailUrl(product)} alt="" /> : <Cover category={product.category} seed={String(product.id)} />}</span>
+                <span className="sticky-buy-bar-t"><b>{title}</b><small>{product.creatorName}</small></span>
+              </div>
               <div className="sticky-buy-bar-price">
                 <span className="sticky-buy-bar-current">{isFree ? tx('Free') : formatPrice(product.salePrice || product.price)}</span>
                 {product.salePrice ? <span className="sticky-buy-bar-was">{formatPrice(product.price)}</span> : null}

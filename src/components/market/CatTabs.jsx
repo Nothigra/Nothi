@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { LayoutGrid } from 'lucide-react';
+import { NiAll } from '../icons/NothiIcons';
 import { CATS, catLabel } from './cats';
 import tx from '../../lib/tx';
 
@@ -27,7 +27,7 @@ export default function CatTabs({ active = '', hrefFor, onSelect, showMarker = t
     return () => ro.disconnect();
   }, [active, showMarker]);
 
-  const tabs = [{ id: '', icon: LayoutGrid, label: tx('All') }, ...CATS.map((c) => ({ ...c, label: catLabel(t, c.id) }))];
+  const tabs = [{ id: '', icon: NiAll, label: tx('All') }, ...CATS.map((c) => ({ ...c, label: catLabel(t, c.id) }))];
 
   return (
     <div className="ctabs-w">

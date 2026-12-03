@@ -3,7 +3,7 @@
    a toolbar (filters button · category tabs · sort), then
    the filter panel that slides open on the left, results on the right.
    ============================================================ */
-.xp { padding-top: 14px; }
+.xp { padding-top: clamp(24px, 3.2vw, 44px); }
 
 .xp-head {
   display: flex;
@@ -11,12 +11,12 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 30px;
 }
 .xp-title { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex-wrap: wrap; }
 .xp-title h1 {
   margin: 0;
-  font-size: clamp(30px, 3vw, 44px);
+  font-size: clamp(34px, 3.4vw, 52px);
   font-weight: 600;
   font-stretch: 112%;
   letter-spacing: -0.04em;
@@ -47,8 +47,9 @@
   bottom: 3px;
   left: 3px;
   width: calc(50% - 3px);
-  border-radius: 6px;
-  background: var(--f-on);
+  border-radius: 7px;
+  background: var(--f-btn);
+  box-shadow: var(--f-btn-sh);
   transition: translate 0.45s var(--f-ease);
 }
 .xp-tabs[data-t="services"] .xp-tabs-k { translate: 100% 0; }
@@ -67,14 +68,14 @@
   cursor: pointer;
   transition: color 0.3s;
 }
-.xp-tabs button.on { color: var(--f-on-t); }
+.xp-tabs button.on { color: var(--f-btn-t); }
 
 /* ---------- toolbar ---------- */
 .xp-tools {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 14px;
+  margin-bottom: 30px;
   min-width: 0;
 }
 .fbtn {
@@ -82,8 +83,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 16px;
   border-radius: var(--r2);
   border: 1px solid var(--f-line2);
   background: var(--f-glass2);
@@ -98,7 +99,7 @@
 .fbtn svg { transition: rotate 0.45s var(--f-ease); }
 .fbtn:hover { border-color: var(--f-ink); }
 .fbtn:active { scale: 0.96; }
-.fbtn.on { background: var(--f-on); border-color: var(--f-on); color: var(--f-on-t); }
+.fbtn.on { background: var(--f-on); border-color: var(--f-on-c); color: var(--f-on-t); }
 .fbtn.on svg { rotate: 180deg; }
 
 html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF; }
@@ -114,17 +115,18 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   color: var(--f-on-t);
   animation: xp-pop 0.35s var(--f-ease) backwards;
 }
-.fbtn.on b { background: var(--f-on-t); color: var(--f-on); }
+.fbtn.on b { background: var(--f-on-t); color: var(--f-on-c); }
 [data-theme="dark"] .fbtn.on b { background: #FFFFFF; color: #0A0B0D; }
 
 /* category tabs: a white tile slides under the current one */
 .ctabs-w {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 3px;
-  border-radius: 10px;
+  padding: 4px;
+  border-radius: 12px;
   background: var(--f-glass);
-  border: 1px solid var(--f-line);
+  border: 1px solid var(--f-glass-b);
+  box-shadow: inset 0 1px 0 var(--f-edge), 0 0 0 1px var(--f-line);
 }
 .ctabs {
   position: relative;
@@ -155,9 +157,9 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
   color: var(--f-ink2);
   font-size: 13.5px;
   font-weight: 560;
@@ -174,16 +176,16 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   position: absolute;
   top: 0;
   left: 0;
-  height: 32px;
+  height: 34px;
   width: var(--w);
   translate: var(--x) 0;
-  border-radius: 7px;
-  background: var(--f-tile);
-  box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.06), 0 6px 14px -10px rgba(20, 32, 48, 0.5);
+  border-radius: 9px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(16, 52, 82, 0.12), 0 4px 10px -4px rgba(16, 52, 82, 0.22);
   transition: translate 0.45s var(--f-ease), width 0.45s var(--f-ease);
   animation: xp-fade 0.3s ease backwards;
 }
-[data-theme="dark"] .ctabs-mk { background: #22262C; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+[data-theme="dark"] .ctabs-mk { background: linear-gradient(180deg, #26272B, #1A1B1E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.08); }
 [data-theme="dark"] .ctabs [aria-current="page"] svg { color: #FFFFFF; }
 html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.2); }
 
@@ -192,8 +194,8 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 40px;
-  padding: 0 12px;
+  height: 42px;
+  padding: 0 14px;
   border-radius: var(--r2);
   border: 1px solid var(--f-line2);
   background: var(--f-glass2);
@@ -261,7 +263,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   transition: grid-template-rows 0.4s var(--f-ease), margin 0.4s var(--f-ease);
   margin-bottom: 0;
 }
-.xp-pills.on { grid-template-rows: 1fr; margin-bottom: 14px; }
+.xp-pills.on { grid-template-rows: 1fr; margin-bottom: 24px; }
 .xp-pills > div { overflow: hidden; min-height: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .xp-pill {
   display: inline-flex;
@@ -308,7 +310,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   align-items: start;
   transition: grid-template-columns 0.55s var(--f-ease), column-gap 0.55s var(--f-ease);
 }
-.xp-body.fopen { grid-template-columns: var(--fpw) minmax(0, 1fr); column-gap: 26px; }
+.xp-body.fopen { grid-template-columns: var(--fpw) minmax(0, 1fr); column-gap: 34px; }
 .xp-side {
   position: sticky;
   top: 78px;

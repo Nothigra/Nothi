@@ -1,0 +1,11 @@
+/* Nothi icons: the small filled detail takes the brand colour */
+.ni { flex: none; overflow: visible; }
+.ni .na { fill: var(--f-blue, #2A78B8); stroke: none; transition: fill 0.25s, translate 0.35s var(--f-ease, ease), scale 0.35s var(--f-ease, ease); transform-box: fill-box; transform-origin: center; }
+.ni .ns { stroke: var(--f-blue, #2A78B8); }
+/* a hovered line lifts its detail a little */
+@media (hover: hover) {
+  a:hover > .ni .na, button:hover > .ni .na, a:hover .i .ni .na { scale: 1.12; }
+}
+/* on dark fills (pressed buttons) the detail turns white */
+.btn-primary .ni .na, .fbtn.on .ni .na, .sb-pub .ni .na { fill: currentColor; opacity: 0.55; }
+.btn-primary .ni .ns, .fbtn.on .ni .ns { stroke: currentColor; }
