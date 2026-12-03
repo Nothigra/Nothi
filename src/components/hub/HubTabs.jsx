@@ -8,7 +8,8 @@ export default function HubTabs() {
   const { pathname, search } = useLocation();
   const s = useS();
   const hit = findHub(pathname, search);
-  if (!hit) return null;
+  // the seller pages are each in the left menu (Sell side): no second row of tabs for them
+  if (!hit || hit.id === 'dashboard' || hit.id === 'products') return null;
   const tabs = HUBS[hit.id];
   return (
     <nav className="hub-tabs" aria-label={s(`hub.title.${hit.id}`)}>

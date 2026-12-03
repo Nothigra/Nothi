@@ -114,6 +114,26 @@ export default function SideNav() {
   const hoverT = useRef(null);
   const [open, setOpen] = useState(false);
   const [meOpen, setMeOpen] = useState(false);
+  // the cart button gives a little jump when something is added
+  const [bump, setBump] = useState(false);
+  const [lastCount, setLastCount] = useState(cartItems.length);
+  if (cartItems.length !== lastCount) {
+    if (cartItems.length > lastCount) setBump(true);
+    setLastCount(cartItems.length);
+  }
+  useEffect(() => {
+    if (!bump) return undefined;
+    const id = setTimeout(() => setBump(false), 700);
+    return () => clearTimeout(id);
+  }, [bump]);
+  // the top bar gets its own frosted band once the page scrolls under it
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 8);
+    on();
+    addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
+  }, []);
   const meRef = useRef(null);
 
   const hasNewXp = gamificationState && gamificationState.xp > (gamificationState.lastSeenXp || 0);
@@ -393,12 +413,7 @@ export default function SideNav() {
                 </div>
               )}
             </div>
-          ) : (
-            <Link to="/login" className="btn btn-primary sb-signin" title={t('nav.signIn', 'Sign In')}>
-              <span className="lb">{t('nav.signIn', 'Sign In')}</span>
-              <LogOut className="sb-signin-i" size={16} style={{ transform: 'scaleX(-1)' }} aria-hidden="true" />
-            </Link>
-          )}
+          ) : null}
 
           <div className="sb-prefs">
             <ThemeSwitch />
@@ -412,7 +427,7 @@ export default function SideNav() {
       <div className={`scrim${open ? ' on' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
 
       {/* top bar: menu button (phones), then cart and the main action on the right */}
-      <div className="top">
+      <div className={`top${solid ? ' solid' : ''}`}>
         {/* phones: the app's brand on the left (the menu is in the tab bar) */}
         <Link to="/" className="top-brand glass" aria-label="Nothi">
           <CapyMark className="mark" />
@@ -421,9 +436,9 @@ export default function SideNav() {
         {!/^\/(login|onboarding|sell|auth\/|parent\/)/.test(pathname) && !(sellHub && pathname.startsWith('/dashboard')) && <TopSearch />}
         <span className="sp" />
         <div className="tgrp glass">
-          <button type="button" className="tbtn tbtn-cart" onClick={openCart} aria-label={t('nav.cart', 'Cart')} title={t('nav.cart', 'Cart')}>
+          <button type="button" className={`tbtn tbtn-cart${bump ? ' bump' : ''}`} onClick={openCart} aria-label={t('nav.cart', 'Cart')} title={t('nav.cart', 'Cart')}>
             <ShoppingCart size={17} strokeWidth={1.8} />
-            {cartItems.length > 0 && <b className="tct">{cartItems.length}</b>}
+            {cartItems.length > 0 && <b className="tct" key={cartItems.length}>{cartItems.length}</b>}
           </button>
           {isAuthenticated && (
             <Link to="/notifications" className="tbtn" aria-label={t('nav.notifications', 'Notifications')} title={t('nav.notifications', 'Notifications')}>

@@ -279,10 +279,11 @@ export default function ProductPage() {
   }
   if (!product) {
     return (
-      <div className="container py-2xl text-center flex flex-col items-center justify-center" style={{ minHeight: '70vh' }}>
-        <h2>{t('common.error')}</h2>
+      <div className="container py-2xl text-center flex flex-col items-center justify-center" style={{ minHeight: '70vh', gap: 12 }}>
+        <h2 style={{ margin: 0 }}>{tx('Product not found')}</h2>
+        <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{tx('It may have been removed by its creator, or the link is wrong.')}</p>
         <button className="btn btn-primary mt-md" onClick={() => navigate('/marketplace')}>
-          {t('common.back')}
+          {tx('Browse the marketplace')}
         </button>
       </div>
     );

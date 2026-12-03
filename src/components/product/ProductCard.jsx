@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import Cover from '../market/Cover';
+import { swMark, swList } from '../market/software';
 import ProBadge from '../common/ProBadge';
 import tx from '../../lib/tx';
 import './ProductCard.css';
@@ -63,6 +64,7 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
   };
 
   const hoverable = previewVideo && CAN_HOVER;
+  const sw = swList(product);
   const inCart = cart?.isInCart ? cart.isInCart(product.id) : false;
   const canAdd = !isFree && !isOwner && !onRemove && cart?.addItem;
   const onAdd = (e) => {
@@ -103,6 +105,12 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
           {off > 0 && <span className="pc-flag sale">−{off}%</span>}
           {isOwner && isBoosted && <span className="pc-flag"><Rocket size={11} /> {tx('Boosted')}</span>}
         </span>
+        {sw.length > 0 && (
+          <span className="pc-sw" aria-label={sw.join(', ')}>
+            {sw.slice(0, 3).map((s) => <i key={s} title={s}>{swMark(s)}</i>)}
+            {sw.length > 3 && <i title={sw.slice(3).join(', ')}>+{sw.length - 3}</i>}
+          </span>
+        )}
         {previewVideo && !previewing && (
           <span className="pc-play" aria-label={tx('Has a video preview')}><Play size={10} fill="currentColor" /></span>
         )}

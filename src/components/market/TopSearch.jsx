@@ -151,7 +151,7 @@ export default function TopSearch() {
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKey}
-          placeholder={tx('Search presets, LUTs, SFX, creators…')}
+          placeholder={typeof window !== 'undefined' && window.innerWidth < 600 ? tx('Search') : tx('Search presets, LUTs, SFX, creators…')}
           aria-label={tx('Search')}
           aria-expanded={open}
           aria-controls="tsearch-list"

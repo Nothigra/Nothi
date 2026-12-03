@@ -335,3 +335,11 @@
 .lb-grid { display: grid; grid-template-columns: 60px minmax(0, 1fr) 100px; gap: 16px; align-items: center; }
 @media (min-width: 768px) { .lb-grid { grid-template-columns: 80px minmax(0, 1fr) 110px 100px; } }
 .podium-block .base-number { opacity: .38; }
+
+/* ── Frost pass: flat tiles, sentence-case labels, medals only as thin rings ── */
+.leaderboard-header { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; background: transparent; color: var(--f-ink3); }
+.podium-block, .gold-block, .silver-block, .bronze-block { background: var(--f-tile); box-shadow: 0 0 0 1px var(--f-line), var(--f-shadow); }
+.gold-block { box-shadow: 0 0 0 1px rgba(226, 160, 8, 0.45), var(--f-shadow-up); }
+.podium-block .base-number, .gold-block .base-number { color: var(--f-ink); opacity: 0.1; }
+.podium-avatar { border-radius: 16px; }
+.leaderboard-item .avatar, .leaderboard-item [class*="avatar"] { border-radius: 10px; }

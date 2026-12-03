@@ -28,7 +28,7 @@ function Fold({ title, count, open, onToggle, children }) {
  * then software, style, price and rating, each folding on its own.
  *   value: { software[], style[], price, rating }
  */
-export default function FilterPanel({ value, onToggle, onSet, onClear, active = 0, onClose }) {
+export default function FilterPanel({ value, onToggle, onSet, onClear, active = 0, onClose, title }) {
   const { software, style, price, rating } = value;
   const [find, setFind] = useState('');
   const [open, setOpen] = useState({ sw: true, st: style.length > 0, pr: true, rt: false });
@@ -45,7 +45,7 @@ export default function FilterPanel({ value, onToggle, onSet, onClear, active = 
   return (
     <div className="fp2">
       <header className="fp2-h">
-        <h2>{tx('Filters')}</h2>
+        <h2 key={title}>{title || tx('Filters')}</h2>
         <button type="button" className={`fp2-reset${active ? ' on' : ''}`} onClick={onClear} tabIndex={active ? 0 : -1} aria-hidden={!active}>
           <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />{tx('Reset')}
         </button>

@@ -75,11 +75,13 @@ export const GamificationProvider = ({ children }) => {
   }, [loadState]);
 
   const markBadgesSeen = useCallback(async () => {
-    if (!profile || !gamificationState || isMockMode) return;
+    if (!profile || !gamificationState) return;
     const currentCount = gamificationState.unlockedBadges.length;
     if (gamificationState.lastSeenBadgesCount >= currentCount) return;
-    
+
+    // the dot in the menu goes away as soon as the badges have been seen
     setGamificationState(prev => ({ ...prev, lastSeenBadgesCount: currentCount }));
+    if (isMockMode) return;
     await withTimeoutSafety(() =>
       supabase.from('profiles').update({ last_seen_badges_count: currentCount }).eq('id', profile.id)
     ).catch(err => console.error('markBadgesSeen failed:', err));

@@ -4,7 +4,7 @@
 
 .mk-page {
   width: 100%;
-  max-width: 1560px;
+  max-width: 1640px;
   margin: 0 auto;
   padding: 8px clamp(16px, 3vw, 40px) 72px;
 }

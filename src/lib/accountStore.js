@@ -46,7 +46,7 @@ function createDefaultAccount(overrides = {}) {
     bio: '',
     software: [],
     theme: 'dark',
-    currency: 'USD',
+    currency: 'EUR',
     plan: 'free', // "free" | "pro"
     onboarding_completed: false,
     shop_settings: {

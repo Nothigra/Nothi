@@ -571,7 +571,7 @@
     z-index: var(--z-navbar);
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
-    border-radius: 20px;
+    border-radius: 12px;
     box-shadow: 0 10px 34px rgba(0, 0, 0, 0.35);
     padding: 12px 14px;
   }
@@ -655,7 +655,7 @@
 
 /* ── creator row + small facts (replaces the two side cards) ── */
 .pl-left .product-sidebar { display: flex !important; flex-direction: column; gap: 10px; }
-.creator-row { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 20px; }
+.creator-row { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 12px; }
 .creator-row-av { width: 60px; height: 60px; border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; background: var(--color-bg-tertiary); font-weight: 700; font-size: 22px; color: var(--color-text-primary); text-decoration: none; }
 .creator-row-av img { width: 100%; height: 100%; object-fit: cover; }
 .creator-row-main { flex: 1; min-width: 0; }
@@ -704,7 +704,7 @@
 .pp-stage {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: 20px;
+  border-radius: 12px;
   overflow: hidden;
   background: #071019;
   box-shadow: 0 0 0 1px rgba(var(--ice-P), 0.08), 0 30px 60px -40px rgba(var(--ice-P), 0.7);
@@ -810,7 +810,7 @@
 .pp-review-form {
   padding: 18px;
   margin-bottom: 20px;
-  border-radius: 16px;
+  border-radius: 12px;
   border: 1px solid var(--color-border);
   background: var(--color-bg-card);
 }
@@ -841,7 +841,7 @@
 }
 .pp-buy {
   padding: 22px;
-  border-radius: 20px;
+  border-radius: 12px;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   box-shadow: 0 24px 50px -34px rgba(var(--ice-P), 0.6);
@@ -910,7 +910,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
 }
@@ -970,9 +970,15 @@
   .pp-grid { grid-template-columns: minmax(0, 1fr); }
   .pp-right { position: static; order: -1; }
   .pp-left { display: contents; }
-  .pp-stage { order: -3; border-radius: 14px; }
+  .pp-stage { order: -3; border-radius: 12px; }
   .pp-thumbs { order: -2; }
   .pp-left > .pp-sec, .pp-left > :not(.pp-stage):not(.pp-thumbs) { order: 1; }
   .pp-facts > div { grid-template-columns: 1fr; gap: 6px; }
   .pp-buy { padding: 18px; }
 }
+
+/* ── Frost pass: labels in sentence case, panels as glass, tiles as tiles ── */
+.product-facts-label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+.pp-stage { border-radius: var(--r3, 12px); box-shadow: 0 0 0 1px var(--f-line), var(--f-shadow-up); }
+.pp-right > *, .creator-row { border-radius: var(--r3, 12px); }
+[data-theme="light"] .pp-right > .glass-card, [data-theme="light"] .creator-row { background: rgba(255, 255, 255, 0.7); border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.05), var(--f-shadow); }

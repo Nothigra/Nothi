@@ -9,7 +9,7 @@ import tx from '../../lib/tx';
  * The categories as one row of tabs; a marker slides under the current one.
  *   active: category id ('' = everything) · hrefFor(id) → address of a tab
  */
-export default function CatTabs({ active = '', hrefFor, showMarker = true }) {
+export default function CatTabs({ active = '', hrefFor, onSelect, showMarker = true }) {
   const { t } = useTranslation();
   const row = useRef(null);
   const [mk, setMk] = useState(null);
@@ -33,12 +33,14 @@ export default function CatTabs({ active = '', hrefFor, showMarker = true }) {
     <div className="ctabs-w">
     <nav className="ctabs" ref={row} aria-label={tx('Categories')}>
       {mk && <i className="ctabs-mk" style={{ '--x': `${mk.x}px`, '--w': `${mk.w}px` }} aria-hidden="true" />}
-      {tabs.map(({ id, icon: Icon, label }) => (
-        <Link key={id || 'all'} to={hrefFor(id)} aria-current={showMarker && active === id ? 'page' : undefined}>
-          <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
-          {label}
-        </Link>
-      ))}
+      {tabs.map(({ id, icon: Icon, label }) => {
+        const cur = showMarker && active === id ? 'page' : undefined;
+        const inner = <><Icon size={15} strokeWidth={1.9} aria-hidden="true" />{label}</>;
+        // on a page that filters in place, the tabs are buttons
+        return onSelect
+          ? <button key={id || 'all'} type="button" aria-current={cur} onClick={() => onSelect(id)}>{inner}</button>
+          : <Link key={id || 'all'} to={hrefFor(id)} aria-current={cur}>{inner}</Link>;
+      })}
     </nav>
     </div>
   );

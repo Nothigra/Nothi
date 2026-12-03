@@ -152,6 +152,13 @@ const MOTIFS = {
   overlays: Leak,
 };
 
+// each family of products has its own colour, so a shelf reads at a glance
+const TONE = {
+  transitions: 'transitions', luts: 'luts', presets: 'luts', sfx: 'sfx', effects: 'effects', 'motion-graphics': 'effects',
+  overlays: 'overlays', templates: 'templates', packs: 'packs', 'editing-packs': 'packs', projects: 'projects',
+  'project-files': 'projects', scripts: 'scripts',
+};
+
 function Cover({ category, seed = '', className = '' }) {
   const key = String(category || '').toLowerCase().replace(' ', '-');
   const Motif = MOTIFS[key] || Stack;
@@ -159,7 +166,7 @@ function Cover({ category, seed = '', className = '' }) {
   // a small turn of the light on every cover
   const angle = Math.round(100 + r() * 60);
   return (
-    <div className={`cover ${className}`} style={{ '--cv-a': `${angle}deg` }} aria-hidden="true">
+    <div className={`cover ${className}`} data-c={TONE[key] || 'packs'} style={{ '--cv-a': `${angle}deg` }} aria-hidden="true">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice">
         <Motif r={r} />
       </svg>

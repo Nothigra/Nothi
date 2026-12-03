@@ -8,7 +8,7 @@ import { CATS, catLabel } from '../components/market/cats';
 import FilterPanel from '../components/market/FilterPanel';
 import CatTabs from '../components/market/CatTabs';
 import { PRICES, SORTS, list } from '../components/market/filters';
-import Select from '../components/ui/Select';
+import SortMenu from '../components/market/SortMenu';
 import PortalWhen from '../components/common/PortalWhen';
 import EmptyState from '../components/common/EmptyState';
 import { ServicesBrowse } from './v2/ServicesPages';
@@ -152,7 +152,7 @@ export default function MarketplacePage() {
     ? tx('Results for “{{q}}”', { q })
     : category ? catLabel(t, category) : tx('All assets');
 
-  const panel = (closable) => (
+  const panel = (closable, title) => (
     <FilterPanel
       value={{ software, style, price, rating }}
       onToggle={toggleIn}
@@ -160,6 +160,7 @@ export default function MarketplacePage() {
       onClear={clearAll}
       active={pills.length}
       onClose={closable}
+      title={title}
     />
   );
 
@@ -192,14 +193,11 @@ export default function MarketplacePage() {
               {pills.length > 0 && <b key={pills.length}>{pills.length}</b>}
             </button>
             <CatTabs active={category} hrefFor={hrefFor} />
-            <div className="xp-sort">
-              <Select
-                value={sort}
-                onChange={(v) => setParam('sort', v === 'popular' ? '' : v)}
-                options={SORTS.map((s) => ({ value: s.value, label: tx(s.label) }))}
-                aria-label={tx('Sort')}
-              />
-            </div>
+            <SortMenu
+              value={sort}
+              onChange={(v) => setParam('sort', v === 'popular' ? '' : v)}
+              options={SORTS.map((s) => ({ value: s.value, label: tx(s.label) }))}
+            />
           </div>
 
           <div className={`xp-pills${pills.length ? ' on' : ''}`}>
@@ -216,7 +214,7 @@ export default function MarketplacePage() {
           <div className={`xp-body${fOpen && !phone ? ' fopen' : ''}`}>
             {!phone && (
               <aside className="xp-side" aria-label={tx('Filters')} inert={!fOpen || undefined}>
-                <div className="xp-side-in">{panel(() => setPrefs({ filters: false }))}</div>
+                <div className="xp-side-in">{panel(() => setPrefs({ filters: false }), pills.length ? tx(pills.length === 1 ? '1 filter on' : '{{n}} filters on', { n: pills.length }) : tx('Refine the results'))}</div>
               </aside>
             )}
 
