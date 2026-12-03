@@ -1,123 +1,218 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { Search, SlidersHorizontal, ArrowRight, Store } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import { queryPublicProducts } from '../api/productApi';
-import { getTopSellers } from '../api/leaderboardApi';
-import ProductRail from '../components/market/ProductRail';
-import { CATS, catLabel } from '../components/market/cats';
-import CapyMark from '../components/ice/CapyMark';
+import ProductCard from '../components/product/ProductCard';
+import { CardSkeleton } from '../components/market/ProductRail';
+import FilterPanel from '../components/market/FilterPanel';
+import CatTabs from '../components/market/CatTabs';
+import Cover from '../components/market/Cover';
+import { PRICES } from '../components/market/filters';
+import { catLabel } from '../components/market/cats';
+import { useUiPrefs } from '../lib/uiPrefs';
+import { getLocalizedString } from '../utils/i18nHelpers';
+import { getThumbnailUrl } from '../utils/mediaHelpers';
+import { MOCK_CREATORS } from '../lib/seed';
 import tx from '../lib/tx';
 import '../components/market/market.css';
+import './MarketplacePage.css';
 import './HomePage.css';
 
+/* a block of products with its title and a link to all of them */
+function Shelf({ title, sub, to, items, loading, n = 8 }) {
+  if (!loading && !items?.length) return null;
+  return (
+    <section className="shelf" data-reveal>
+      <header className="shelf-h">
+        <div>
+          <h2>{title}</h2>
+          {sub && <p>{sub}</p>}
+        </div>
+        <Link to={to} className="shelf-all">{tx('See all')}<ArrowRight size={15} strokeWidth={2} aria-hidden="true" /></Link>
+      </header>
+      <div className="pgrid pgrid-4">
+        {loading
+          ? Array.from({ length: n }, (_, i) => <CardSkeleton key={i} />)
+          : items.slice(0, n).map((p) => <ProductCard key={p.id} product={p} />)}
+      </div>
+    </section>
+  );
+}
+
+/* the hero's stack of the three most popular products; the front one changes by itself */
+function PickStack({ products }) {
+  const { i18n, t } = useTranslation();
+  const { formatPrice } = useCurrency();
+  const [front, setFront] = useState(0);
+  const [hold, setHold] = useState(false);
+  const n = products.length;
+  useEffect(() => {
+    if (n < 2 || hold || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const id = setInterval(() => setFront((f) => (f + 1) % n), 4200);
+    return () => clearInterval(id);
+  }, [n, hold]);
+  if (!n) return <div className="pick pick-empty" aria-hidden="true"><span className="pick-card sk" /></div>;
+  const lang = (i18n.language || 'en').split('-')[0];
+
+  return (
+    <div className="pick" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+      {products.map((p, i) => {
+        const pos = (i - front + n) % n; // 0 = front
+        const thumb = getThumbnailUrl(p);
+        const title = getLocalizedString(p.title, lang);
+        const now = Number(p.sale_price ?? p.salePrice ?? p.price) || 0;
+        const by = p.creator_username || p.creatorName || MOCK_CREATORS.find((c) => c.id === (p.creator_id || p.seller_id))?.username;
+        return (
+          <Link
+            key={p.id}
+            to={`/product/${p.id}`}
+            state={{ product: p }}
+            className="pick-card"
+            data-pos={pos}
+            tabIndex={pos === 0 ? 0 : -1}
+            aria-hidden={pos !== 0}
+          >
+            <span className="pick-media">
+              {thumb ? <img src={thumb} alt="" /> : <Cover category={p.category} seed={String(p.id)} />}
+            </span>
+            <span className="pick-info">
+              <small>{tx('Popular this week')} · {catLabel(t, p.category)}</small>
+              <b>{title}</b>
+              <span className="pick-row">
+                <span>{by}</span>
+                <strong>{now === 0 ? tx('Free') : formatPrice(now)}</strong>
+              </span>
+            </span>
+          </Link>
+        );
+      })}
+      <div className="pick-dots" role="tablist" aria-label={tx('Popular this week')}>
+        {products.map((p, i) => (
+          <button key={p.id} type="button" role="tab" aria-selected={i === front} aria-label={`${i + 1}`} onClick={() => setFront(i)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
- * The home page IS the marketplace: shelves of products, like a shop floor.
- * Visitors get one line saying what Nothi is; everything else is products.
+ * Home: a short hero with the search, then the shop itself —
+ * filters on the left (they open on demand), popular, new, open a shop, see everything.
  */
 export default function HomePage() {
-  const { t } = useTranslation();
-  const { isAuthenticated, profile, isMockMode, isLoading } = useAuth();
+  const navigate = useNavigate();
+  const { isAuthenticated, isMockMode, isLoading } = useAuth();
   const [data, setData] = useState(null);
-  const [creators, setCreators] = useState([]);
-
-  const mySoftware = (profile?.software || []).filter((s) => s && s !== 'All')[0] || null;
+  const [q, setQ] = useState('');
+  const [fOpen, setFOpen] = useState(false);
+  const [, setPrefs] = useUiPrefs();
 
   useEffect(() => {
     if (isLoading) return undefined;
     let alive = true;
-    const q = (opts) => queryPublicProducts(opts, isMockMode).then((r) => r.items || []);
+    const get = (opts) => queryPublicProducts(opts, isMockMode).then((r) => r.items || []);
     Promise.all([
-      q({ sort: 'popular', limit: 9 }),
-      q({ sort: 'newest', limit: 12 }),
-      q({ free: true, sort: 'popular', limit: 12 }),
-      q({ sort: 'popular', limit: 120 }),
-      mySoftware ? q({ software: [mySoftware], sort: 'popular', limit: 12 }) : Promise.resolve([]),
-    ]).then(([trending, fresh, free, pool, forYou]) => {
-      if (!alive) return;
-      const byCat = {};
-      for (const p of pool) (byCat[p.category] ||= []).push(p);
-      setData({ trending, fresh, free, byCat, forYou });
-    });
-    getTopSellers(false, isMockMode).then((list) => { if (alive) setCreators((list || []).slice(0, 8)); });
+      get({ sort: 'popular', limit: 11 }),
+      get({ sort: 'newest', limit: 8 }),
+      get({ free: true, sort: 'popular', limit: 4 }),
+    ]).then(([popular, fresh, free]) => { if (alive) setData({ popular, fresh, free }); });
     return () => { alive = false; };
-  }, [isMockMode, isLoading, mySoftware]);
+  }, [isMockMode, isLoading]);
 
   const loading = !data;
-  // a category gets its own shelf once it has enough products to browse
-  const catShelves = data ? CATS.filter((c) => (data.byCat[c.id] || []).length >= 3).slice(0, 5) : [];
+  const picks = data?.popular.slice(0, 3) || [];
+  const popular = data ? (data.popular.length > 6 ? data.popular.slice(3) : data.popular) : [];
+
+  const search = (e) => {
+    e.preventDefault();
+    const s = q.trim();
+    navigate(s ? `/marketplace?q=${encodeURIComponent(s)}` : '/marketplace');
+  };
+
+  // a filter chosen here opens Explore with that filter (and the panel still open)
+  const go = (key, value) => {
+    setPrefs({ filters: true });
+    const v = Array.isArray(value) ? value.join(',') : value;
+    navigate(v ? `/marketplace?${key}=${encodeURIComponent(v)}` : '/marketplace');
+  };
 
   return (
-    <div className="mk-page mk-home">
-      {!isAuthenticated && (
-        <div className="welcome">
-          <h1>{tx('The marketplace for video editors.')} <em>{tx('Made by editors.')}</em></h1>
-          <div className="welcome-cta">
-            <Link to="/sell" className="btn btn-outline">{tx('Sell on Nothi')}</Link>
-            <Link to="/login" className="btn btn-primary">{tx('Create an account')}</Link>
+    <div className="mk-page home2">
+      <section className="hero2">
+        <div className="hero2-t">
+          <h1>
+            <span className="hl"><span>{tx('Assets for video editors,')}</span></span>
+            <span className="hl"><span>{tx('made by video editors.')}</span></span>
+          </h1>
+          <p className="hero2-p">{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
+          <form className="hero2-search" role="search" onSubmit={search}>
+            <Search size={18} strokeWidth={1.9} aria-hidden="true" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={tx('Search a preset, a LUT, a sound…')}
+              aria-label={tx('Search')}
+              enterKeyHint="search"
+            />
+            <button type="submit" className="btn btn-primary">{tx('Search')}</button>
+          </form>
+          <div className="hero2-try">
+            <span>{tx('Try:')}</span>
+            {['Transitions', 'LUT', 'Glitch', 'Whoosh'].map((w) => (
+              <Link key={w} to={`/marketplace?q=${encodeURIComponent(w)}`}>{w}</Link>
+            ))}
           </div>
         </div>
-      )}
+        <PickStack products={picks} />
+      </section>
 
-      <nav className="catbar" aria-label={tx('Categories')}>
-        {CATS.map(({ id, icon: Icon }) => (
-          <Link key={id} to={`/marketplace?category=${id}`}>
-            <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-            {catLabel(t, id)}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="mk-shelves">
-        <ProductRail size="lg" title={tx('Trending this week')} to="/marketplace?sort=popular" products={data?.trending} loading={loading} />
-
-        {data?.forYou?.length > 0 && (
-          <ProductRail title={tx('For {{software}}', { software: mySoftware })} to={`/marketplace?software=${encodeURIComponent(mySoftware)}`} products={data.forYou} />
-        )}
-
-        <ProductRail title={tx('New this week')} to="/marketplace?sort=newest" products={data?.fresh} loading={loading} />
-
-        {catShelves.slice(0, 2).map((c) => (
-          <ProductRail key={c.id} title={catLabel(t, c.id)} to={`/marketplace?category=${c.id}`} products={data.byCat[c.id].slice(0, 12)} />
-        ))}
-
-        <ProductRail title={tx('Free to download')} sub={tx('Try a creator before you buy from them.')} to="/marketplace?price=free" products={data?.free} />
-
-        {creators.length > 0 && (
-          <section className="rail">
-            <header className="rail-h">
-              <div className="rail-t"><h2><Link to="/best-sellers">{tx('Creators to follow')}</Link></h2></div>
-              <div className="rail-nav"><Link to="/best-sellers" className="rail-all">{tx('See all')}</Link></div>
-            </header>
-            <div className="crow">
-              {creators.map((c) => (
-                <Link key={c.id || c.username} to={`/creator/${c.username}`} className="ccard">
-                  <span className="ccard-av">{c.avatar_url ? <img src={c.avatar_url} alt="" /> : (c.username || '?').charAt(0).toUpperCase()}</span>
-                  <span className="ccard-t">
-                    <b>{c.username}</b>
-                    <small>{c.bio || (c.products_count ? tx('{{n}} products', { n: c.products_count }) : tx('Creator on Nothi'))}</small>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {catShelves.slice(2).map((c) => (
-          <ProductRail key={c.id} title={catLabel(t, c.id)} to={`/marketplace?category=${c.id}`} products={data.byCat[c.id].slice(0, 12)} />
-        ))}
+      <div className="xp-tools home2-tools">
+        <button type="button" className={`fbtn${fOpen ? ' on' : ''}`} onClick={() => setFOpen((o) => !o)} aria-expanded={fOpen}>
+          <SlidersHorizontal size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span>{tx('Filters')}</span>
+        </button>
+        <CatTabs active="" showMarker={false} hrefFor={(id) => (id ? `/marketplace?category=${id}` : '/marketplace')} />
       </div>
 
-      {(
-        <aside className="sellband">
-          <CapyMark className="mark" />
-          <div>
-            <b>{tx('Your presets could be paying you.')}</b>
-            <p>{tx('Open your shop in two minutes. You keep 95% of each sale, minus payment fees.')}</p>
+      <div className={`xp-body${fOpen ? ' fopen' : ''}`}>
+        <aside className="xp-side" aria-label={tx('Filters')} inert={!fOpen || undefined}>
+          <div className="xp-side-in">
+            <FilterPanel
+              value={{ software: [], style: [], price: PRICES[0], rating: 0 }}
+              onToggle={(key, cur, v) => go(key, [v])}
+              onSet={go}
+              onClear={() => {}}
+              onClose={() => setFOpen(false)}
+            />
           </div>
-          <Link to={isAuthenticated ? '/dashboard/upload' : '/sell'} className="btn">{isAuthenticated ? tx('Publish a product') : tx('Sell on Nothi')}</Link>
         </aside>
-      )}
+
+        <div className="xp-main home2-main">
+          <Shelf title={tx('Most popular')} sub={tx('What editors are buying this week.')} to="/marketplace?sort=popular" items={popular} loading={loading} />
+          <Shelf title={tx('Newest')} sub={tx('Just published by the creators.')} to="/marketplace?sort=newest" items={data?.fresh} loading={loading} />
+
+          <aside className="shopband" data-reveal>
+            <span className="shopband-i"><Store size={22} strokeWidth={1.7} aria-hidden="true" /></span>
+            <div>
+              <h2>{tx('Open your shop in two minutes')}</h2>
+              <p>{tx('Free to start. You keep 95% of each sale, and you withdraw whenever you want.')}</p>
+            </div>
+            <Link to={isAuthenticated ? '/dashboard/upload' : '/login'} className="btn btn-primary">
+              {isAuthenticated ? tx('Publish a product') : tx('Open my shop')}
+            </Link>
+          </aside>
+
+          <Shelf title={tx('Free to download')} sub={tx('Try a creator before you buy from them.')} to="/marketplace?price=free" items={data?.free} n={4} />
+
+          <div className="home2-end" data-reveal>
+            <Link to="/marketplace" className="btn btn-outline btn-lg">{tx('See the whole marketplace')}<ArrowRight size={17} strokeWidth={2} aria-hidden="true" /></Link>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

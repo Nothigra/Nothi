@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router';
-import { Star, X, Rocket, Play, Heart } from 'lucide-react';
+import { Star, X, Rocket, Play, Heart, Plus, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MOCK_CREATORS } from '../../lib/seed';
 import { getLocalizedString } from '../../utils/i18nHelpers';
@@ -8,6 +8,7 @@ import { getThumbnailUrl } from '../../utils/mediaHelpers';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
+import { useCart } from '../../context/CartContext';
 import Cover from '../market/Cover';
 import ProBadge from '../common/ProBadge';
 import tx from '../../lib/tx';
@@ -27,6 +28,7 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
   const { formatPrice } = useCurrency();
   const { profile, isMockMode } = useAuth();
   const wish = useWishlist();
+  const cart = useCart();
   const [imgError, setImgError] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -61,6 +63,14 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
   };
 
   const hoverable = previewVideo && CAN_HOVER;
+  const inCart = cart?.isInCart ? cart.isInCart(product.id) : false;
+  const canAdd = !isFree && !isOwner && !onRemove && cart?.addItem;
+  const onAdd = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (inCart) cart.openCart?.();
+    else cart.addItem(product);
+  };
 
   return (
     <article
@@ -140,6 +150,17 @@ function ProductCard({ product, cardStyle = NO_STYLE, onRemove, size = 'md' }) {
           <span className="pc-price">
             <b>{isFree ? tx('Free') : formatPrice(now)}</b>
           </span>
+          {canAdd && (
+            <button
+              type="button"
+              className={`pc-add${inCart ? ' on' : ''}`}
+              onClick={onAdd}
+              title={inCart ? tx('In your cart') : tx('Add to cart')}
+              aria-label={inCart ? tx('In your cart') : tx('Add to cart')}
+            >
+              {inCart ? <Check key="c" size={15} strokeWidth={2.4} /> : <Plus key="p" size={16} strokeWidth={2.2} />}
+            </button>
+          )}
         </div>
       </div>
     </article>

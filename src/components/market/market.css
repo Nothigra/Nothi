@@ -93,20 +93,21 @@
 }
 
 /* ---------- skeleton while products load ---------- */
-.pc-sk { display: flex; flex-direction: column; gap: 10px; }
+.pc-sk { display: flex; flex-direction: column; gap: 10px; padding: 7px 7px 14px; border-radius: var(--r3, 12px); background: var(--f-glass, transparent); box-shadow: 0 0 0 1px var(--f-line, transparent); }
+.pc-sk .sk-line { margin-left: 4px; }
 .sk {
   display: block;
-  border-radius: 8px;
+  border-radius: 5px;
   background: linear-gradient(90deg, rgba(var(--ice-P), 0.06) 0%, rgba(var(--ice-P), 0.12) 50%, rgba(var(--ice-P), 0.06) 100%);
   background-size: 200% 100%;
   animation: sk 1.4s ease-in-out infinite;
 }
 .dark .sk, [data-theme="dark"] .sk {
-  background: linear-gradient(90deg, rgba(150, 220, 255, 0.05) 0%, rgba(150, 220, 255, 0.1) 50%, rgba(150, 220, 255, 0.05) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 100%);
   background-size: 200% 100%;
 }
-.sk-media { aspect-ratio: 16 / 10; border-radius: 14px; }
-.rail-lg .sk-media { aspect-ratio: 16 / 9; border-radius: 18px; }
+.sk-media { aspect-ratio: 16 / 10; border-radius: 7px; }
+.rail-lg .sk-media { aspect-ratio: 16 / 9; }
 .sk-line { height: 13px; width: 80%; }
 .sk-line.short { width: 45%; }
 @keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }

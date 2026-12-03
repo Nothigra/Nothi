@@ -614,7 +614,7 @@ export function startIce(opts) {
       a: [0.25, 0.8, 1],
       b: [0.36, 0.32, 1],
       w: [0.88, 0.97, 1],
-      s0: [0.01, 0.02, 0.04],
+      s0: [0.012, 0.014, 0.02],
       s1: [0.06, 0.15, 0.28],
       n: [0.8, 1.1, 1.25],
       x: [0.4, 0.85, 1],
@@ -637,14 +637,15 @@ export function startIce(opts) {
       a: [0.56, 0.74, 0.89],
       b: [0.64, 0.77, 0.91],
       w: [0.97, 0.98, 1],
-      s0: [0.84, 0.885, 0.92],
-      s1: [0.64, 0.76, 0.87],
+      s0: [0.9, 0.903, 0.91],
+      s1: [0.56, 0.68, 0.84],
       n: [0.92, 0.97, 1.02],
       x: [0.55, 0.75, 0.92],
     },
   };
   var GU = {
     lt: { value: 0 },
+    chr: { value: 0 },
     cN: { value: new THREE.Color(1, 1, 1) },
     cX: { value: new THREE.Color(1, 1, 1) },
     cA: { value: new THREE.Color() },
@@ -686,6 +687,8 @@ export function startIce(opts) {
     GU.cN.value.setRGB(nn[0], nn[1], nn[2]);
     GU.cX.value.setRGB(xx[0], xx[1], xx[2]);
     GU.lt.value = n === "light" ? 1 : 0;
+    // dark only: a faint rainbow sheen in the smoke (not in black & white)
+    GU.chr.value = n === "ice" && !document.documentElement.classList.contains("mono") ? 1 : 0;
   }
   gpal(themeName());
   setters.push(gpal);
@@ -716,6 +719,7 @@ export function startIce(opts) {
         fp: { value: new THREE.Vector2(0.1, 0.6) },
         fs: { value: 0 },
         lt: GU.lt,
+        chr: GU.chr,
         s0: GU.s0,
         s1: GU.s1,
         cA: GU.cA,
@@ -723,7 +727,7 @@ export function startIce(opts) {
         cX: GU.cX,
       };
     var FS = [
-      "precision highp float;uniform float t,sy,lt,pr,py,fl,fs;uniform vec2 fp;uniform vec2 res;uniform vec3 s0,s1,cA,cN,cX;varying vec2 vU;",
+      "precision highp float;uniform float t,sy,lt,chr,pr,py,fl,fs;uniform vec2 fp;uniform vec2 res;uniform vec3 s0,s1,cA,cN,cX;varying vec2 vU;",
       "float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
       "float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}",
       "float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int k=0;k<4;k++){v+=a*ns(p);p=m*p;a*=.5;}return v;}",
@@ -732,9 +736,11 @@ export function startIce(opts) {
       " vec2 q=vec2(fbm(p+vec2(0.,tm)),fbm(p+vec2(5.2,1.3)-tm));vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+tm*.6),fbm(p+3.*q+vec2(8.3,2.8)-tm*.4));float f=fbm(p+3.*r);",
       " float smoke=smoothstep(.3,.95,f)*(.55+.45*q.x);float gw=(.36+.04*sin(vU.y*5.+tm*8.))*g;float gap=smoothstep(gw-.1,gw+.06,ad);float cm=smoothstep(.9,.05,length((vU-vec2(.5,.5))*vec2(ar*.7,1.05)));smoke*=mix(.08+1.45*cm,1.,g);smoke*=mix(1.,gap,g);smoke*=1.+1.4*g*smoothstep(.24,.48,ad);float wisps=pow(smoothstep(.55,.9,f),3.);",
       " float nearOrb=smoothstep(.75,.0,length((vU-vec2(.74,.52))*vec2(ar*.8,1.)));",
-      " vec3 sm=mix(vec3(.16,.19,.25),vec3(.7,.78,.87),lt);vec3 tint=mix(sm,sm*cN,nearOrb*(1.-lt));vec3 c=mix(s0,tint,smoke*(.75+.35*nearOrb))+mix(cA,cX,nearOrb)*wisps*.05;c*=mix(.7+.3*smoothstep(1.2,.2,length(vU-vec2(.72,.52))),1.,lt);",
+      " vec3 sm=mix(vec3(.15,.165,.2),vec3(.55,.68,.86),lt);vec3 tint=mix(sm,sm*cN,nearOrb*(1.-lt));vec3 c=mix(s0,tint,smoke*(.75+.35*nearOrb))+mix(cA,cX,nearOrb)*wisps*.05;c*=mix(.7+.3*smoothstep(1.2,.2,length(vU-vec2(.72,.52))),1.,lt);",
       " c+=mix(vec3(.55,.62,.7)*.35,vec3(1.,1.,1.),lt)*wisps*mix(.3,.5,lt);c=mix(c,vec3(.97,.98,1.),lt*smoothstep(.62,.8,f)*smoothstep(.4,.9,q.y)*.18);",
       " float tl=smoothstep(.85,.0,length((vU-vec2(.08,.95))*vec2(ar*.75,1.)))*(1.-smoothstep(.0,1.1,sy))*lt;c=mix(c,vec3(.6,.76,.9),tl*(.3+.7*smoothstep(.25,.85,f))*.2);",
+      /* dark: a slow rainbow sheen on the edges of the smoke, like light through a prism */
+      " vec3 hu=.5+.5*cos(6.2831*(vU.x*.7+vU.y*.45+q.x*.6+tm*1.2+vec3(0.,.33,.67)));c+=hu*(wisps*.3+smoke*.05)*chr*(1.-lt);",
       /* dark theme only: brief lightning inside the smoke on the sides */
       " if(fl>.001){vec2 d=(vU-fp)*vec2(ar,1.);float glow=exp(-dot(d,d)*7.)*(.35+.9*smoke)+exp(-dot(d,d)*40.)*.5;",
       "  float by=clamp((fp.y+.12-vU.y)/.42,0.,1.);float bx=fp.x+(fbm(vec2(vU.y*9.,fs))-.5)*.09+(ns(vec2(vU.y*38.,fs*3.))-.5)*.02;",

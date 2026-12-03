@@ -1,0 +1,45 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { LayoutGrid } from 'lucide-react';
+import { CATS, catLabel } from './cats';
+import tx from '../../lib/tx';
+
+/**
+ * The categories as one row of tabs; a marker slides under the current one.
+ *   active: category id ('' = everything) · hrefFor(id) → address of a tab
+ */
+export default function CatTabs({ active = '', hrefFor, showMarker = true }) {
+  const { t } = useTranslation();
+  const row = useRef(null);
+  const [mk, setMk] = useState(null);
+
+  useLayoutEffect(() => {
+    const el = row.current?.querySelector('[aria-current="page"]');
+    if (!el || !showMarker) { setMk(null); return undefined; }
+    const place = () => setMk({ x: el.offsetLeft, w: el.offsetWidth });
+    place();
+    // keep the current tab in view on narrow screens
+    const r = row.current;
+    if (r.scrollWidth > r.clientWidth) r.scrollTo({ left: el.offsetLeft - 24, behavior: 'smooth' });
+    const ro = new ResizeObserver(place);
+    ro.observe(r);
+    return () => ro.disconnect();
+  }, [active, showMarker]);
+
+  const tabs = [{ id: '', icon: LayoutGrid, label: tx('All') }, ...CATS.map((c) => ({ ...c, label: catLabel(t, c.id) }))];
+
+  return (
+    <div className="ctabs-w">
+    <nav className="ctabs" ref={row} aria-label={tx('Categories')}>
+      {mk && <i className="ctabs-mk" style={{ '--x': `${mk.x}px`, '--w': `${mk.w}px` }} aria-hidden="true" />}
+      {tabs.map(({ id, icon: Icon, label }) => (
+        <Link key={id || 'all'} to={hrefFor(id)} aria-current={showMarker && active === id ? 'page' : undefined}>
+          <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+    </div>
+  );
+}

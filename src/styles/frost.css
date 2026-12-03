@@ -1,0 +1,385 @@
+/* ============================================================
+   FROST — Nothi art direction (2026.12)
+   Light: frosted white glass on a light grey page, blue smoke behind, ink-black text.
+   Dark: smoked glass on near-black, a thin rainbow (chroma) edge on what is active.
+   Shapes: small radii (5 / 8 / 12), one fine border, no glow, no decorative gradients.
+   Loaded last: re-maps the tokens and restyles the shared pieces.
+   ============================================================ */
+
+@property --chroma-a { syntax: '<angle>'; inherits: true; initial-value: 20deg; }
+@keyframes chroma-spin { to { --chroma-a: 380deg; } }
+
+/* ── light ── */
+:root {
+  --f-bg: #E6E7E9;
+  --f-ink: #0C0E11;
+  --f-ink2: #434950;
+  --f-ink3: #5F666F;
+  --f-line: rgba(12, 16, 22, 0.1);
+  --f-line2: rgba(12, 16, 22, 0.2);
+  --f-glass: rgba(255, 255, 255, 0.5);
+  --f-glass2: rgba(255, 255, 255, 0.82);
+  --f-edge: rgba(255, 255, 255, 0.95);
+  --f-tile: #FFFFFF;
+  --f-tile2: #EEF0F2;
+  --f-field: rgba(255, 255, 255, 0.85);
+  --f-hover: rgba(12, 16, 22, 0.055);
+  --f-blue: #1D5B9C;
+  --f-blue-s: rgba(29, 91, 156, 0.1);
+  --f-on: #0C0E11;       /* filled control (pressed chip, checked box) */
+  --f-on-t: #FFFFFF;
+  --f-shadow: 0 1px 1px rgba(12, 16, 22, 0.04), 0 12px 28px -18px rgba(20, 32, 48, 0.4);
+  --f-shadow-up: 0 2px 2px rgba(12, 16, 22, 0.04), 0 26px 44px -24px rgba(20, 32, 48, 0.5);
+  --f-chroma: linear-gradient(var(--f-ink), var(--f-ink));
+  --r1: 5px;
+  --r2: 8px;
+  --r3: 12px;
+  --f-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --ice: var(--f-blue);
+  --ice2: #2C70B6;
+  --ice-P: 12, 16, 22;
+  --ice-A: 29, 91, 156;
+  --ice-line: var(--f-line);
+  --ice-line2: var(--f-line2);
+  --color-bg: var(--f-bg);
+  --color-bg-card: #FFFFFF;
+  --color-bg-secondary: #F4F5F6;
+  --color-bg-tertiary: #E9EBED;
+  --color-border: var(--f-line);
+  --color-border-strong: var(--f-line2);
+  --color-text-primary: var(--f-ink);
+  --color-text-secondary: var(--f-ink2);
+  --color-text-tertiary: var(--f-ink3);
+  --color-accent: var(--f-ink);
+  --color-accent-hover: #262A30;
+  --color-accent-text: #FFFFFF;
+  --focus-ring: 0 0 0 3px rgba(12, 16, 22, 0.14);
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}
+
+/* ── dark ── */
+[data-theme="dark"],
+.dark {
+  --f-bg: #08090B;
+  --f-ink: #F2F4F6;
+  --f-ink2: #A6ADB6;
+  --f-ink3: #7F8790;
+  --f-line: rgba(255, 255, 255, 0.08);
+  --f-line2: rgba(255, 255, 255, 0.16);
+  --f-glass: rgba(20, 22, 26, 0.56);
+  --f-glass2: rgba(17, 19, 23, 0.88);
+  --f-edge: rgba(255, 255, 255, 0.07);
+  --f-tile: #111317;
+  --f-tile2: #1A1D22;
+  --f-field: rgba(255, 255, 255, 0.04);
+  --f-hover: rgba(255, 255, 255, 0.06);
+  --f-blue: #8EC5FF;
+  --f-blue-s: rgba(142, 197, 255, 0.12);
+  --f-on: #F2F4F6;
+  --f-on-t: #0A0B0D;
+  --f-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.9);
+  --f-shadow-up: 0 26px 50px -24px rgba(0, 0, 0, 0.95);
+  --f-chroma: conic-gradient(from var(--chroma-a), #FF6B57, #FFCF4A, #7DF0A8, #57C7FF, #8E7BFF, #FF6BD0, #FF6B57);
+
+  --ice: var(--f-blue);
+  --ice2: #C4E1FF;
+  --ice-P: 255, 255, 255;
+  --ice-A: 142, 197, 255;
+  --ice-grad: linear-gradient(118deg, #FFFFFF 0%, #D8EAFF 45%, #8EC5FF 100%);
+  --color-bg: var(--f-bg);
+  --color-bg-card: #111317;
+  --color-bg-secondary: #0E1013;
+  --color-bg-tertiary: #181B20;
+  --color-accent: #F2F4F6;
+  --color-accent-hover: #FFFFFF;
+  --color-accent-text: #0A0B0D;
+  --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.16);
+}
+html.mono {
+  --f-bg: #000000;
+  --f-tile: #0C0C0C;
+  --f-tile2: #171717;
+  --f-blue: #FFFFFF;
+  --f-blue-s: rgba(255, 255, 255, 0.12);
+  --f-chroma: linear-gradient(#FFFFFF, #FFFFFF);
+}
+/* custom colours (Settings › Appearance) keep their own tokens */
+[data-theme="custom"] {
+  --f-bg: var(--color-bg);
+  --f-ink: var(--color-text-primary);
+  --f-ink2: var(--color-text-secondary);
+  --f-ink3: var(--color-text-tertiary);
+  --f-line: var(--color-border);
+  --f-line2: var(--color-border-strong);
+  --f-glass: color-mix(in srgb, var(--color-bg-card) 70%, transparent);
+  --f-glass2: color-mix(in srgb, var(--color-bg-card) 92%, transparent);
+  --f-tile: var(--color-bg-card);
+  --f-tile2: var(--color-bg-tertiary);
+  --f-field: var(--color-bg-secondary);
+  --f-hover: rgba(var(--ice-P), 0.06);
+  --f-blue: var(--ice);
+  --f-on: var(--color-accent);
+  --f-on-t: var(--color-accent-text);
+  --f-chroma: linear-gradient(var(--color-accent), var(--color-accent));
+}
+
+/* ── base ── */
+html { background: var(--f-bg); }
+body { color: var(--f-ink); }
+::selection { background: var(--f-ink); color: var(--f-bg); }
+h1, h2, h3 { letter-spacing: -0.035em; }
+
+/* ── buttons ── */
+.btn { border-radius: var(--r2); font-weight: 600; letter-spacing: -0.005em; }
+.btn-pill { border-radius: var(--r2); }
+.btn-primary,
+[data-theme="light"] .btn-primary {
+  background: var(--f-ink);
+  color: #FFFFFF;
+  border: 1px solid var(--f-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 20px -12px rgba(12, 16, 22, 0.7);
+}
+.btn-primary:hover,
+[data-theme="light"] .btn-primary:hover { background: #22262C; border-color: #22262C; color: #FFFFFF; }
+/* dark: a white button with a thin rainbow edge that turns while hovered */
+[data-theme="dark"] .btn-primary,
+.dark .btn-primary {
+  color: #0A0B0D;
+  border: 1px solid transparent;
+  background: linear-gradient(#F2F4F6, #F2F4F6) padding-box, var(--f-chroma) border-box;
+  box-shadow: 0 10px 26px -14px rgba(140, 180, 255, 0.45);
+}
+[data-theme="dark"] .btn-primary:hover,
+.dark .btn-primary:hover {
+  color: #000000;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, var(--f-chroma) border-box;
+  animation: chroma-spin 2.6s linear infinite;
+}
+html.mono .btn-primary, html.mono .btn-primary:hover { background: #FFFFFF; border-color: #FFFFFF; box-shadow: none; animation: none; }
+
+.btn-outline,
+.btn-secondary,
+[data-theme="light"] .btn-outline,
+[data-theme="light"] .btn-secondary {
+  background: var(--f-glass2);
+  border: 1px solid var(--f-line2);
+  color: var(--f-ink);
+  box-shadow: inset 0 1px 0 var(--f-edge);
+}
+.btn-outline:hover,
+.btn-secondary:hover,
+[data-theme="light"] .btn-outline:hover,
+[data-theme="light"] .btn-secondary:hover { background: var(--f-tile); border-color: var(--f-ink); color: var(--f-ink); }
+[data-theme="dark"] .btn-outline, [data-theme="dark"] .btn-secondary { background: rgba(255, 255, 255, 0.04); }
+[data-theme="dark"] .btn-outline:hover, [data-theme="dark"] .btn-secondary:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.4); }
+
+/* ── fields ── */
+.input, .select-input, .auth-input,
+[data-theme="light"] .input { border-radius: var(--r2); background: var(--f-field); border-color: var(--f-line2); }
+.digi-select-container, .digi-input-container, .digi-textarea-container { border-radius: var(--r2) !important; }
+.digi-select-dropdown, .digi-select-menu { border-radius: var(--r3) !important; transform-origin: top center; }
+.digi-select-option { border-radius: 6px !important; }
+
+/* ── glass ── */
+.glass,
+[data-theme="light"] .glass {
+  background: var(--f-glass2);
+  border: 1px solid var(--f-line);
+  box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.f-panel {
+  background: var(--f-glass);
+  border: 1px solid var(--f-line);
+  border-radius: var(--r3);
+  box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow);
+}
+[data-theme="light"] .f-panel { background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52)); border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.05), var(--f-shadow); }
+
+/* ============================================================
+   Left menu
+   ============================================================ */
+.sb,
+[data-theme="light"] .sb {
+  border-radius: 14px;
+  padding: 18px 12px 12px;
+}
+[data-theme="light"] .sb {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.46));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.05), 0 26px 50px -30px rgba(20, 32, 48, 0.5);
+}
+[data-theme="light"] .sb::before { background: none; }
+[data-theme="dark"] .sb {
+  background: rgba(14, 16, 20, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+}
+[data-theme="dark"] .sb::before { background: radial-gradient(120% 30% at 0% 0%, rgba(255, 255, 255, 0.05), transparent 60%); }
+.sb .brand .mark, [data-theme="light"] .sb .brand .mark { color: var(--f-ink); filter: none; }
+
+/* lines of the menu */
+.nv {
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  color: var(--f-ink2);
+  transition: color 0.2s, background-color 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.3s var(--f-ease);
+}
+.nv .i { transition: translate 0.35s var(--f-ease), color 0.2s; }
+.nv:hover { color: var(--f-ink); background: var(--f-hover); }
+@media (hover: hover) { .nv:hover .i { translate: 2px 0; } }
+.nv[aria-current="page"],
+[data-theme="light"] .nv[aria-current="page"] {
+  color: var(--f-ink);
+  font-weight: 600;
+  background: var(--f-tile);
+  box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.06), 0 6px 14px -10px rgba(20, 32, 48, 0.5);
+}
+[data-theme="light"] .nv[aria-current="page"] .i { color: var(--f-blue); }
+/* dark: the current line gets the rainbow edge */
+[data-theme="dark"] .nv[aria-current="page"] {
+  background: linear-gradient(#16181D, #16181D) padding-box, var(--f-chroma) border-box;
+  box-shadow: 0 8px 20px -14px rgba(120, 170, 255, 0.5);
+}
+[data-theme="dark"] .nv[aria-current="page"] .i { color: #FFFFFF; }
+html.mono .nv[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-shadow: none; border-color: rgba(255, 255, 255, 0.2); }
+.nv .ct { font-weight: 600; }
+.grp h6 { font-size: 12px; font-weight: 550; color: var(--f-ink3); letter-spacing: 0; }
+
+/* Buy / Sell switch */
+.sb-mode,
+[data-theme="light"] .sb-mode {
+  border-radius: 9px;
+  padding: 3px;
+  background: rgba(var(--ice-P), 0.06);
+  border: 1px solid var(--f-line);
+}
+.sb-mode-k { border-radius: 6px; background: var(--f-tile); transition: transform 0.45s var(--f-ease); }
+[data-theme="dark"] .sb-mode-k {
+  border: 1px solid transparent;
+  background: linear-gradient(#1A1D22, #1A1D22) padding-box, var(--f-chroma) border-box;
+  box-shadow: 0 6px 18px -10px rgba(120, 170, 255, 0.6);
+}
+.sb-mode button { font-weight: 600; }
+.sb-mode button svg { transition: scale 0.3s var(--f-ease); }
+.sb-mode button[aria-checked="true"] svg { scale: 1.08; }
+
+/* the links swap with a short slide from the side of the switch */
+@keyframes sb-from-r { from { opacity: 0; translate: 16px 0; } }
+@keyframes sb-from-l { from { opacity: 0; translate: -16px 0; } }
+.sb-swap > * { animation: sb-from-l 0.42s var(--f-ease) backwards; }
+.sb-swap-sell > * { animation-name: sb-from-r; }
+.sb-swap > :nth-child(2) { animation-delay: 0.035s; }
+.sb-swap > :nth-child(3) { animation-delay: 0.07s; }
+.sb-swap > :nth-child(4) { animation-delay: 0.1s; }
+.sb-swap > :nth-child(5) { animation-delay: 0.13s; }
+
+/* seller: the main action */
+.sb-pub,
+[data-theme="light"] .sb-pub {
+  height: 40px;
+  margin: 0 0 16px;
+  border-radius: var(--r2);
+  background: var(--f-ink);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 20px -12px rgba(12, 16, 22, 0.7);
+  transition: background-color 0.2s, transform 0.3s var(--f-ease);
+}
+.sb-pub:hover { opacity: 1; background: #22262C; }
+.sb-pub svg { transition: rotate 0.4s var(--f-ease); }
+.sb-pub:hover svg { rotate: 90deg; }
+[data-theme="dark"] .sb-pub {
+  color: #0A0B0D;
+  border: 1px solid transparent;
+  background: linear-gradient(#F2F4F6, #F2F4F6) padding-box, var(--f-chroma) border-box;
+}
+[data-theme="dark"] .sb-pub:hover { background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, var(--f-chroma) border-box; animation: chroma-spin 2.6s linear infinite; }
+
+/* guests on the Sell side */
+.sb-guest { display: flex; flex-direction: column; gap: 10px; padding: 4px 6px 8px; }
+.sb-guest-mark { width: 30px; height: 26px; color: var(--f-ink); }
+.sb-guest b { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; }
+.sb-guest p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--f-ink2); }
+.sb-guest ul { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sb-guest li { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--f-ink); }
+.sb-guest li svg { flex: none; color: var(--f-blue); }
+.sb-guest-cta.btn { height: 40px; justify-content: center; }
+.sb-guest-more { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--f-ink2); text-decoration: none; }
+.sb-guest-more:hover { color: var(--f-ink); }
+.sb-guest-more svg { transition: translate 0.3s var(--f-ease); }
+.sb-guest-more:hover svg { translate: 2px -2px; }
+html.sb-col .sb:not(.peek) .sb-guest { display: none; }
+
+/* account popover and the little menus */
+.sb-pop { border-radius: var(--r3); }
+.me .av, [data-theme="light"] .me .av { border-radius: 7px; }
+
+/* ============================================================
+   Top bar + search
+   ============================================================ */
+.tgrp { border-radius: 10px; height: 48px; }
+.tbtn { border-radius: 7px; }
+.tbtn svg { transition: scale 0.3s var(--f-ease); }
+.tbtn:hover svg { scale: 1.08; }
+.tct, [data-theme="light"] .tct { background: var(--f-ink); color: var(--f-bg); border-radius: 5px; animation: f-pop 0.4s var(--f-ease) backwards; }
+.tcta.btn { border-radius: 7px; }
+.top-brand { border-radius: 10px; }
+
+.tsearch-f { height: 48px; border-radius: 10px; }
+.tsearch.open .tsearch-f,
+.tsearch-f:focus-within { box-shadow: 0 0 0 1px var(--f-ink), var(--f-shadow-up); }
+[data-theme="dark"] .tsearch.open .tsearch-f,
+[data-theme="dark"] .tsearch-f:focus-within {
+  border-color: transparent;
+  background: linear-gradient(#121418, #121418) padding-box, var(--f-chroma) border-box;
+  box-shadow: 0 18px 40px -22px rgba(120, 170, 255, 0.45);
+}
+html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; }
+.tsearch-k { border-radius: 4px; }
+.tsearch-pop,
+[data-theme="light"] .tsearch-pop {
+  top: calc(100% + 6px);
+  border-radius: var(--r3);
+  background: var(--f-glass2);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--f-line);
+  box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow-up);
+  transform-origin: top center;
+  animation: f-drop 0.26s var(--f-ease) backwards;
+}
+.ts-row, .ts-prod { border-radius: 7px; }
+.ts-cats a { border-radius: 6px !important; }
+
+/* ============================================================
+   Motion helpers
+   ============================================================ */
+@keyframes f-pop { from { opacity: 0; scale: 0.6; } }
+@keyframes f-drop { from { opacity: 0; translate: 0 -6px; scale: 0.98; } }
+@keyframes f-rise { from { opacity: 0; translate: 0 10px; } }
+@keyframes f-fade { from { opacity: 0; } }
+
+/* every little menu, popover and dropdown grows from where it opens */
+.sb-pop, .me-pop, .lang-pop, .digi-select-dropdown, .digi-select-menu, .notif-dropdown, .user-dropdown, .dropdown-menu, [role="menu"], [role="listbox"]:not(.tsearch-pop) {
+  animation: f-drop 0.24s var(--f-ease) backwards;
+}
+/* dialogs and drawers */
+.modal, .v2-modal, .boost-modal, .theme-modal-card, .creator-modal-card { animation: nl-rise-panel 0.4s var(--f-ease) backwards; }
+.cart-drawer { animation: f-slide-in 0.45s var(--f-ease) backwards; }
+@keyframes f-slide-in { from { translate: 30px 0; opacity: 0; } }
+/* toasts */
+.toast, .capy-say, [class*="toast-"] { animation: f-rise 0.35s var(--f-ease) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-swap > *, .tct, .pc-add svg, .tsearch-pop, .sb-pop, .me-pop, .lang-pop, .digi-select-dropdown, .digi-select-menu,
+  .notif-dropdown, .user-dropdown, .dropdown-menu, [role="menu"], [role="listbox"], .modal, .v2-modal,
+  .cart-drawer, .toast, .capy-say { animation: none !important; }
+  .pc, .nv .i, .pc-media > img { transition: none !important; }
+  .btn-primary:hover, .sb-pub:hover { animation: none !important; }
+}

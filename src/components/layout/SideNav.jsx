@@ -5,8 +5,8 @@ import {
   Home, Compass, Trophy, ShoppingBag, Heart, MessageSquare, Bell,
   LayoutDashboard, Plus, Package, Store, Settings, LogOut, ShoppingCart,
   X, ChevronsUpDown, ChevronDown, Crown, Briefcase, Users, Wallet,
+  BarChart3, Receipt, Megaphone, Award, Gift, ArrowUpRight,
 } from 'lucide-react';
-import { CATS, catLabel } from '../market/cats';
 import tx from '../../lib/tx';
 import { useTheme } from '../../context/ThemeContext';
 import { useGamification } from '../../context/GamificationContext';
@@ -189,18 +189,21 @@ export default function SideNav() {
 
   const p = { pathname, search };
   const sp = new URLSearchParams(search);
-  const cat = sp.get('category') || '';
   const tab = sp.get('tab') || '';
-  // Buy / Sell: the menu only shows what you need right now (remembered on this device)
-  const sellHub = ['dashboard', 'products'].includes(findHub(pathname, search)?.id) || pathname.startsWith('/dashboard/upload') || pathname.startsWith('/dashboard/admin');
+  // Buy / Sell: the switch only changes the links below (you stay on the page you are on).
+  // Landing on a seller page lights Sell, landing on a buyer page lights Buy.
+  const role = sp.get('role');
+  const sellPage =
+    /^\/dashboard(\/(analytics|payouts|products|services|promo|badges|referral|upload|admin|subscription|shop))?\/?$/.test(pathname) ||
+    (pathname.startsWith('/dashboard/orders') && role === 'selling');
+  const sellHub = sellPage;
   const mode = prefs.mode === 'sell' ? 'sell' : 'buy';
-  const shown = isAuthenticated ? mode : 'buy';
-  // landing on a seller page switches the menu to Sell (and back), so the page is always in the menu
+  const shown = mode;
   useEffect(() => {
     if (!isAuthenticated) return;
-    const buyHub = ['purchases', 'favorites'].includes(findHub(pathname, search)?.id);
-    if (sellHub && mode !== 'sell') setPrefs({ mode: 'sell' });
-    else if (buyHub && mode !== 'buy') setPrefs({ mode: 'buy' });
+    const buyPage = ['purchases', 'favorites'].includes(findHub(pathname, search)?.id);
+    if (sellPage && mode !== 'sell') setPrefs({ mode: 'sell' });
+    else if (buyPage && mode !== 'buy') setPrefs({ mode: 'buy' });
   }, [pathname, search]); // eslint-disable-line react-hooks/exhaustive-deps
   const collapsed = prefs.collapsed || {};
   const toggleGroup = (id) => setPrefs({ collapsed: { ...collapsed, [id]: !collapsed[id] } });
@@ -255,24 +258,24 @@ export default function SideNav() {
           </button>
         </div>
 
-        {isAuthenticated && (
-          <div className="sb-mode" role="radiogroup" aria-label={sv('sb2.mode')} data-m={mode}>
-            <i className="sb-mode-k" aria-hidden="true" />
-            <button type="button" role="radio" aria-checked={mode === 'buy'} title={sv('sb2.buy')} onClick={() => { setPrefs({ mode: 'buy' }); if (sellHub) navigate('/'); }}>
-              <ShoppingBag size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.buy')}</span>
-            </button>
-            <button type="button" role="radio" aria-checked={mode === 'sell'} title={sv('sb2.sell')} onClick={() => { setPrefs({ mode: 'sell' }); if (!sellHub) navigate('/dashboard'); }}>
-              <Store size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.sell')}</span>
-            </button>
-          </div>
-        )}
+        <div className="sb-mode" role="radiogroup" aria-label={sv('sb2.mode')} data-m={mode}>
+          <i className="sb-mode-k" aria-hidden="true" />
+          <button type="button" role="radio" aria-checked={mode === 'buy'} title={sv('sb2.buy')} onClick={() => setPrefs({ mode: 'buy' })}>
+            <ShoppingBag size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.buy')}</span>
+          </button>
+          <button type="button" role="radio" aria-checked={mode === 'sell'} title={sv('sb2.sell')} onClick={() => setPrefs({ mode: 'sell' })}>
+            <Store size={15} strokeWidth={1.8} aria-hidden="true" /><span>{sv('sb2.sell')}</span>
+          </button>
+        </div>
 
         <nav className="sb-nav">
+          {/* the links slide in from the side of the switch you pressed */}
+          <div key={shown} className={`sb-swap sb-swap-${shown}`}>
           {shown === 'buy' ? (
             <>
               <Group id="market" title={t('nav.marketplace', 'Marketplace')} shut={collapsed.market} {...g}>
                 <Item {...p} to="/" exact icon={Home} label={t('nav.home', 'Home')} />
-                <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} on={pathname === '/marketplace' && !cat && tab !== 'services'} />
+                <Item {...p} to="/marketplace" icon={Compass} label={t('sb.explore', 'Explore')} on={pathname === '/marketplace' && tab !== 'services'} />
                 <Item {...p} to="/marketplace?tab=services" icon={Briefcase} label={tx('Services')} on={pathname === '/marketplace' && tab === 'services'} />
                 <Item {...p} to="/best-sellers" icon={Users} label={tx('Top creators')} />
               </Group>
@@ -285,31 +288,52 @@ export default function SideNav() {
                   <Item {...p} to="/rewards" hub="rewards" icon={Trophy} label={sv('hub.title.rewards')} dot={hasUnclaimedReward || hasNewXp || hasNewBadges} />
                 </Group>
               )}
-
-              <Group id="cats" title={tx('Categories')} shut={collapsed.cats} {...g}>
-                {CATS.map(({ id, icon }) => (
-                  <Item key={id} {...p} to={`/marketplace?category=${id}`} icon={icon} label={catLabel(t, id)} on={pathname === '/marketplace' && cat === id} />
-                ))}
-              </Group>
             </>
-          ) : (
+          ) : isAuthenticated ? (
             <>
               <Link to="/dashboard/upload" className="sb-pub" title={tx('Publish a product')}>
                 <Plus size={17} strokeWidth={2.2} aria-hidden="true" />
                 <span className="lb">{tx('Publish a product')}</span>
               </Link>
-              <Group id="creator" title={tx('My shop')} shut={collapsed.creator} {...g}>
-                <Item {...p} to="/dashboard" exact on={pathname === '/dashboard' || pathname === '/dashboard/analytics'} icon={LayoutDashboard} label={sv('hub.title.dashboard')} />
-                <Item {...p} to="/dashboard/products" hub="products" icon={Package} label={sv('hub.title.products')} />
-                <Item {...p} to="/dashboard/payouts" icon={Wallet} label={tx('Payouts')} />
+              <Group id="sov" title={tx('Overview')} shut={collapsed.sov} {...g}>
+                <Item {...p} to="/dashboard" exact icon={LayoutDashboard} label={sv('hub.title.dashboard')} />
+                <Item {...p} to="/dashboard/analytics" icon={BarChart3} label={tx('Analytics')} />
+              </Group>
+              <Group id="ssell" title={tx('Sales')} shut={collapsed.ssell} {...g}>
+                <Item {...p} to="/dashboard/products" icon={Package} label={tx('My products')} on={pathname === '/dashboard/products'} />
+                <Item {...p} to="/dashboard/services" icon={Briefcase} label={tx('My services')} />
+                <Item {...p} to="/dashboard/orders?role=selling" icon={Receipt} label={tx('Orders')} on={pathname.startsWith('/dashboard/orders') && role === 'selling'} />
+                <Item {...p} to="/dashboard/promo" icon={Megaphone} label={tx('Promotions')} />
                 <Item {...p} to="/dashboard/messages" icon={MessageSquare} label={t('nav.messages', 'Messages')} count={unread} />
+              </Group>
+              <Group id="smoney" title={tx('Money')} shut={collapsed.smoney} {...g}>
+                <Item {...p} to="/dashboard/payouts" icon={Wallet} label={tx('Withdraw money')} />
+                <Item {...p} to="/dashboard/subscription" icon={Crown} label={tx('My plan')} />
+              </Group>
+              <Group id="sshop" title={tx('My shop')} shut={collapsed.sshop} {...g}>
                 {profile?.username && (
                   <Item {...p} to={`/creator/${profile.username}`} icon={Store} label={tx('See my shop')} />
                 )}
+                <Item {...p} to="/dashboard/badges" icon={Award} label={tx('Badges')} dot={hasNewBadges} />
+                <Item {...p} to="/dashboard/referral" icon={Gift} label={tx('Invite creators')} />
                 {isAdmin && <Item {...p} to="/dashboard/admin" icon={ShieldAlert} label={sv('nav.admin')} />}
               </Group>
             </>
+          ) : (
+            <div className="sb-guest">
+              <CapyMark className="sb-guest-mark" />
+              <b>{tx('Open your shop')}</b>
+              <p>{tx('Sell your presets, LUTs and templates. Free to start, you keep 95% of each sale.')}</p>
+              <ul>
+                <li><Plus size={14} aria-hidden="true" />{tx('Publish in two minutes')}</li>
+                <li><BarChart3 size={14} aria-hidden="true" />{tx('See your sales live')}</li>
+                <li><Wallet size={14} aria-hidden="true" />{tx('Withdraw whenever you want')}</li>
+              </ul>
+              <Link to="/login" className="btn btn-primary sb-guest-cta">{tx('Open my shop')}</Link>
+              <Link to="/sell" className="sb-guest-more">{tx('How it works')}<ArrowUpRight size={14} aria-hidden="true" /></Link>
+            </div>
           )}
+          </div>
         </nav>
 
         <div className="sb-foot">
@@ -323,15 +347,6 @@ export default function SideNav() {
               {t('app.installTitle', 'Install the Nothi app')}
             </button>
           )}
-          {/* guests: one small card to start selling (the plans are behind the name) */}
-          {!isAuthenticated ? (
-            <div className="team-card">
-              <b><CapyMark />{t('sb.sellTitle', 'Sell on Nothi')}</b>
-              <p>{t('sb.sellText', 'Open your shop in a minute and sell your presets, LUTs and templates.')}</p>
-              <Link className="tlink" to="/login">{t('sb.sellLink', 'Start selling')} →</Link>
-            </div>
-          ) : null}
-
           {isAuthenticated ? (
             <div className="me-wrap" ref={meRef}>
               <div className="me">
