@@ -31,8 +31,8 @@ export function ThemeProvider({ children }) {
       }
     }
     const stored = localStorage.getItem('digilab-guest-theme');
-    // light by default for everyone who has not picked a theme
-    return stored === 'dim' ? 'dark' : (stored || 'light');
+    // dark (night) by default for everyone who has not picked a theme
+    return stored === 'dim' ? 'dark' : (stored || 'dark');
   });
 
   // Old "my colours" theme no longer exists

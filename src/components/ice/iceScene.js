@@ -611,14 +611,14 @@ export function startIce(opts) {
       x: [0.75, 0.35, 1],
     },
     ice: {
-      // dark = brushed metal: graphite smoke, silver light, no colour
-      a: [0.78, 0.8, 0.84],
-      b: [0.55, 0.57, 0.6],
-      w: [0.94, 0.95, 0.97],
-      s0: [0.039, 0.039, 0.043],
-      s1: [0.14, 0.14, 0.15],
-      n: [1, 1, 1.03],
-      x: [0.85, 0.87, 0.9],
+      // dark = night: black, with light blue smoke
+      a: [0.56, 0.8, 0.95],
+      b: [0.36, 0.6, 0.84],
+      w: [0.9, 0.96, 1],
+      s0: [0.004, 0.005, 0.008],
+      s1: [0.09, 0.19, 0.29],
+      n: [0.95, 1.02, 1.1],
+      x: [0.6, 0.82, 1],
     },
     lime: {
       a: [0.78, 0.9, 0.22],
@@ -737,8 +737,8 @@ export function startIce(opts) {
       " vec2 q=vec2(fbm(p+vec2(0.,tm)),fbm(p+vec2(5.2,1.3)-tm));vec2 r=vec2(fbm(p+3.*q+vec2(1.7,9.2)+tm*.6),fbm(p+3.*q+vec2(8.3,2.8)-tm*.4));float f=fbm(p+3.*r);",
       " float smoke=smoothstep(.3,.95,f)*(.55+.45*q.x);float gw=(.36+.04*sin(vU.y*5.+tm*8.))*g;float gap=smoothstep(gw-.1,gw+.06,ad);float cm=smoothstep(.9,.05,length((vU-vec2(.5,.5))*vec2(ar*.7,1.05)));smoke*=mix(.08+1.45*cm,1.,g);smoke*=mix(1.,gap,g);smoke*=1.+1.4*g*smoothstep(.24,.48,ad);float wisps=pow(smoothstep(.55,.9,f),3.);",
       " float nearOrb=smoothstep(.75,.0,length((vU-vec2(.74,.52))*vec2(ar*.8,1.)));",
-      " vec3 sm=mix(vec3(.2,.2,.21),vec3(.5,.65,.84),lt);vec3 tint=mix(sm,sm*cN,nearOrb*(1.-lt));vec3 c=mix(s0,tint,smoke*(.75+.35*nearOrb))+mix(cA,cX,nearOrb)*wisps*.05;c*=mix(.7+.3*smoothstep(1.2,.2,length(vU-vec2(.72,.52))),1.,lt);",
-      " c+=mix(vec3(.55,.62,.7)*.35,vec3(1.,1.,1.),lt)*wisps*mix(.3,.5,lt);c=mix(c,vec3(.97,.98,1.),lt*smoothstep(.62,.8,f)*smoothstep(.4,.9,q.y)*.18);",
+      " vec3 sm=mix(vec3(.5,.76,.96),vec3(.5,.65,.84),lt);vec3 tint=mix(sm,sm*cN,nearOrb*(1.-lt));vec3 c=mix(s0,tint,smoke*(.75+.35*nearOrb))+mix(cA,cX,nearOrb)*wisps*.05;c*=mix(.7+.3*smoothstep(1.2,.2,length(vU-vec2(.72,.52))),1.,lt);",
+      " c+=mix(vec3(.56,.8,.98)*.4,vec3(1.,1.,1.),lt)*wisps*mix(.3,.5,lt);c=mix(c,vec3(.97,.98,1.),lt*smoothstep(.62,.8,f)*smoothstep(.4,.9,q.y)*.18);",
       " float tl=smoothstep(.85,.0,length((vU-vec2(.08,.95))*vec2(ar*.75,1.)))*(1.-smoothstep(.0,1.1,sy))*lt;c=mix(c,vec3(.6,.76,.9),tl*(.3+.7*smoothstep(.25,.85,f))*.2);",
       /* dark: a slow rainbow sheen on the edges of the smoke, like light through a prism */
       " vec3 hu=.5+.5*cos(6.2831*(vU.x*.7+vU.y*.45+q.x*.6+tm*1.2+vec3(0.,.33,.67)));c+=hu*(wisps*.3+smoke*.05)*chr*(1.-lt);",

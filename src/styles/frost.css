@@ -45,6 +45,9 @@
   --r2: 10px;
   --r3: 14px;
   --f-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --f-pill: #FFFFFF;
+  --f-pill-h: #F3F7FA;
+  --f-pill-t: #0D1B26;
 
   --ice: var(--f-blue);
   --ice2: #3F8CC8;
@@ -72,52 +75,55 @@
   --radius-xl: 14px;
 }
 
-/* ── dark: metal ── */
+/* ── dark: night — black, white pills, one light blue ── */
 [data-theme="dark"],
 .dark {
-  --f-bg: #0A0A0B;
-  --f-ink: #F1F2F4;
-  --f-ink2: #A4A8AF;
-  --f-ink3: #7C8189;
-  --f-line: rgba(255, 255, 255, 0.075);
-  --f-line2: rgba(255, 255, 255, 0.15);
-  --f-glass: linear-gradient(180deg, rgba(30, 31, 34, 0.72), rgba(18, 18, 20, 0.6));
-  --f-glass2: rgba(20, 20, 22, 0.9);
+  --f-bg: #000000;
+  --f-ink: #FFFFFF;
+  --f-ink2: #B4B8BE;
+  --f-ink3: #8E8E8E;
+  --f-line: rgba(255, 255, 255, 0.08);
+  --f-line2: rgba(255, 255, 255, 0.16);
+  --f-glass: rgba(18, 19, 21, 0.72);
+  --f-glass2: rgba(16, 17, 19, 0.9);
   --f-glass-b: rgba(255, 255, 255, 0.08);
-  --f-edge: rgba(255, 255, 255, 0.09);
-  --f-tile: linear-gradient(180deg, #17181B 0%, #111214 100%);
-  --f-tile2: #1C1D20;
-  --f-field: rgba(255, 255, 255, 0.035);
+  --f-edge: rgba(255, 255, 255, 0.06);
+  --f-tile: #0E0F11;
+  --f-tile2: #18191C;
+  --f-field: #121315;
   --f-hover: rgba(255, 255, 255, 0.06);
-  --f-blue: #C9CED6;
-  --f-blue-d: #E3E6EA;
-  --f-blue-s: rgba(255, 255, 255, 0.09);
-  --f-on: linear-gradient(180deg, #F4F5F7 0%, #C5C9CF 50%, #E3E5E8 100%);
-  --f-on-c: #D5D8DD;
-  --f-on-t: #0A0A0B;
-  --f-btn: linear-gradient(180deg, #FAFBFC 0%, #D9DCE0 46%, #BCC1C8 54%, #E6E8EB 100%);
-  --f-btn-h: linear-gradient(180deg, #FFFFFF 0%, #E6E8EB 46%, #CBCFD5 54%, #F2F3F5 100%);
-  --f-btn-t: #0A0A0B;
-  --f-btn-b: rgba(255, 255, 255, 0.5);
-  --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 0, 0, 0.25), 0 12px 26px -14px rgba(0, 0, 0, 0.9);
+  --f-blue: #8FCBF2;
+  --f-blue-d: #B8DFF8;
+  --f-blue-s: rgba(143, 203, 242, 0.14);
+  --f-on: #FFFFFF;
+  --f-on-c: #FFFFFF;
+  --f-on-t: #000000;
+  --f-btn: #FFFFFF;
+  --f-btn-h: #FFFFFF;
+  --f-btn-t: #000000;
+  --f-btn-b: #FFFFFF;
+  --f-btn-sh: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 22px rgba(255, 255, 255, 0.22);
+  --f-pill: #28282A;
+  --f-pill-h: #323234;
+  --f-pill-t: #C8C8C8;
   --f-shadow: 0 18px 38px -24px rgba(0, 0, 0, 0.95);
   --f-shadow-up: 0 30px 56px -26px rgba(0, 0, 0, 1);
-  --f-chroma: linear-gradient(160deg, #FFFFFF 0%, #8E939B 35%, #E2E4E8 55%, #6E737B 80%, #C4C8CE 100%);
-  --f-title: linear-gradient(180deg, #FFFFFF 0%, #DADDE1 45%, #8F949B 52%, #E4E6E9 100%);
+  --f-chroma: linear-gradient(#8FCBF2, #8FCBF2);
+  --f-title: linear-gradient(#FFFFFF, #FFFFFF);
 
-  --ice: #C9CED6;
-  --ice2: #E3E6EA;
+  --ice: #8FCBF2;
+  --ice2: #B8DFF8;
   --ice-P: 255, 255, 255;
-  --ice-A: 201, 206, 214;
+  --ice-A: 143, 203, 242;
   --ice-grad: var(--f-title);
   --color-bg: var(--f-bg);
-  --color-bg-card: #141517;
-  --color-bg-secondary: #111214;
-  --color-bg-tertiary: #1B1C1F;
-  --color-accent: #E6E8EB;
+  --color-bg-card: #0E0F11;
+  --color-bg-secondary: #0B0C0D;
+  --color-bg-tertiary: #18191C;
+  --color-accent: #FFFFFF;
   --color-accent-hover: #FFFFFF;
-  --color-accent-text: #0A0A0B;
-  --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.18);
+  --color-accent-text: #000000;
+  --focus-ring: 0 0 0 3px rgba(143, 203, 242, 0.35);
 }
 html.mono {
   --f-bg: #000000;
@@ -506,3 +512,50 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+
+/* ============================================================
+   v5 — NIGHT: pills everywhere, white glowing call to action,
+   graphite secondary pills, black page with light blue smoke.
+   ============================================================ */
+.btn, .btn-pill, .tcta.btn { border-radius: 999px; }
+[data-theme="dark"] .btn-primary:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 30px rgba(255, 255, 255, 0.36), 0 0 56px rgba(143, 203, 242, 0.18); translate: 0 -2px; }
+[data-theme="dark"] .btn-outline,
+[data-theme="dark"] .btn-secondary,
+.btn-night {
+  background: var(--f-pill);
+  border: 1px solid transparent;
+  color: var(--f-pill-t);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  transition: background-color 0.35s, color 0.35s, translate 0.45s var(--f-ease), box-shadow 0.45s;
+}
+[data-theme="dark"] .btn-outline:hover,
+[data-theme="dark"] .btn-secondary:hover,
+.btn-night:hover { background: var(--f-pill-h); color: var(--f-ink); border-color: transparent; translate: 0 -1px; }
+[data-theme="light"] .btn-night { border: 1px solid var(--f-line2); }
+
+/* the page itself: plain black, the smoke does the rest */
+[data-theme="dark"] body::before, [data-theme="dark"] body::after { display: none; }
+[data-theme="dark"] ::selection { background: #8FCBF2; color: #000000; }
+
+/* left menu */
+[data-theme="dark"] .sb {
+  background: rgba(10, 10, 11, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.95);
+}
+[data-theme="dark"] .sb::before { background: none; }
+[data-theme="dark"] .nv[aria-current="page"] { background: var(--f-pill); border-color: transparent; box-shadow: none; }
+[data-theme="dark"] .nv[aria-current="page"] .i { color: var(--f-blue); }
+.nv { border-radius: 999px; }
+.sb-mode, [data-theme="light"] .sb-mode { border-radius: 999px; }
+.sb-mode-k { border-radius: 999px; }
+[data-theme="dark"] .sb-mode-k { background: #FFFFFF; border: 0; box-shadow: 0 0 16px rgba(255, 255, 255, 0.18); }
+[data-theme="dark"] .sb-mode button[aria-checked="true"] { color: #000000; }
+
+/* top bar: round logo, pill groups */
+.top-brand, .tgrp, .tsearch-f { border-radius: 999px; }
+.tbtn { border-radius: 50%; }
+[data-theme="dark"] .tcta.btn-primary { background: var(--f-pill); border-color: transparent; color: var(--f-pill-t); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); }
+[data-theme="dark"] .tcta.btn-primary:hover { background: var(--f-pill-h); color: #FFFFFF; box-shadow: none; }
+[data-theme="dark"] .tct { color: #000000; }
