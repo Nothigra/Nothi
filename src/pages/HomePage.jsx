@@ -1,19 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowRight, Star, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Star, ShieldCheck, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 import { queryPublicProducts, getMarketStats } from '../api/productApi';
 import ProductCard from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/market/ProductRail';
+import { CATS, catLabel } from '../components/market/cats';
 import { ServiceCard } from './v2/ServicesPages';
 import { listServices } from '../api/v2Api';
 import { getTopSellers } from '../api/leaderboardApi';
 import tx from '../lib/tx';
-import HeroScene from '../components/market/HeroScene';
-import { NiSearch, NiProducts, NiCreators, NiWallet } from '../components/icons/NothiIcons';
+import { NiSearch } from '../components/icons/NothiIcons';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 import './HomePage.css';
+
+// each category wears its After Effects label colour
+const LABEL = {
+  transitions: 'aqua', luts: 'peach', sfx: 'lavender', effects: 'pink', overlays: 'seafoam', templates: 'yellow',
+  packs: 'sandstone', projects: 'orange', scripts: 'cyan', plugins: 'fuchsia', extensions: 'blue',
+};
+const POPULAR_SEARCHES = ['Glitch transitions', 'Cinematic LUTs', 'Whoosh SFX', 'Lower thirds', 'Film grain'];
 
 /* a block of items with its title and a link to all of them */
 function Shelf({ title, sub, to, all = tx('See all'), className = '', children }) {
@@ -31,46 +39,18 @@ function Shelf({ title, sub, to, all = tx('See all'), className = '', children }
   );
 }
 
-const products = (items, n = 8) => (
+const grid = (items, n = 8) => (
   <div className="pgrid">
     {items ? items.slice(0, n).map((p) => <ProductCard key={p.id} product={p} />) : Array.from({ length: n }, (_, i) => <CardSkeleton key={i} />)}
   </div>
 );
 
-/* a number that counts up once, when it comes on screen */
-function CountUp({ to, decimals = 0, suffix = '', i = 0 }) {
-  const ref = useRef(null);
-  const [v, setV] = useState(0);
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !to || still) return undefined;
-    let raf = 0; let timer = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const dur = 1500 + i * 80;
-      timer = setTimeout(() => {
-        const t0 = performance.now();
-        const step = (now) => {
-          const k = Math.min(1, (now - t0) / dur);
-          setV(to * (1 - (1 - k) ** 3)); // ease out cubic
-          if (k < 1) raf = requestAnimationFrame(step);
-        };
-        raf = requestAnimationFrame(step);
-      }, 480 + i * 90);
-    }, { threshold: 0.25 });
-    io.observe(el);
-    return () => { io.disconnect(); clearTimeout(timer); cancelAnimationFrame(raf); };
-  }, [to, i, still]);
-  return <b ref={ref}>{(still ? to : v).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}</b>;
-}
-
 /**
- * Home: one big box (title, two actions, search, the numbers),
- * then the shop — most popular products, most popular services, newest — and the way to all of it.
+ * Home: a short frosted hero (search, two actions, the week's top product),
+ * the categories, then trending, services, newest, free, creators and selling on Nothi.
  */
 export default function HomePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated, isMockMode, isLoading } = useAuth();
   const [data, setData] = useState(null);
@@ -83,8 +63,8 @@ export default function HomePage() {
     if (isLoading) return undefined;
     let alive = true;
     const get = (opts) => queryPublicProducts(opts, isMockMode).then((r) => r.items || []);
-    Promise.all([get({ sort: 'popular', limit: 8 }), get({ sort: 'newest', limit: 8 })])
-      .then(([popular, fresh]) => { if (alive) setData({ popular, fresh }); });
+    Promise.all([get({ sort: 'popular', limit: 9 }), get({ sort: 'newest', limit: 8 }), get({ free: true, sort: 'popular', limit: 4 })])
+      .then(([popular, fresh, free]) => { if (alive) setData({ popular, fresh, free }); });
     getTopSellers(false, isMockMode).then((l) => { if (alive) setCreators(l || []); }).catch(() => {});
     getMarketStats(isMockMode).then((st) => { if (alive) setStats(st); });
     listServices().then((l) => { if (alive) setServices(l || []); }).catch(() => { if (alive) setServices([]); });
@@ -93,7 +73,7 @@ export default function HomePage() {
 
   // the hero's search replaces the one of the top bar while it is on screen
   useEffect(() => {
-    const el = document.querySelector('.h5-search');
+    const el = document.querySelector('.hx-search');
     const root = document.documentElement;
     if (!el || !('IntersectionObserver' in window)) return undefined;
     const io = new IntersectionObserver(([e]) => root.classList.toggle('hero-search-on', e.isIntersecting), { rootMargin: '-70px 0px 0px 0px' });
@@ -101,74 +81,63 @@ export default function HomePage() {
     return () => { io.disconnect(); root.classList.remove('hero-search-on'); };
   }, []);
 
-  const search = (e) => {
-    e.preventDefault();
-    const s = q.trim();
-    navigate(s ? `/marketplace?q=${encodeURIComponent(s)}` : '/marketplace');
-  };
-
-  const faces = creators.slice(0, 3);
-  const nums = [
-    { icon: NiProducts, to: stats?.products, label: tx('Products') },
-    { icon: NiCreators, to: stats?.creators, label: tx('Creators') },
-    { icon: Star, to: stats?.votes ? stats.rating : 0, decimals: 1, suffix: '/5', label: tx('Average rating') },
-    { icon: NiWallet, to: 95, suffix: '%', label: tx('Of each sale goes to the creator') },
-  ];
+  const go = (s) => navigate(s ? `/marketplace?q=${encodeURIComponent(s)}` : '/marketplace');
+  const top = data?.popular?.[0];
 
   return (
-    <div className="mk-page home5">
-      <section className="h5">
-        <HeroScene />
-        <div className="h5-in">
-          {faces.length > 0 && stats?.creators > 0 && (
-            <Link to="/best-sellers" className="h5-trust a-in" style={{ '--d': '0.05s' }}>
-              {faces.map((c, i) => (
-                <span key={c.id || c.username} className={`h5-ring r${i}`}>
-                  <span>{c.avatar_url ? <img src={c.avatar_url} alt="" /> : (c.username || '?').charAt(0).toUpperCase()}</span>
-                </span>
-              ))}
-              <span className="h5-trust-t">{tx(stats.creators === 1 ? '1 creator sells here' : '{{n}} creators sell here', { n: stats.creators.toLocaleString() })}</span>
-            </Link>
-          )}
-          <h1>
-            <span className="h5-l" style={{ '--d': '0.12s' }}>{tx('Assets for video editors,')}</span>
-            <span className="h5-l" style={{ '--d': '0.3s' }}>{tx('made by video editors')}</span>
-          </h1>
-          <p className="h5-p a-in" style={{ '--d': '0.28s' }}>{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
-          <div className="h5-cta a-in" style={{ '--d': '0.4s' }}>
-            <Link to="/marketplace" className="btn btn-primary btn-lg">{tx('Browse the marketplace')}</Link>
-            <Link to={isAuthenticated ? '/dashboard/upload' : '/login'} className="btn btn-night btn-lg">{isAuthenticated ? tx('Publish a product') : tx('Open my shop')}</Link>
-          </div>
-          <form className="h5-search a-in" style={{ '--d': '0.48s' }} role="search" onSubmit={search}>
+    <div className="mk-page home6">
+      <section className="hx">
+        <div className="hx-text">
+          <h1 className="hx-in" style={{ '--d': '0.05s' }}>{tx('Assets for video editors, made by video editors')}</h1>
+          <p className="hx-in" style={{ '--d': '0.12s' }}>{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
+          <form className="hx-search hx-in" style={{ '--d': '0.18s' }} role="search" onSubmit={(e) => { e.preventDefault(); go(q.trim()); }}>
             <NiSearch size={20} aria-hidden="true" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={tx('Search a preset, a LUT, a sound…')}
-              aria-label={tx('Search')}
-              enterKeyHint="search"
-            />
-            <button type="submit">{tx('Search')}</button>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search a preset, a LUT, a sound…')} aria-label={tx('Search')} enterKeyHint="search" />
+            <button type="submit" className="btn btn-primary">{tx('Search')}</button>
           </form>
+          <div className="hx-pop hx-in" style={{ '--d': '0.24s' }}>
+            <span>{tx('Popular:')}</span>
+            {POPULAR_SEARCHES.map((s) => <button key={s} type="button" onClick={() => go(s)}>{s}</button>)}
+          </div>
+          <div className="hx-cta hx-in" style={{ '--d': '0.3s' }}>
+            <Link to="/marketplace" className="btn btn-primary">{tx('Browse the marketplace')}</Link>
+            <Link to={isAuthenticated ? '/dashboard/upload' : '/login'} className="btn btn-secondary">{isAuthenticated ? tx('Publish a product') : tx('Open my shop')}</Link>
+          </div>
+          {stats && (
+            <ul className="hx-proof hx-in" style={{ '--d': '0.36s' }}>
+              <li><b className="f-mono">{stats.products}</b> {tx('products')}</li>
+              <li><b className="f-mono">{stats.creators}</b> {tx('creators')}</li>
+              {stats.votes > 0 && <li><Star size={14} strokeWidth={2} aria-hidden="true" /><b className="f-mono">{stats.rating.toFixed(1)}</b>/5</li>}
+              <li><ShieldCheck size={14} strokeWidth={2} aria-hidden="true" />{tx('Stripe payment')}</li>
+              <li><Download size={14} strokeWidth={2} aria-hidden="true" />{tx('Instant download')}</li>
+            </ul>
+          )}
+        </div>
+        <div className="hx-pick hx-in" style={{ '--d': '0.2s' }}>
+          <span className="hx-pick-l">{tx('Most popular this week')}</span>
+          {top ? <ProductCard product={top} /> : <CardSkeleton />}
         </div>
       </section>
-      <ul className="h5-stats" aria-label={tx('Nothi in numbers')}>
-        {nums.map(({ icon: Icon, to, decimals, suffix, label }, i) => (
-          <li key={label} className="a-in" style={{ '--d': `${0.5 + i * 0.08}s` }}>
-            <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
-            {to ? <CountUp to={to} decimals={decimals} suffix={suffix} i={i} /> : <b>—</b>}
-            <span>{label}</span>
-          </li>
-        ))}
-      </ul>
 
-      <Shelf title={tx('Most popular products')} sub={tx('What editors are buying this week.')} to="/marketplace?sort=popular">
-        {products(data?.popular)}
+      <nav className="cats6" aria-label={tx('Categories')} data-reveal>
+        {CATS.map(({ id, icon: Icon }) => (
+          <Link key={id} to={`/marketplace?category=${id}`} className="cat6" style={{ '--lbl': `var(--lbl-${LABEL[id]})` }}>
+            <span className="cat6-i"><Icon size={20} aria-hidden="true" /></span>
+            <span>{catLabel(t, id)}</span>
+          </Link>
+        ))}
+        <Link to="/marketplace?tab=services" className="cat6" style={{ '--lbl': 'var(--lbl-green)' }}>
+          <span className="cat6-i"><Star size={18} strokeWidth={1.8} aria-hidden="true" /></span>
+          <span>{tx('Services')}</span>
+        </Link>
+      </nav>
+
+      <Shelf title={tx('Trending this week')} sub={tx('What editors are buying right now.')} to="/marketplace?sort=popular">
+        {grid(data?.popular?.slice(1))}
       </Shelf>
 
       {services?.length !== 0 && (
-        <Shelf className="svc-shelf" title={tx('Most popular services')} sub={tx('Editing, motion, colour or sound: creators do it for you. You pay once the job is delivered.')} to="/marketplace?tab=services" all={tx('See all services')}>
+        <Shelf className="svc-shelf" title={tx('Hire a creator')} sub={tx('Editing, motion, colour or sound, done for you. You pay once the job is delivered.')} to="/marketplace?tab=services" all={tx('See all services')}>
           <div className="svc-grid">
             {services ? services.slice(0, 4).map((svc) => <ServiceCard key={svc.id} svc={svc} />) : [0, 1, 2, 3].map((i) => <div key={i} className="svc-card skeleton" style={{ height: 280 }} />)}
           </div>
@@ -176,13 +145,39 @@ export default function HomePage() {
       )}
 
       <Shelf title={tx('Newest')} sub={tx('Just published by the creators.')} to="/marketplace?sort=newest">
-        {products(data?.fresh)}
+        {grid(data?.fresh)}
       </Shelf>
 
-      <section className="h5-end" data-reveal>
-        <h2>{tx('Everything else is in the marketplace')}</h2>
-        <p><ShieldCheck size={16} strokeWidth={1.9} aria-hidden="true" />{tx('Secure payment by Stripe, instant download')}</p>
-        <Link to="/marketplace" className="btn btn-primary btn-lg">{tx('See the whole marketplace')}<ArrowRight size={17} strokeWidth={2} aria-hidden="true" /></Link>
+      {data?.free?.length > 0 && (
+        <Shelf title={tx('Free to download')} sub={tx('Try a creator before you buy from them.')} to="/marketplace?price=free">
+          {grid(data.free, 4)}
+        </Shelf>
+      )}
+
+      {creators.length > 0 && (
+        <Shelf title={tx('Top creators')} sub={tx('The shops editors buy from the most.')} to="/best-sellers">
+          <div className="crs6">
+            {creators.slice(0, 6).map((c, i) => (
+              <Link key={c.id || c.username} to={`/creator/${c.username}`} className="cr6">
+                <span className="cr6-av">{c.avatar_url ? <img src={c.avatar_url} alt="" /> : (c.username || '?').charAt(0).toUpperCase()}</span>
+                <b>{c.username}</b>
+                <small>{c.products_count ? tx('{{n}} products', { n: c.products_count }) : tx('Creator on Nothi')}</small>
+                <span className="cr6-rank f-mono">#{c.rank || i + 1}</span>
+              </Link>
+            ))}
+          </div>
+        </Shelf>
+      )}
+
+      <section className="sell6" data-reveal>
+        <div>
+          <h2>{tx('Sell your presets on Nothi')}</h2>
+          <p>{tx('Open a shop in a few minutes. You keep 95% of every sale, paid out with Stripe.')}</p>
+        </div>
+        <div className="sell6-cta">
+          <Link to={isAuthenticated ? '/dashboard/upload' : '/login'} className="btn btn-primary">{tx('Open my shop')}</Link>
+          <Link to="/marketplace" className="btn btn-secondary">{tx('See the whole marketplace')}</Link>
+        </div>
       </section>
     </div>
   );

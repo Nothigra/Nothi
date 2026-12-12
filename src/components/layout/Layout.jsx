@@ -5,7 +5,6 @@ import SideNav from './SideNav';
 import Footer from './Footer';
 import QuickLook from '../market/QuickLook';
 import CartDrawer from '../cart/CartDrawer';
-import IceBackdrop from '../ice/IceBackdrop';
 import useMotion, { useReveal } from '../../lib/useMotion';
 
 export default function Layout() {
@@ -33,7 +32,6 @@ export default function Layout() {
 
   return (
     <div className={`app-col${pathname === '/sell' ? ' is-home' : ''}`}>
-      <IceBackdrop />
       <SideNav />
       <main ref={mainRef} className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>
         {/* the page animates in once its code is loaded (inside Suspense),

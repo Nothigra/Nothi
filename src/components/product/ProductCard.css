@@ -373,3 +373,27 @@
 .pc-by, .pc-add { position: relative; z-index: 2; }
 .pc-title:focus-visible { outline: none; }
 .pc:has(.pc-title:focus-visible) { box-shadow: 0 0 0 2px var(--f-blue, #2A78B8), var(--f-shadow-up, none); }
+
+/* ---------- studio ---------- */
+.pc, [data-theme="light"] .pc, [data-theme="dark"] .pc {
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--f-line), var(--f-shadow);
+}
+@media (hover: hover) {
+  .pc:hover { box-shadow: 0 0 0 1px var(--f-line2), var(--f-shadow-up); }
+}
+.pc-media { aspect-ratio: 16 / 9; border-radius: 12px; }
+.pc-price b { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.pc-add { border-radius: 50%; }
+[data-theme="dark"] .pc-add.on { background: var(--f-blue-s); color: var(--f-blue); }
+/* software marks: small frosted labels, no more ice or metal */
+.pc-sw i, [data-theme="dark"] .pc-sw i {
+  font: 650 11px/1 var(--font-mono);
+  color: #FFFFFF;
+  background: rgba(20, 20, 19, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.pc-sw i::after, [data-theme="dark"] .pc-sw i::after { content: none; }
+.pc-flag.sale, [data-theme="dark"] .pc-flag.sale { color: #FFFFFF; background: var(--f-blue); }
