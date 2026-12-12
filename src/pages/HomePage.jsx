@@ -9,6 +9,7 @@ import { ServiceCard } from './v2/ServicesPages';
 import { listServices } from '../api/v2Api';
 import { getTopSellers } from '../api/leaderboardApi';
 import tx from '../lib/tx';
+import HeroScene from '../components/market/HeroScene';
 import { NiSearch, NiProducts, NiCreators, NiWallet } from '../components/icons/NothiIcons';
 import '../components/market/market.css';
 import './MarketplacePage.css';
@@ -117,6 +118,7 @@ export default function HomePage() {
   return (
     <div className="mk-page home5">
       <section className="h5">
+        <HeroScene />
         <div className="h5-in">
           {faces.length > 0 && stats?.creators > 0 && (
             <Link to="/best-sellers" className="h5-trust a-in" style={{ '--d': '0.05s' }}>
@@ -150,16 +152,16 @@ export default function HomePage() {
             <button type="submit">{tx('Search')}</button>
           </form>
         </div>
-        <ul className="h5-stats" aria-label={tx('Nothi in numbers')}>
-          {nums.map(({ icon: Icon, to, decimals, suffix, label }, i) => (
-            <li key={label} className="a-in" style={{ '--d': `${0.5 + i * 0.08}s` }}>
-              <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
-              {to ? <CountUp to={to} decimals={decimals} suffix={suffix} i={i} /> : <b>—</b>}
-              <span>{label}</span>
-            </li>
-          ))}
-        </ul>
       </section>
+      <ul className="h5-stats" aria-label={tx('Nothi in numbers')}>
+        {nums.map(({ icon: Icon, to, decimals, suffix, label }, i) => (
+          <li key={label} className="a-in" style={{ '--d': `${0.5 + i * 0.08}s` }}>
+            <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
+            {to ? <CountUp to={to} decimals={decimals} suffix={suffix} i={i} /> : <b>—</b>}
+            <span>{label}</span>
+          </li>
+        ))}
+      </ul>
 
       <Shelf title={tx('Most popular products')} sub={tx('What editors are buying this week.')} to="/marketplace?sort=popular">
         {products(data?.popular)}

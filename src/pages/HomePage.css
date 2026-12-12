@@ -4,41 +4,38 @@
    ============================================================ */
 .home5 { padding-top: 8px; }
 
-/* ---------- the big box ---------- */
+/* ---------- the hero: a blue sky of digits over a dark hill ---------- */
 .h5 {
+  /* the scene is a night picture in both themes: its text and buttons stay light on dark */
+  --H: clamp(540px, 66vh, 600px);
+  --f-ink: #FFFFFF;
+  --f-ink2: #D0D0D0;
+  --f-ink3: #9AA3AD;
+  --f-line2: rgba(255, 255, 255, 0.16);
+  --f-blue: #8FCBF2;
+  --f-blue-s: rgba(143, 203, 242, 0.2);
+  --f-btn: #FFFFFF;
+  --f-btn-h: #FFFFFF;
+  --f-btn-t: #000000;
+  --f-btn-b: #FFFFFF;
+  --f-btn-sh: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 22px rgba(255, 255, 255, 0.32), 0 0 44px rgba(255, 255, 255, 0.12);
+  --f-pill: #28282A;
+  --f-pill-h: #323234;
+  --f-pill-t: #C8C8C8;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 48px;
-  min-height: min(760px, calc(100svh - 112px));
-  margin-bottom: 72px;
-  padding: clamp(40px, 7vh, 88px) clamp(20px, 4vw, 56px) clamp(28px, 4vh, 40px);
+  min-height: var(--H);
+  margin-bottom: 40px;
+  padding: calc(var(--H) * 0.09) clamp(20px, 4vw, 56px) 40px;
   border-radius: 28px;
-  border: 1px solid var(--f-line2);
-  background: rgba(0, 0, 0, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  background: #000000;
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
   overflow: hidden;
   isolation: isolate;
+  color-scheme: dark;
 }
-/* a light blue haze from the bottom of the box, under the smoke */
-.h5::before {
-  content: "";
-  position: absolute;
-  inset: auto -10% -40% -10%;
-  height: 70%;
-  z-index: -1;
-  background: radial-gradient(50% 60% at 50% 100%, rgba(143, 203, 242, 0.16), transparent 70%);
-  pointer-events: none;
-}
-[data-theme="light"] .h5 {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.34));
-  border-color: rgba(255, 255, 255, 0.9);
-  box-shadow: inset 0 1px 0 #FFFFFF, 0 0 0 1px rgba(16, 52, 82, 0.06), 0 40px 80px -40px rgba(16, 52, 82, 0.45);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-[data-theme="light"] .h5::before { background: radial-gradient(50% 60% at 50% 100%, rgba(42, 120, 184, 0.14), transparent 70%); }
+.hero-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; }
+[data-theme="light"] .h5 { box-shadow: 0 40px 80px -40px rgba(16, 52, 82, 0.55); }
+[data-theme="light"] .h5 .btn-night { border-color: transparent; }
 
 .h5-in { display: flex; flex-direction: column; align-items: center; text-align: center; }
 
@@ -47,7 +44,7 @@
   --ts: clamp(36px, 4.5vw, 42px);
   display: inline-flex;
   align-items: center;
-  margin-bottom: clamp(18px, 2.6vh, 28px);
+  margin-bottom: calc(var(--H) * 0.36 - var(--H) * 0.09 - var(--ts) - 8px);
   color: inherit;
   text-decoration: none;
 }
@@ -95,38 +92,36 @@
   font-weight: 500;
   white-space: nowrap;
 }
-[data-theme="light"] .h5-ring, [data-theme="light"] .h5-trust-t { border-color: var(--f-line2); }
-[data-theme="light"] .h5-ring > span { background: var(--f-tile2); color: var(--f-ink); }
-[data-theme="light"] .h5-trust-t { color: var(--f-ink2); }
 
 .h5 h1 {
   margin: 0 0 clamp(16px, 2.2vh, 22px);
-  font-size: clamp(36px, 5.6vw, 84px);
+  font-size: clamp(34px, 4.6vw, 64px);
   font-weight: 600;
   font-stretch: 114%;
-  letter-spacing: -0.05em;
-  line-height: 1;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
   text-wrap: balance;
   color: var(--f-ink);
 }
 .h5-l { display: block; white-space: nowrap; animation: h5-line 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
 .h5-p {
   max-width: min(560px, 92%);
-  margin: 0 0 clamp(24px, 3.4vh, 34px);
-  font-size: clamp(16px, 1.3vw, 19px);
+  margin: 0 0 24px;
+  font-size: clamp(15px, 1.2vw, 17px);
   line-height: 1.55;
   color: var(--f-ink2);
 }
-.h5-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: clamp(24px, 3.4vh, 32px); }
-.h5-cta .btn { height: 52px; padding: 0 28px; font-size: 15px; }
+.h5-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+.h5-cta .btn { height: 48px; padding: 0 26px; font-size: 14.5px; }
 
 /* the search, a long pill */
 .h5-search {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: min(680px, 100%);
-  height: 60px;
+  width: min(600px, 100%);
+  height: 54px;
   padding: 0 6px 0 22px;
   border-radius: 999px;
   border: 1px solid var(--f-line2);
@@ -137,14 +132,13 @@
   backdrop-filter: blur(18px);
   transition: border-color 0.35s, box-shadow 0.45s;
 }
-[data-theme="light"] .h5-search { background: rgba(255, 255, 255, 0.9); box-shadow: 0 20px 40px -24px rgba(16, 52, 82, 0.45); }
 .h5-search:focus-within { color: var(--f-ink); border-color: var(--f-blue); box-shadow: 0 0 0 4px var(--f-blue-s); }
 .h5-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--f-ink); font: inherit; font-size: 16px; }
 .h5-search input::placeholder { color: var(--f-ink3); }
 .h5-search input::-webkit-search-cancel-button { display: none; }
 .h5-search button {
-  height: 48px;
-  padding: 0 22px;
+  height: 42px;
+  padding: 0 20px;
   border: 0;
   border-radius: 999px;
   background: var(--f-pill);
@@ -156,16 +150,15 @@
   transition: background-color 0.35s, color 0.35s;
 }
 .h5-search button:hover { background: var(--f-pill-h); color: var(--f-ink); }
-[data-theme="light"] .h5-search button { background: var(--f-btn); color: var(--f-btn-t); }
 
-/* the numbers along the bottom of the box */
+/* the numbers, under the hero, on the black */
 .h5-stats {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   width: min(920px, 100%);
-  margin: 0 auto;
+  margin: 0 auto 72px;
   padding: 0;
   text-align: center;
 }
@@ -240,7 +233,7 @@
 
 /* ---------- small screens ---------- */
 @media (max-width: 720px) {
-  .h5 { min-height: 0; gap: 36px; border-radius: 22px; }
+  .h5 { --H: 620px; border-radius: 22px; padding-top: 36px; }
   .h5 h1 { font-size: clamp(30px, 8.4vw, 44px); letter-spacing: -0.045em; }
   .h5-l { white-space: normal; text-wrap: balance; }
   .h5-trust { --ts: 34px; }
@@ -254,9 +247,6 @@
   .shelf-h h2 { font-size: 22px; }
   .shelf-h p { display: none; }
   .h5-end { border-radius: 22px; }
-}
-@media (max-height: 700px) and (min-width: 721px) {
-  .h5 { min-height: 0; gap: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
