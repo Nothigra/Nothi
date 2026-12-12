@@ -12,6 +12,7 @@ import { listServices } from '../api/v2Api';
 import { getTopSellers } from '../api/leaderboardApi';
 import tx from '../lib/tx';
 import { NiSearch } from '../components/icons/NothiIcons';
+import GlassSlab from '../components/market/GlassSlab';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 import './HomePage.css';
@@ -46,7 +47,7 @@ const grid = (items, n = 8) => (
 );
 
 /**
- * Home: a short frosted hero (search, two actions, the week's top product),
+ * Home: a hero on a slab of matte smoked glass (title, search, two actions),
  * the categories, then trending, services, newest, free, creators and selling on Nothi.
  */
 export default function HomePage() {
@@ -63,7 +64,7 @@ export default function HomePage() {
     if (isLoading) return undefined;
     let alive = true;
     const get = (opts) => queryPublicProducts(opts, isMockMode).then((r) => r.items || []);
-    Promise.all([get({ sort: 'popular', limit: 9 }), get({ sort: 'newest', limit: 8 }), get({ free: true, sort: 'popular', limit: 4 })])
+    Promise.all([get({ sort: 'popular', limit: 8 }), get({ sort: 'newest', limit: 8 }), get({ free: true, sort: 'popular', limit: 4 })])
       .then(([popular, fresh, free]) => { if (alive) setData({ popular, fresh, free }); });
     getTopSellers(false, isMockMode).then((l) => { if (alive) setCreators(l || []); }).catch(() => {});
     getMarketStats(isMockMode).then((st) => { if (alive) setStats(st); });
@@ -82,11 +83,11 @@ export default function HomePage() {
   }, []);
 
   const go = (s) => navigate(s ? `/marketplace?q=${encodeURIComponent(s)}` : '/marketplace');
-  const top = data?.popular?.[0];
 
   return (
     <div className="mk-page home6">
       <section className="hx">
+        <GlassSlab />
         <div className="hx-text">
           <h1 className="hx-in" style={{ '--d': '0.05s' }}>{tx('Assets for video editors, made by video editors')}</h1>
           <p className="hx-in" style={{ '--d': '0.12s' }}>{tx('Transitions, LUTs, sound effects and templates for After Effects, Premiere Pro, DaVinci Resolve and more.')}</p>
@@ -112,10 +113,6 @@ export default function HomePage() {
             </ul>
           )}
         </div>
-        <div className="hx-pick hx-in" style={{ '--d': '0.2s' }}>
-          <span className="hx-pick-l">{tx('Most popular this week')}</span>
-          {top ? <ProductCard product={top} /> : <CardSkeleton />}
-        </div>
       </section>
 
       <nav className="cats6" aria-label={tx('Categories')}>
@@ -130,7 +127,7 @@ export default function HomePage() {
       </nav>
 
       <Shelf title={tx('Trending this week')} sub={tx('What editors are buying right now')} to="/marketplace?sort=popular">
-        {grid(data?.popular?.slice(1))}
+        {grid(data?.popular)}
       </Shelf>
 
       {services?.length !== 0 && (

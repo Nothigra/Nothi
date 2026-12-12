@@ -32,10 +32,10 @@
   --f-on: #1F6FE0;
   --f-on-c: #1F6FE0;
   --f-on-t: #FFFFFF;
-  --f-btn: #1F6FE0;
-  --f-btn-h: #1A63CC;
+  --f-btn: #1A1A19;
+  --f-btn-h: #1F6FE0;
   --f-btn-t: #FFFFFF;
-  --f-btn-b: #1F6FE0;
+  --f-btn-b: #1A1A19;
   --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(26, 26, 25, 0.16);
   --f-pill: rgba(255, 255, 255, 0.86);
   --f-pill-h: #FFFFFF;
@@ -43,9 +43,9 @@
   --f-shadow: 0 1px 2px rgba(26, 26, 25, 0.05), 0 12px 28px -18px rgba(26, 26, 25, 0.3);
   --f-shadow-up: 0 2px 4px rgba(26, 26, 25, 0.05), 0 26px 48px -24px rgba(26, 26, 25, 0.38);
   --f-chroma: linear-gradient(#1F6FE0, #1F6FE0);
-  --f-title: linear-gradient(#1A1A19, #1A1A19);
+  --f-title: linear-gradient(180deg, #1A1A19, #45454A);
   --f-light1: rgba(61, 139, 255, 0.2);
-  --f-light2: rgba(214, 190, 160, 0.36);
+  --f-light2: rgba(46, 125, 88, 0.14);
   --r1: 6px;
   --r2: 12px;
   --r3: 18px;
@@ -83,19 +83,19 @@
 /* ── dark: studio at night — warm graphite, not black; frosted panels; the same blue ── */
 [data-theme="dark"],
 .dark {
-  --f-bg: #1F1F1E;
-  --f-ink: #ECEBE8;
-  --f-ink2: #A8A6A1;
-  --f-ink3: #85837E;
+  --f-bg: #161618;
+  --f-ink: #EDEDF0;
+  --f-ink2: #A9A9B1;
+  --f-ink3: #84848C;
   --f-line: rgba(255, 255, 255, 0.07);
   --f-line2: rgba(255, 255, 255, 0.13);
-  --f-glass: rgba(52, 52, 50, 0.46);
-  --f-glass2: rgba(46, 46, 44, 0.9);
+  --f-glass: rgba(34, 34, 38, 0.6);
+  --f-glass2: rgba(30, 30, 34, 0.92);
   --f-glass-b: rgba(255, 255, 255, 0.08);
   --f-edge: rgba(255, 255, 255, 0.07);
-  --f-tile: #2A2A28;
-  --f-tile2: #333331;
-  --f-field: rgba(255, 255, 255, 0.05);
+  --f-tile: #1E1E21;
+  --f-tile2: #29292D;
+  --f-field: rgba(255, 255, 255, 0.04);
   --f-hover: rgba(255, 255, 255, 0.06);
   --f-blue: #3D8BFF;
   --f-blue-d: #6AA6FF;
@@ -103,10 +103,10 @@
   --f-on: #3D8BFF;
   --f-on-c: #3D8BFF;
   --f-on-t: #FFFFFF;
-  --f-btn: #3D8BFF;
-  --f-btn-h: #5597FF;
-  --f-btn-t: #FFFFFF;
-  --f-btn-b: #3D8BFF;
+  --f-btn: #E6E6EA;
+  --f-btn-h: #3D8BFF;
+  --f-btn-t: #111113;
+  --f-btn-b: #E6E6EA;
   --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
   --f-pill: rgba(255, 255, 255, 0.07);
   --f-pill-h: rgba(255, 255, 255, 0.11);
@@ -114,9 +114,9 @@
   --f-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 14px 30px -18px rgba(0, 0, 0, 0.6);
   --f-shadow-up: 0 2px 4px rgba(0, 0, 0, 0.25), 0 28px 50px -24px rgba(0, 0, 0, 0.7);
   --f-chroma: linear-gradient(#3D8BFF, #3D8BFF);
-  --f-title: linear-gradient(#ECEBE8, #ECEBE8);
-  --f-light1: rgba(61, 139, 255, 0.2);
-  --f-light2: rgba(255, 228, 196, 0.08);
+  --f-title: linear-gradient(180deg, #E4E4E8, #B9B9C1);
+  --f-light1: rgba(61, 139, 255, 0.14);
+  --f-light2: rgba(46, 125, 88, 0.16);
 
   --ice: #3D8BFF;
   --ice2: #6AA6FF;
@@ -124,17 +124,17 @@
   --ice-A: 61, 139, 255;
   --ice-grad: var(--f-title);
   --color-bg: var(--f-bg);
-  --color-bg-card: #2A2A28;
-  --color-bg-secondary: #262624;
-  --color-bg-tertiary: #333331;
+  --color-bg-card: #1E1E21;
+  --color-bg-secondary: #1B1B1E;
+  --color-bg-tertiary: #29292D;
   --color-border: var(--f-line);
   --color-border-strong: var(--f-line2);
   --color-text-primary: var(--f-ink);
   --color-text-secondary: var(--f-ink2);
   --color-text-tertiary: var(--f-ink3);
-  --color-accent: #3D8BFF;
-  --color-accent-hover: #5597FF;
-  --color-accent-text: #FFFFFF;
+  --color-accent: #E6E6EA;
+  --color-accent-hover: #3D8BFF;
+  --color-accent-text: #111113;
   --focus-ring: 0 0 0 3px rgba(61, 139, 255, 0.35);
 }
 html.mono {
@@ -200,8 +200,8 @@ body::after { content: none; }
 html.is-app body::before, html.is-app body::after { display: none; }
 
 /* ── buttons: solid playhead blue, pill shaped ── */
-.btn { border-radius: 999px; font-weight: 600; letter-spacing: -0.005em; }
-.btn-pill { border-radius: 999px; }
+.btn { border-radius: 8px; font-weight: 550; letter-spacing: -0.01em; }
+.btn-pill { border-radius: 8px; }
 .btn-primary,
 [data-theme="light"] .btn-primary,
 [data-theme="dark"] .btn-primary,
@@ -215,7 +215,7 @@ html.is-app body::before, html.is-app body::after { display: none; }
 .btn-primary:hover,
 [data-theme="light"] .btn-primary:hover,
 [data-theme="dark"] .btn-primary:hover,
-.dark .btn-primary:hover { background: var(--f-btn-h); color: var(--f-btn-t); border-color: var(--f-btn-b); translate: 0 -1px; }
+.dark .btn-primary:hover { background: var(--f-btn-h); color: #FFFFFF; border-color: var(--f-btn-h); translate: 0 -1px; }
 .btn-primary:active { scale: 0.97; translate: 0 0; }
 html.mono .btn-primary, html.mono .btn-primary:hover { background: #FFFFFF; color: #000000; border-color: #FFFFFF; box-shadow: none; }
 
@@ -566,7 +566,7 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 }
 .top-brand, .tgrp, .tsearch-f { border-radius: 999px; }
 .tbtn { border-radius: 50%; }
-.tcta.btn { border-radius: 999px; }
+.tcta.btn { border-radius: 8px; }
 .tct, [data-theme="light"] .tct { background: var(--f-blue); color: #FFFFFF; border-radius: 999px; }
 
 /* secondary buttons: a quiet frosted pill */
@@ -590,3 +590,7 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 .f-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 /* titles: no gradient words any more */
 .f-em { font-style: normal; background: none; -webkit-text-fill-color: currentColor; color: inherit; font-family: inherit; font-weight: inherit; font-stretch: inherit; padding: 0; }
+
+/* type: Inter throughout, medium weight and tight tracking for titles */
+:root { --font-display: 'Inter', -apple-system, 'Segoe UI', sans-serif; }
+h1, h2, h3, .section-header h2 { font-family: var(--font-sans); font-stretch: normal; font-weight: 550; letter-spacing: -0.035em; }

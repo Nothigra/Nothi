@@ -1,0 +1,54 @@
+/* matte smoked glass, cut into shards; it fills its parent and leans toward the pointer */
+.slab {
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 50%;
+  --py: 40%;
+  --slab-hi: #2B2B30;
+  --slab-lo: #17171A;
+  --slab-gap: var(--f-bg);
+  --slab-rim: rgba(255, 255, 255, 0.16);
+  --slab-glow: rgba(140, 170, 255, 0.16);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  transform: perspective(1600px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+[data-theme="light"] .slab {
+  --slab-hi: #FFFFFF;
+  --slab-lo: #E9E8E4;
+  --slab-rim: rgba(255, 255, 255, 1);
+  --slab-glow: rgba(61, 139, 255, 0.12);
+}
+.slab svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.slab-hi { stop-color: var(--slab-hi); }
+.slab-lo { stop-color: var(--slab-lo); }
+/* a 1px rim of light along every cut: the fill's wide stroke shows just past the dark gap */
+.slab-f { stroke: var(--slab-rim); stroke-width: 16px; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: filter 0.6s ease; }
+.slab-f.on { filter: brightness(1.28) saturate(1.1); }
+[data-theme="light"] .slab-f.on { filter: brightness(1.03); }
+.slab-cut { fill: none; stroke: var(--slab-gap); stroke-width: 14px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* a soft light under the pointer */
+.slab-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(360px circle at var(--px) var(--py), var(--slab-glow), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  mix-blend-mode: screen;
+}
+[data-theme="light"] .slab-glow { mix-blend-mode: multiply; }
+.slab.lit .slab-glow { opacity: 1; }
+/* matte: a fine grain over the glass */
+.slab-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme="light"] .slab-grain { opacity: 0.35; filter: invert(1); }
+@media (prefers-reduced-motion: reduce) { .slab { transition: none; } }
