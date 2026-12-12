@@ -455,7 +455,7 @@ export default function SideNav() {
             </Link>
           ) : (
             <Link to="/login" className="btn btn-primary btn-sm tcta">
-              {t('nav.signIn', 'Sign In')}
+              {t('nav.signIn', 'Sign in')}
             </Link>
           )}
         </div>

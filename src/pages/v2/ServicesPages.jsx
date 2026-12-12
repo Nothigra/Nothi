@@ -21,8 +21,9 @@ import tx from '../../lib/tx';
 
 const eur = (v, lang) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(v) % 1 ? 2 : 0 }).format(Number(v));
 const cover = (svc) => svc.media?.[0]?.url || svc.media?.[0] || null;
-function Cover({ src, size = 56 }) {
+function Cover({ src, size = 56, who }) {
   const [bad, setBad] = useState(false);
+  if ((!src || bad) && who) return <span className="svc-who">{who.charAt(0).toUpperCase()}</span>;
   if (!src || bad) return <LivingCapy mood="idle" size={size} />;
   return <img src={src} alt="" loading="lazy" onError={() => setBad(true)} />;
 }
@@ -32,7 +33,7 @@ export function ServiceCard({ svc }) {
   const s = useS();
   return (
     <Link to={`/services/${svc.id}`} className="svc-card">
-      <div className="svc-cover"><Cover src={cover(svc)} /></div>
+      <div className="svc-cover"><Cover src={cover(svc)} who={svc.seller_username} /></div>
       <div className="svc-body">
         <div className="svc-seller">@{svc.seller_username}{svc.seller_level ? <span>Lv {svc.seller_level}</span> : null}</div>
         <h3>{svc.title}</h3>

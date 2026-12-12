@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowRight, Star, ShieldCheck, Download } from 'lucide-react';
+import { Star, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { queryPublicProducts, getMarketStats } from '../api/productApi';
@@ -21,18 +21,18 @@ const LABEL = {
   transitions: 'aqua', luts: 'peach', sfx: 'lavender', effects: 'pink', overlays: 'seafoam', templates: 'yellow',
   packs: 'sandstone', projects: 'orange', scripts: 'cyan', plugins: 'fuchsia', extensions: 'blue',
 };
-const POPULAR_SEARCHES = ['Glitch transitions', 'Cinematic LUTs', 'Whoosh SFX', 'Lower thirds', 'Film grain'];
+const POPULAR_SEARCHES = ['Glitch transitions', 'Cinematic LUTs', 'Whoosh SFX', 'Film grain'];
 
 /* a block of items with its title and a link to all of them */
 function Shelf({ title, sub, to, all = tx('See all'), className = '', children }) {
   return (
-    <section className={`shelf ${className}`} data-reveal>
+    <section className={`shelf ${className}`}>
       <header className="shelf-h">
         <div>
           <h2>{title}</h2>
           {sub && <p>{sub}</p>}
         </div>
-        <Link to={to} className="shelf-all">{all}<ArrowRight size={15} strokeWidth={2} aria-hidden="true" /></Link>
+        <Link to={to} className="shelf-all">{all}</Link>
       </header>
       {children}
     </section>
@@ -105,11 +105,10 @@ export default function HomePage() {
           </div>
           {stats && (
             <ul className="hx-proof hx-in" style={{ '--d': '0.36s' }}>
-              <li><b className="f-mono">{stats.products}</b> {tx('products')}</li>
-              <li><b className="f-mono">{stats.creators}</b> {tx('creators')}</li>
-              {stats.votes > 0 && <li><Star size={14} strokeWidth={2} aria-hidden="true" /><b className="f-mono">{stats.rating.toFixed(1)}</b>/5</li>}
+              <li><b>{stats.products}</b>{tx('products')}</li>
+              <li><b>{stats.creators}</b>{tx('creators')}</li>
+              {stats.votes > 0 && <li><Star size={14} strokeWidth={2} aria-hidden="true" /><b>{stats.rating.toFixed(1)}/5</b>{tx('average rating')}</li>}
               <li><ShieldCheck size={14} strokeWidth={2} aria-hidden="true" />{tx('Stripe payment')}</li>
-              <li><Download size={14} strokeWidth={2} aria-hidden="true" />{tx('Instant download')}</li>
             </ul>
           )}
         </div>
@@ -119,57 +118,55 @@ export default function HomePage() {
         </div>
       </section>
 
-      <nav className="cats6" aria-label={tx('Categories')} data-reveal>
-        {CATS.map(({ id, icon: Icon }) => (
+      <nav className="cats6" aria-label={tx('Categories')}>
+        {CATS.map(({ id }) => (
           <Link key={id} to={`/marketplace?category=${id}`} className="cat6" style={{ '--lbl': `var(--lbl-${LABEL[id]})` }}>
-            <span className="cat6-i"><Icon size={20} aria-hidden="true" /></span>
-            <span>{catLabel(t, id)}</span>
+            <i aria-hidden="true" />{catLabel(t, id)}
           </Link>
         ))}
         <Link to="/marketplace?tab=services" className="cat6" style={{ '--lbl': 'var(--lbl-green)' }}>
-          <span className="cat6-i"><Star size={18} strokeWidth={1.8} aria-hidden="true" /></span>
-          <span>{tx('Services')}</span>
+          <i aria-hidden="true" />{tx('Services')}
         </Link>
       </nav>
 
-      <Shelf title={tx('Trending this week')} sub={tx('What editors are buying right now.')} to="/marketplace?sort=popular">
+      <Shelf title={tx('Trending this week')} sub={tx('What editors are buying right now')} to="/marketplace?sort=popular">
         {grid(data?.popular?.slice(1))}
       </Shelf>
 
       {services?.length !== 0 && (
-        <Shelf className="svc-shelf" title={tx('Hire a creator')} sub={tx('Editing, motion, colour or sound, done for you. You pay once the job is delivered.')} to="/marketplace?tab=services" all={tx('See all services')}>
+        <Shelf className="svc-shelf" title={tx('Hire a creator')} sub={tx('Editing, motion, colour or sound, done for you. You pay once the job is delivered')} to="/marketplace?tab=services" all={tx('See all services')}>
           <div className="svc-grid">
             {services ? services.slice(0, 4).map((svc) => <ServiceCard key={svc.id} svc={svc} />) : [0, 1, 2, 3].map((i) => <div key={i} className="svc-card skeleton" style={{ height: 280 }} />)}
           </div>
         </Shelf>
       )}
 
-      <Shelf title={tx('Newest')} sub={tx('Just published by the creators.')} to="/marketplace?sort=newest">
+      <Shelf title={tx('Newest')} sub={tx('Just published by the creators')} to="/marketplace?sort=newest">
         {grid(data?.fresh)}
       </Shelf>
 
       {data?.free?.length > 0 && (
-        <Shelf title={tx('Free to download')} sub={tx('Try a creator before you buy from them.')} to="/marketplace?price=free">
+        <Shelf title={tx('Free to download')} sub={tx('Try a creator before you buy from them')} to="/marketplace?price=free">
           {grid(data.free, 4)}
         </Shelf>
       )}
 
       {creators.length > 0 && (
-        <Shelf title={tx('Top creators')} sub={tx('The shops editors buy from the most.')} to="/best-sellers">
+        <Shelf title={tx('Top creators')} sub={tx('The shops editors buy from the most')} to="/best-sellers">
           <div className="crs6">
             {creators.slice(0, 6).map((c, i) => (
               <Link key={c.id || c.username} to={`/creator/${c.username}`} className="cr6">
                 <span className="cr6-av">{c.avatar_url ? <img src={c.avatar_url} alt="" /> : (c.username || '?').charAt(0).toUpperCase()}</span>
                 <b>{c.username}</b>
-                <small>{c.products_count ? tx('{{n}} products', { n: c.products_count }) : tx('Creator on Nothi')}</small>
-                <span className="cr6-rank f-mono">#{c.rank || i + 1}</span>
+                {c.products_count > 0 && <small>{tx('{{n}} products', { n: c.products_count })}</small>}
+                <span className="cr6-rank">#{c.rank || i + 1}</span>
               </Link>
             ))}
           </div>
         </Shelf>
       )}
 
-      <section className="sell6" data-reveal>
+      <section className="sell6">
         <div>
           <h2>{tx('Sell your presets on Nothi')}</h2>
           <p>{tx('Open a shop in a few minutes. You keep 95% of every sale, paid out with Stripe.')}</p>

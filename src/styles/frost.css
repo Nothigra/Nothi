@@ -36,7 +36,7 @@
   --f-btn-h: #1A63CC;
   --f-btn-t: #FFFFFF;
   --f-btn-b: #1F6FE0;
-  --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 20px -10px rgba(31, 111, 224, 0.7);
+  --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(26, 26, 25, 0.16);
   --f-pill: rgba(255, 255, 255, 0.86);
   --f-pill-h: #FFFFFF;
   --f-pill-t: #1A1A19;
@@ -107,7 +107,7 @@
   --f-btn-h: #5597FF;
   --f-btn-t: #FFFFFF;
   --f-btn-b: #3D8BFF;
-  --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 24px -12px rgba(61, 139, 255, 0.6);
+  --f-btn-sh: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
   --f-pill: rgba(255, 255, 255, 0.07);
   --f-pill-h: rgba(255, 255, 255, 0.11);
   --f-pill-t: #ECEBE8;

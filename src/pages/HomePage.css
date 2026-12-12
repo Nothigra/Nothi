@@ -28,7 +28,7 @@
   max-width: 19ch;
   margin: 0 0 14px;
   font-size: clamp(32px, 3.6vw, 54px);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.04;
   text-wrap: balance;
@@ -75,7 +75,8 @@
 .hx-cta .btn { height: 46px; padding: 0 22px; }
 
 .hx-proof { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid var(--f-line); font-size: 13px; color: var(--f-ink3); }
-.hx-proof li { display: inline-flex; align-items: center; gap: 6px; }
+.hx-proof li { display: inline-flex; align-items: center; gap: 5px; }
+.hx-proof b { font-variant-numeric: tabular-nums; }
 .hx-proof b { font-weight: 600; color: var(--f-ink); }
 .hx-proof svg { color: var(--f-ink2); }
 
@@ -90,71 +91,48 @@
   font-weight: 600;
   color: var(--f-ink2);
 }
-.hx-pick-l::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--f-blue); box-shadow: 0 0 0 4px var(--f-blue-s); }
 .hx-pick .pc { box-shadow: 0 0 0 1px var(--f-line2), var(--f-shadow-up); }
 
 .hx-in { animation: hx-in 0.7s var(--f-ease) var(--d, 0s) backwards; }
 @keyframes hx-in { from { opacity: 0; translate: 0 12px; } }
 
-/* ---------- categories ---------- */
-.cats6 {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-  margin-bottom: 64px;
-}
+/* ---------- categories: After Effects label chips ---------- */
+.cats6 { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 64px; }
 .cat6 {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 14px 0 10px;
-  border-radius: 14px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 10px;
   background: var(--f-tile);
   border: 1px solid var(--f-line);
   color: var(--f-ink);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
-  transition: border-color 0.35s, background-color 0.35s, translate 0.45s var(--f-ease);
+  transition: border-color 0.3s, background-color 0.3s;
 }
-.cat6:hover { border-color: color-mix(in srgb, var(--lbl) 60%, transparent); translate: 0 -2px; }
-.cat6-i {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--lbl) 20%, transparent);
-  color: var(--lbl);
-}
-[data-theme="light"] .cat6-i { background: color-mix(in srgb, var(--lbl) 28%, transparent); color: color-mix(in srgb, var(--lbl) 70%, #1A1A19); }
-.cat6-i .ni .na { fill: currentColor; }
+.cat6:hover { border-color: var(--f-line2); background: var(--f-tile2); }
+/* the swatch, as in the label menu of After Effects */
+.cat6 i { width: 12px; height: 12px; border-radius: 3px; background: var(--lbl); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
 
 /* ---------- shelves ---------- */
 .shelf { margin-bottom: 64px; }
 .shelf-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.shelf-h h2 { margin: 0; font-size: clamp(22px, 1.9vw, 28px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; }
+.shelf-h h2 { margin: 0; font-size: clamp(22px, 1.9vw, 28px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
 .shelf-h p { max-width: 640px; margin: 4px 0 0; font-size: 14px; color: var(--f-ink3); }
 .shelf-all {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--f-line2);
+  font-size: 14px;
+  font-weight: 500;
   color: var(--f-ink2);
-  font-size: 13.5px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.35s, color 0.35s;
+  text-decoration: underline;
+  text-decoration-color: var(--f-line2);
+  text-underline-offset: 4px;
+  transition: color 0.3s, text-decoration-color 0.3s;
 }
-.shelf-all:hover { background: var(--f-hover); color: var(--f-ink); }
-.shelf-all svg { transition: translate 0.45s var(--f-ease); }
-.shelf-all:hover svg { translate: 3px 0; }
+.shelf-all:hover { color: var(--f-ink); text-decoration-color: currentColor; }
 
 /* creators */
 .crs6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
@@ -171,9 +149,9 @@
   color: var(--f-ink);
   text-align: center;
   text-decoration: none;
-  transition: border-color 0.35s, translate 0.45s var(--f-ease);
+  transition: border-color 0.3s;
 }
-.cr6:hover { border-color: var(--f-line2); translate: 0 -2px; }
+.cr6:hover { border-color: var(--f-line2); }
 .cr6-av {
   width: 56px;
   height: 56px;
@@ -184,7 +162,7 @@
   border-radius: 50%;
   background: var(--f-tile2);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .cr6-av img { width: 100%; height: 100%; object-fit: cover; }
 .cr6 b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
@@ -200,7 +178,7 @@
   margin: 0 0 32px;
   padding: clamp(28px, 4vw, 44px);
 }
-.sell6 h2 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 32px); font-weight: 650; letter-spacing: -0.03em; }
+.sell6 h2 { margin: 0 0 6px; font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; letter-spacing: -0.03em; }
 .sell6 p { max-width: 56ch; margin: 0; font-size: 15px; color: var(--f-ink2); }
 .sell6-cta { display: flex; flex-wrap: wrap; gap: 10px; }
 .sell6-cta .btn { height: 46px; padding: 0 22px; }
@@ -217,7 +195,7 @@
   .hx-search { height: 52px; padding-left: 16px; }
   .hx-search .btn { height: 40px; padding: 0 16px; }
   .hx-cta .btn { flex: 1; justify-content: center; }
-  .cats6 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 48px; }
+  .cats6 { margin-bottom: 48px; }
   .shelf { margin-bottom: 48px; }
   .shelf-h p { display: none; }
   .crs6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -226,3 +204,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hx-in { animation: none; }
 }
+
+/* service cards sit with the product cards */
+.svc-shelf .svc-card { border-radius: 18px; background: var(--f-tile); border: 1px solid var(--f-line); box-shadow: var(--f-shadow); padding: 8px 8px 12px; }
+.svc-shelf .svc-cover { aspect-ratio: 16 / 9; border-radius: 12px; background: var(--f-tile2); }
+.svc-who { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--f-tile); color: var(--f-ink); font-size: 22px; font-weight: 600; }
