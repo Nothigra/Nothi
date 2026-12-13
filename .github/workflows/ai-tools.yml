@@ -213,7 +213,7 @@ jobs:
 
   # ---------------------------------------------------------------- mac (universal: Apple Silicon + Intel)
   matte-mac:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -229,7 +229,7 @@ jobs:
         with: { name: matte-mac, path: out/ }
 
   voice-mac:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -244,7 +244,7 @@ jobs:
         with: { name: voice-mac, path: out/ }
 
   ffmpeg-mac:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - run: git clone --depth 1 -b n7.1 https://github.com/FFmpeg/FFmpeg f && cp -R f fx
       - run: |
@@ -257,7 +257,7 @@ jobs:
 
   test-mac:
     needs: [models, matte-mac, voice-mac, ffmpeg-mac, rife]
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/download-artifact@v4
         with: { path: art }
@@ -287,7 +287,7 @@ jobs:
   # ---------------------------------------------------------------- publish: binaries on branch ai-bin, everything in release "ai"
   downloads:
     # the panel's own download code (tools/dl_test.js, made from app.js) on Windows and macOS: each AI file, each source
-    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-14] } }
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-15] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
