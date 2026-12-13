@@ -1,0 +1,11 @@
+PROBE ep=cpu size=1024x1024 ms=11192
+PROBE ep=cpu size=1024x1024 ms=10984
+READY ep=cpu size=1024x1024
+-rw-r--r-- 1 runner runner 921600 Dec 13 17:44 alpha.raw
+P 1.000
+DONE
+
+real	2m5.060s
+user	3m48.902s
+sys	0m18.726s
+-rw-r--r-- 1 runner runner 10584000 Dec 13 17:47 voice.f32

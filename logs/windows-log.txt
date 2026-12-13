@@ -1,0 +1,75 @@
+ V....D h264_mf              H264 via MediaFoundation (codec h264)
+ A....D aac                  AAC (Advanced Audio Coding)
+rc=0
+[aac @ 0000018b3dae9200] Input contains (near) NaN/+-Inf
+[aost#0:1/aac @ 0000018b3dae8d80] Error submitting audio frame to the encoder
+[aost#0:1/aac @ 0000018b3dae8d80] Error encoding a frame: Invalid argument
+[aost#0:1/aac @ 0000018b3dae8d80] Task finished with error code: -22 (Invalid argument)
+[aost#0:1/aac @ 0000018b3dae8d80] Terminating thread with return code -22 (Invalid argument)
+-rw-r--r-- 1 runneradmin 197121 5580586 Dec 13 17:45 t.mp4
+rc=0
+engine gpu failed: D:\a\_work\1\s\onnxruntime\core\providers\dml\dml_provider_factory.cc(442)\onnxruntime.dll!00007FF92B4346F0: (caller: 00007FF92B4349A8) Exception(1) tid(e20) C0262002 Specified display adapter handle is invalid.
+
+PROBE ep=cpu size=1024x1024 ms=11730
+PROBE ep=cpu size=1024x1024 ms=12483
+rc=0
+PROBE ep=cpu size=1024x1024 ms=11595
+PROBE ep=cpu size=1024x1024 ms=11627
+rc=0
+engine gpu failed: D:\a\_work\1\s\onnxruntime\core\providers\dml\dml_provider_factory.cc(442)\onnxruntime.dll!00007FF92B4346F0: (caller: 00007FF92B4349A8) Exception(1) tid(1d20) C0262002 Specified display adapter handle is invalid.
+
+PROBE ep=cpu size=512x512 ms=259
+PROBE ep=cpu size=512x512 ms=300
+rc=0
+F 0
+F 0
+F 0
+F 0
+M 0
+M 0
+M 0
+M 0
+11059200
+
+real	0m2.834s
+user	0m0.077s
+sys	0m0.030s
+11059200
+
+real	0m4.884s
+user	0m0.030s
+sys	0m0.076s
+F 0
+F 0
+[in#0 @ 000001860e753280] Error opening input: Protocol not found
+[in#0 @ 000001860e753280] Did you mean file:fd:?
+Error opening input file -.
+Error opening input files: Protocol not found
+PROBE ep=cpu size=1024x1024 ms=15788
+PROBE ep=cpu size=1024x1024 ms=15523
+DONE
+
+real	2m9.687s
+user	0m0.000s
+sys	0m0.015s
+rc=0
+-rw-r--r-- 1 runneradmin 197121 15876000 Dec 13 17:49 voice.f32
+0000001.jpg
+0000002.jpg
+0000003.jpg
+vkCreateInstance failed -9
+vkCreateInstance failed -9
+
+real	0m15.306s
+user	0m0.030s
+sys	0m0.000s
+rife gpu: 24
+vkCreateInstance failed -9
+vkCreateInstance failed -9
+
+real	0m15.039s
+user	0m0.015s
+sys	0m0.000s
+rife cpu: 24
+-rw-r--r-- 1 runneradmin 197121 1621824 Dec 13 17:49 blur.mp4
+-rw-r--r-- 1 runneradmin 197121 1935912 Dec 13 17:49 blur.mov

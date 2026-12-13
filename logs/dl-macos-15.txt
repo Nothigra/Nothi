@@ -1,0 +1,9 @@
+  failed https://nothilabs.com/ai/modnet.onnx.00 Download failed (HTTP 404)
+  got https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx 1.6s
+OK modnet /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/nl-ai-fpT4Nz/modnet.onnx 25888640 2s
+  failed https://nothilabs.com/ai/birefnet_lite.onnx.00 Download failed (HTTP 404)
+  got https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx 5.3s
+OK model /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/nl-ai-RO02Sh/birefnet_lite.onnx 224005088 6s
+  failed https://nothilabs.com/ai/voice_htdemucs_ft_vocals.bin.00 Download failed (HTTP 404)
+  got https://huggingface.co/datasets/Retrobear/demucs.cpp/resolve/main/ggml-model-htdemucs_ft_vocals-4s-f16.bin 2.7s
+OK voice /var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/nl-ai-1KQD2h/voice_htdemucs_ft_vocals.bin 83994361 3s
