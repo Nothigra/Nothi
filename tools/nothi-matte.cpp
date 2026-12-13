@@ -217,15 +217,18 @@ struct Engine {
   // ── faces (YuNet): BGR 0-255, letterboxed into the model's square; returns the face kept as a text line
   float px = -1, py = -1; // centre of the face kept on the previous frame
   int pick = 0; // the first face: 0 the clearest, 1 the one on the left, 2 the one on the right
-  std::string face(const unsigned char *rgb, int w, int h) {
-    const float k = std::min((float)S / w, (float)T / h); const int nw = std::max(1, (int)(w * k)), nh = std::max(1, (int)(h * k));
+  struct F { float s, x, y, w, h, p[10]; };
+  // one pass of the detector on a part of the frame (x0, y0, cw × ch), faces back in the frame's pixels
+  void detect(const unsigned char *rgb, int w, int h, int x0, int y0, int cw, int ch, float minScore, std::vector<F> &all) {
+    const float k = std::min((float)S / cw, (float)T / ch); const int nw = std::max(1, (int)(cw * k)), nh = std::max(1, (int)(ch * k));
     std::vector<float> in((size_t)3 * S * T, 0.f); const size_t plane = (size_t)S * T;
     for (int y = 0; y < nh; y++) {
-      float fy = (y + 0.5f) / k - 0.5f; if (fy < 0) fy = 0; int y0 = std::min((int)fy, h - 1), y1 = std::min(y0 + 1, h - 1); float ay = fy - y0;
+      float fy = (y + 0.5f) / k - 0.5f; if (fy < 0) fy = 0; int y0i = std::min((int)fy, ch - 1), y1i = std::min(y0i + 1, ch - 1); float ay = fy - y0i;
       for (int x = 0; x < nw; x++) {
-        float fx = (x + 0.5f) / k - 0.5f; if (fx < 0) fx = 0; int x0 = std::min((int)fx, w - 1), x1 = std::min(x0 + 1, w - 1); float ax = fx - x0;
+        float fx = (x + 0.5f) / k - 0.5f; if (fx < 0) fx = 0; int x0i = std::min((int)fx, cw - 1), x1i = std::min(x0i + 1, cw - 1); float ax = fx - x0i;
         for (int c = 0; c < 3; c++) {
-          float a = rgb[((size_t)y0 * w + x0) * 3 + c], b = rgb[((size_t)y0 * w + x1) * 3 + c], d = rgb[((size_t)y1 * w + x0) * 3 + c], e = rgb[((size_t)y1 * w + x1) * 3 + c];
+          auto px_ = [&](int yy, int xx) { return (float)rgb[((size_t)(y0 + yy) * w + (x0 + xx)) * 3 + c]; };
+          float a = px_(y0i, x0i), b = px_(y0i, x1i), d = px_(y1i, x0i), e = px_(y1i, x1i);
           in[(2 - c) * plane + (size_t)y * S + x] = (a + (b - a) * ax) * (1 - ay) + (d + (e - d) * ax) * ay; // RGB → BGR
         }
       }
@@ -237,7 +240,6 @@ struct Engine {
     const char *ins[1] = {inName.c_str()};
     auto r = sess->Run(Ort::RunOptions{nullptr}, ins, &t, 1, outs.data(), outs.size());
     auto find = [&](const std::string &n) -> const float * { for (size_t q = 0; q < outNames.size(); q++) if (outNames[q] == n) return r[q].GetTensorData<float>(); return nullptr; };
-    struct F { float s, x, y, w, h, p[10]; }; std::vector<F> all;
     for (int st : {8, 16, 32}) {
       const float *cls = find("cls_" + std::to_string(st)), *obj = find("obj_" + std::to_string(st)), *bb = find("bbox_" + std::to_string(st)), *kp = find("kps_" + std::to_string(st));
       if (!cls || !obj || !bb || !kp) continue;
@@ -245,13 +247,30 @@ struct Engine {
       for (int ry = 0; ry < rows; ry++) for (int cx = 0; cx < cols; cx++) {
         const int i = ry * cols + cx;
         float cs = std::min(1.f, std::max(0.f, cls[i])), os = std::min(1.f, std::max(0.f, obj[i])), sc = std::sqrt(cs * os);
-        if (sc < 0.5f) continue;
+        if (sc < minScore) continue;
         F f; f.s = sc;
         float ccx = (cx + bb[i * 4]) * st, ccy = (ry + bb[i * 4 + 1]) * st, ww = std::exp(bb[i * 4 + 2]) * st, hh = std::exp(bb[i * 4 + 3]) * st;
-        f.x = (ccx - ww / 2) / k; f.y = (ccy - hh / 2) / k; f.w = ww / k; f.h = hh / k;
-        for (int n = 0; n < 5; n++) { f.p[n * 2] = (kp[i * 10 + n * 2] + cx) * st / k; f.p[n * 2 + 1] = (kp[i * 10 + n * 2 + 1] + ry) * st / k; }
+        f.x = x0 + (ccx - ww / 2) / k; f.y = y0 + (ccy - hh / 2) / k; f.w = ww / k; f.h = hh / k;
+        if (ccx > nw + 2 || ccy > nh + 2) continue; // in the black border of the letterbox
+        for (int n = 0; n < 5; n++) { f.p[n * 2] = x0 + (kp[i * 10 + n * 2] + cx) * st / k; f.p[n * 2 + 1] = y0 + (kp[i * 10 + n * 2 + 1] + ry) * st / k; }
         all.push_back(f);
       }
+    }
+  }
+  std::string face(const unsigned char *rgb, int w, int h) {
+    // 1. the whole frame; 2. nothing sure: the four quarters, bigger (small faces far away, wide shots);
+    // 3. a face a bit less sure is kept when it is where the face was on the last frame (it doesn't vanish on a blur or a turn)
+    std::vector<F> raw; const float LOW = 0.3f, SURE = 0.5f;
+    detect(rgb, w, h, 0, 0, w, h, LOW, raw);
+    bool sure = false; for (auto &f : raw) if (f.s >= SURE) { sure = true; break; }
+    if (!sure && std::min(w, h) >= 160) {
+      const int cw = (int)(w * 0.6f), ch = (int)(h * 0.6f);
+      for (int ty = 0; ty < 2; ty++) for (int tx = 0; tx < 2; tx++) detect(rgb, w, h, tx ? w - cw : 0, ty ? h - ch : 0, cw, ch, LOW, raw);
+    }
+    std::vector<F> all;
+    for (auto &f : raw) {
+      if (f.s >= SURE) { all.push_back(f); continue; }
+      if (px >= 0) { float dx = f.x + f.w / 2 - px, dy = f.y + f.h / 2 - py; if (std::sqrt(dx * dx + dy * dy) < std::max(f.w, f.h) * 1.5f) { all.push_back(f); continue; } }
     }
     if (all.empty()) return "F 0";
     // keep the face that goes on from the last frame (else the most confident and biggest)
@@ -320,7 +339,7 @@ struct Mesh {
       size_t n = r[q].GetTensorTypeAndShapeInfo().GetElementCount(); const float *d = r[q].GetTensorData<float>();
       if (n >= 1404 && n > ln) { L = d; ln = n; } else if (n == 1 && !gotP) { gotP = true; float v = d[0]; presence = (v < 0.f || v > 1.f) ? 1.f / (1.f + std::exp(-v)) : v; }
     }
-    if (!L || presence < 0.5f) return false;
+    if (!L || presence < 0.4f) return false; // a bit lower: the mesh holds on through blur and turns
     const size_t np = ln / 3; pts.assign(np * 3, 0.f);
     for (size_t i = 0; i < np; i++) {
       double u = L[i * 3], v = L[i * 3 + 1], z = L[i * 3 + 2];

@@ -1,5 +1,6 @@
 // nothi-voice: isolates the voice of a stereo track with Demucs v4 (demucs.cpp, MIT).
-//   nothi-voice <model.bin> <in.f32> <out_voice.f32> [threads]
+//   nothi-voice <model.bin> <in.f32> <out_voice.f32> [threads] [shifts]
+//   shifts 2 or 3: the separation again on the sound moved by a fraction of a second, averaged (cleaner, slower)
 // in/out: raw 32-bit float, stereo interleaved, 44100 Hz. Progress lines "P 0.42" on stderr.
 // Part of Nothi Toolkit (https://nothilabs.com).
 #include "model.hpp"
@@ -40,7 +41,8 @@ int main(int argc, char **argv) {
 #else
   std::vector<std::string> args(argv, argv + argc);
 #endif
-  if (args.size() < 4) { fprintf(stderr, "usage: nothi-voice model.bin in.f32 out.f32 [threads]\n"); return 2; }
+  if (args.size() < 4) { fprintf(stderr, "usage: nothi-voice model.bin in.f32 out.f32 [threads] [shifts]\n"); return 2; }
+  int shifts = args.size() > 5 ? atoi(args[5].c_str()) : 1; if (shifts < 1) shifts = 1; if (shifts > 3) shifts = 3;
   int threads = args.size() > 4 ? atoi(args[4].c_str()) : (int)std::thread::hardware_concurrency();
   if (threads < 1) threads = 1; if (threads > 16) threads = 16;
 
@@ -71,11 +73,15 @@ int main(int argc, char **argv) {
     starts[p] = a;
     th.emplace_back([&, p, a, b]() {
       try {
-        Eigen::MatrixXf chunk = mix.block(0, a, 2, b - a);
-        demucscpp::ProgressCallback cb = [p](float v, const std::string &) { std::lock_guard<std::mutex> g(pm); prog[p] = v; report(); };
-        Eigen::Tensor3dXf r = demucscpp::demucs_inference(model, chunk, cb);
-        Eigen::MatrixXf v(2, b - a);
-        for (long i = 0; i < b - a; i++) { v(0, i) = r(VOC, 0, i); v(1, i) = r(VOC, 1, i); }
+        Eigen::MatrixXf v = Eigen::MatrixXf::Zero(2, b - a);
+        for (int sh = 0; sh < shifts; sh++) {
+          const long off = sh * (SR * 37 / 100); // 0, 0.37 s, 0.74 s of silence first: the model cuts its windows elsewhere
+          Eigen::MatrixXf chunk = Eigen::MatrixXf::Zero(2, b - a + off);
+          chunk.block(0, off, 2, b - a) = mix.block(0, a, 2, b - a);
+          demucscpp::ProgressCallback cb = [p, sh, shifts](float pv, const std::string &) { std::lock_guard<std::mutex> g(pm); prog[p] = (sh + pv) / shifts; report(); };
+          Eigen::Tensor3dXf r = demucscpp::demucs_inference(model, chunk, cb);
+          for (long i = 0; i < b - a; i++) { v(0, i) += r(VOC, 0, i + off) / shifts; v(1, i) += r(VOC, 1, i + off) / shifts; }
+        }
         outs[p] = v;
       } catch (...) { failed = true; }
     });

@@ -1,7 +1,7 @@
 name: ai-tools
 on:
   push:
-    branches: [whisper-build]
+    branches: [whisper-build, whisper-build-36]
     paths: ['.github/workflows/ai-tools.yml', 'tools/**']
   workflow_dispatch:
 env:
@@ -323,15 +323,3 @@ jobs:
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ai tools binaries"
           set -e
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ai-bin
-      - env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          mkdir rel && cd rel
-          cp ../art/models/* .
-          rm -f face-io.txt
-          cp ../art/matte-windows/* . 2>/dev/null || true
-          cp ../art/matte-mac/* . 2>/dev/null || true
-          cp ../art/rife/* . 2>/dev/null || true
-          sha256sum * > SHA256SUMS.txt; cat SHA256SUMS.txt; ls -la
-          ls -la
-          gh release delete ai --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
-          gh release create ai * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AI files (mirror)" --notes "AI files used by Nothi Toolkit: BiRefNet lite (MIT) for the character mask, Demucs v4 fine-tuned vocals (MIT, via demucs.cpp) for voice isolation, the matting engine built on ONNX Runtime (MIT), and RIFE 4.6 through rife-ncnn-vulkan (MIT) for fluid motion."
