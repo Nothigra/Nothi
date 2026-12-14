@@ -361,3 +361,25 @@ html[data-theme="dark"] a:focus-visible, html[data-theme="dark"] button:focus-vi
   html[data-theme="dark"] .mtb-t[aria-current="page"]::after { background: var(--g-accent); box-shadow: 0 0 8px var(--g-accent-glow); }
 }
 html[data-theme="dark"] .pc-flag.sale { background: rgba(10,10,11,.78); color: #EDEDED; border: 1px solid var(--g-line-top); box-shadow: none; }
+
+/* ── a carbon weave in the dark, just enough to break the flat black ── */
+/* z-index 0, not -1: the body's own background would hide it; the page's
+   positioned layers (top bar, main, panels) still paint over it */
+html[data-theme="dark"] .app-col::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(27deg, rgba(255, 255, 255, 0.016) 5px, transparent 5px) 0 5px,
+    linear-gradient(207deg, rgba(255, 255, 255, 0.016) 5px, transparent 5px) 10px 0,
+    linear-gradient(27deg, rgba(255, 255, 255, 0.026) 5px, transparent 5px) 0 10px,
+    linear-gradient(207deg, rgba(255, 255, 255, 0.026) 5px, transparent 5px) 10px 5px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.01) 10px, transparent 10px),
+    linear-gradient(rgba(0, 0, 0, 0.18) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.012) 75%);
+  background-size: 20px 20px;
+  -webkit-mask-image: radial-gradient(130% 90% at 50% 0%, #000 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.3) 100%);
+  mask-image: radial-gradient(130% 90% at 50% 0%, #000 0%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.3) 100%);
+}
+html.is-app[data-theme="dark"] .app-col::before { display: none; }

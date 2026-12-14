@@ -17,7 +17,7 @@ export default function CatTabs({ active = '', hrefFor, onSelect, showMarker = t
   useLayoutEffect(() => {
     const el = row.current?.querySelector('[aria-current="page"]');
     if (!el || !showMarker) { setMk(null); return undefined; }
-    const place = () => setMk({ x: el.offsetLeft, w: el.offsetWidth });
+    const place = () => setMk({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth });
     place();
     // keep the current tab in view on narrow screens
     const r = row.current;
@@ -32,7 +32,7 @@ export default function CatTabs({ active = '', hrefFor, onSelect, showMarker = t
   return (
     <div className="ctabs-w">
     <nav className="ctabs" ref={row} aria-label={tx('Categories')}>
-      {mk && <i className="ctabs-mk" style={{ '--x': `${mk.x}px`, '--w': `${mk.w}px` }} aria-hidden="true" />}
+      {mk && <i className="ctabs-mk" style={{ '--x': `${mk.x}px`, '--y': `${mk.y}px`, '--w': `${mk.w}px` }} aria-hidden="true" />}
       {tabs.map(({ id, icon: Icon, label }) => {
         const cur = showMarker && active === id ? 'page' : undefined;
         const inner = <><Icon size={15} strokeWidth={1.9} aria-hidden="true" />{label}</>;

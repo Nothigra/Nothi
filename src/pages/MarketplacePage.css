@@ -221,7 +221,7 @@ html.mono .fbtn.on { background: #FFFFFF; color: #000000; border-color: #FFFFFF;
   left: 0;
   height: 34px;
   width: var(--w);
-  translate: var(--x) 0;
+  translate: var(--x) var(--y, 0);
   border-radius: 9px;
   background: #FFFFFF;
   box-shadow: 0 1px 2px rgba(16, 52, 82, 0.12), 0 4px 10px -4px rgba(16, 52, 82, 0.22);
@@ -447,3 +447,11 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
 .xp-suggest span { margin-right: 4px; }
 .xp-suggest a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--f-glass-b); background: var(--f-glass); box-shadow: 0 0 0 1px var(--f-line); color: var(--f-ink2); font-weight: 600; text-decoration: none; transition: border-color 0.55s ease, translate 0.5s var(--f-ease), color 0.55s; }
 .xp-suggest a:hover { border-color: var(--f-blue); color: var(--f-ink); translate: 0 -2px; }
+
+/* desktop: every category is on view, on its own row under the tools */
+@media (min-width: 900px) {
+  .xp-tools { flex-wrap: wrap; row-gap: 12px; }
+  .xp-tools > .sortm { margin-left: auto; }
+  .xp-tools > .ctabs-w { order: 5; flex: 1 1 100%; }
+  .xp-tools .ctabs { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; animation: none; }
+}
