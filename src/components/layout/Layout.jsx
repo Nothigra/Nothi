@@ -32,7 +32,7 @@ export default function Layout() {
 
   return (
     <div className={`app-col${pathname === '/sell' ? ' is-home' : ''}`}>
-      <SideNav />
+      <SideNav top />
       <main ref={mainRef} className="site-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: '80vh' }}>
         {/* the page animates in once its code is loaded (inside Suspense),
             never an exit animation that could get stuck */}

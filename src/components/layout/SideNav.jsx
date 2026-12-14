@@ -92,7 +92,7 @@ function ThemeSwitch({ vertical }) {
  * Desktop: fixed on the left, can be folded into a thin rail of icons.
  * Phone / tablet: hidden, opened from the menu button of the top bar.
  */
-export default function SideNav() {
+export default function SideNav({ top = false }) {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -138,6 +138,17 @@ export default function SideNav() {
     return () => removeEventListener('scroll', on);
   }, []);
   const meRef = useRef(null);
+  // the account menu of the top bar (pages with the menu on top)
+  const [topMe, setTopMe] = useState(false);
+  const topMeRef = useRef(null);
+  useEffect(() => {
+    if (!topMe) return undefined;
+    const onDown = (e) => { if (topMeRef.current && !topMeRef.current.contains(e.target)) setTopMe(false); };
+    const onKey = (e) => e.key === 'Escape' && setTopMe(false);
+    document.addEventListener('pointerdown', onDown);
+    addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); removeEventListener('keydown', onKey); };
+  }, [topMe]);
 
   const hasNewXp = gamificationState && gamificationState.xp > (gamificationState.lastSeenXp || 0);
   const hasNewBadges =
@@ -148,11 +159,12 @@ export default function SideNav() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('has-sb');
+    root.classList.toggle('nav-top', top);
     root.classList.toggle('sb-col', !pinned);
     root.classList.toggle('sb-right', right);
-  }, [pinned, right]);
+  }, [pinned, right, top]);
   useEffect(() => () => {
-    document.documentElement.classList.remove('has-sb', 'sb-col', 'sb-right');
+    document.documentElement.classList.remove('has-sb', 'sb-col', 'sb-right', 'nav-top');
     clearTimeout(hoverT.current);
   }, []);
 
@@ -162,6 +174,7 @@ export default function SideNav() {
     setLastPath(pathname);
     setOpen(false);
     setMeOpen(false);
+    setTopMe(false);
   }
 
   // no page scroll behind the open phone menu; Escape closes it
@@ -436,6 +449,24 @@ export default function SideNav() {
           <CapyMark className="mark" />
           <span>Nothi</span>
         </Link>
+        {top && (
+          <>
+            <Link to="/" className="tn-brand" aria-label="Nothi Marketplace">
+              <CapyMark className="mark" />
+              <span>Nothi</span>
+            </Link>
+            <nav className="tn glass" aria-label={t('sb.menu', 'Main menu')}>
+              {[
+                { to: '/', label: t('nav.home', 'Home'), on: pathname === '/' },
+                { to: '/marketplace', label: t('sb.explore', 'Explore'), on: pathname === '/marketplace' && tab !== 'services' },
+                { to: '/marketplace?tab=services', label: tx('Services'), on: pathname === '/marketplace' && tab === 'services' },
+                { to: '/best-sellers', label: tx('Top creators'), on: pathname === '/best-sellers' },
+              ].map((l) => (
+                <Link key={l.to} to={l.to} className="tn-i" aria-current={l.on ? 'page' : undefined}>{l.label}</Link>
+              ))}
+            </nav>
+          </>
+        )}
         {!/^\/(login|onboarding|sell|auth\/|parent\/)/.test(pathname) && !(sellHub && pathname.startsWith('/dashboard')) && <TopSearch />}
         <span className="sp" />
         <div className="tgrp glass">
@@ -447,6 +478,35 @@ export default function SideNav() {
             <Link to="/notifications" className="tbtn" aria-label={t('nav.notifications', 'Notifications')} title={t('nav.notifications', 'Notifications')}>
               <Bell size={17} strokeWidth={1.8} />
             </Link>
+          )}
+          {top && !isAuthenticated && <Link to="/sell" className="tn-sell">{sv('sb2.sell')}</Link>}
+          {top && isAuthenticated && (
+            <div className="tn-me" ref={topMeRef}>
+              <button type="button" className="tn-av" onClick={() => setTopMe((o) => !o)} aria-haspopup="menu" aria-expanded={topMe} aria-label={sv('sb2.account')} title={name}>
+                {avatar ? <img src={avatar} alt="" /> : name.slice(0, 1).toUpperCase()}
+                {(hasNewBadges || unread > 0) && <i className="av-dot" aria-hidden="true" />}
+              </button>
+              {topMe && (
+                <div className="sb-pop tn-pop" role="menu">
+                  <div className="tn-pop-h"><b>{name}</b><small>{isPremium ? t('sb.planCreator', 'Creator plan') : t('sb.planFree', 'Free plan')}</small></div>
+                  <Link role="menuitem" to="/dashboard/purchases"><NiLibrary size={15} />{tx('Library')}</Link>
+                  <Link role="menuitem" to="/dashboard/wishlist"><NiHeart size={15} />{sv('hub.title.favorites')}{wishlistItems.length > 0 && <em>{wishlistItems.length}</em>}</Link>
+                  <Link role="menuitem" to="/dashboard/messages"><NiMessages size={15} />{t('nav.messages', 'Messages')}{unread > 0 && <em>{unread}</em>}</Link>
+                  <Link role="menuitem" to="/rewards"><NiRewards size={15} />{sv('hub.title.rewards')}</Link>
+                  <hr />
+                  <Link role="menuitem" to="/dashboard"><NiDashboard size={15} />{sv('hub.title.dashboard')}</Link>
+                  <Link role="menuitem" to="/dashboard/upload"><NiPublish size={15} />{tx('Publish a product')}</Link>
+                  {profile?.username && <Link role="menuitem" to={`/creator/${profile.username}`}><NiShop size={15} />{tx('See my shop')}</Link>}
+                  <hr />
+                  <Link role="menuitem" to="/dashboard/settings"><Settings size={15} />{t('nav.settings', 'Settings')}</Link>
+                  <Link role="menuitem" to="/ideas"><Lightbulb size={15} />{sv('sb2.ideas')}</Link>
+                  <div className="tn-pop-theme"><ThemeSwitch /></div>
+                  <button role="menuitem" type="button" className="danger" onClick={signOut}>
+                    <LogOut size={15} />{t('nav.signOut', 'Sign Out')}
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {isAuthenticated ? (shown === 'sell' ? null :
             <Link to="/dashboard/upload" className="btn btn-primary btn-sm tcta tcta-pub">

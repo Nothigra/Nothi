@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Star, ShieldCheck, Download, BadgeCheck, Coins, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '../context/CurrencyContext';
 import { useCart } from '../context/CartContext';
-import { queryPublicProducts, getProductById } from '../api/productApi';
+import { queryPublicProducts, getProductById, getMarketStats } from '../api/productApi';
 import ProductRail from '../components/market/ProductRail';
 import { CATS, catLabel } from '../components/market/cats';
 import Cover from '../components/market/Cover';
@@ -16,19 +16,13 @@ import { getTopSellers } from '../api/leaderboardApi';
 import { getLocalizedString } from '../utils/i18nHelpers';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import { MOCK_CREATORS } from '../lib/seed';
-import { GIFT_PRODUCT_ID, FEATURED_COUNT, FEATURED_SECONDS } from '../lib/featured';
+import { GIFT_PRODUCT_ID } from '../lib/featured';
 import tx from '../lib/tx';
-import { NiServices } from '../components/icons/NothiIcons';
+import { NiSearch } from '../components/icons/NothiIcons';
 import CapyMark from '../components/ice/CapyMark';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 import './HomePage.css';
-
-// each category wears its After Effects label colour
-const LABEL = {
-  transitions: 'aqua', luts: 'peach', sfx: 'lavender', effects: 'pink', overlays: 'seafoam', templates: 'yellow',
-  packs: 'sandstone', projects: 'orange', scripts: 'cyan', plugins: 'fuchsia', extensions: 'blue',
-};
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const ease = (t) => 1 - (1 - t) ** 3;
@@ -43,19 +37,34 @@ function Thumb({ product }) {
     : <Cover category={product.category} seed={String(product.id)} />;
 }
 
-/* The billboard: one asset in big, like the top of a streaming app.
-   The strip under it is a track of clips, one per slide; the lit clip fills
-   like a render bar and the next slide comes when it is full.
-   Pointer over the billboard or keyboard focus in it pauses it. */
-function Billboard({ slides }) {
+const POPULAR_SEARCHES = ['Glitch transitions', 'Cinematic LUTs', 'Whoosh SFX', 'Film grain'];
+
+/* The big card: Nothi's gift pack (or the most popular asset) in big,
+   and the search of the marketplace under it, lit by a light that turns around it. */
+function Billboard({ p, gift }) {
   const { i18n } = useTranslation();
   const { formatPrice } = useCurrency();
   const cart = useCart();
-  const [i, setI] = useState(0);
+  const navigate = useNavigate();
+  const [q, setQ] = useState('');
   const lang = i18n.language?.split('-')[0] || 'en';
-  if (!slides?.length) return <section className="bb bb-sk" aria-hidden="true" />;
+  const go = (s) => navigate(s ? `/marketplace?q=${encodeURIComponent(s)}` : '/marketplace');
 
-  const { p, gift } = slides[Math.min(i, slides.length - 1)];
+  const search = (
+    <div className="bb-find">
+      <form className="bb-search hx-search" role="search" onSubmit={(e) => { e.preventDefault(); go(q.trim()); }}>
+        <NiSearch size={20} aria-hidden="true" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search a preset, a LUT, a sound…')} aria-label={tx('Search')} enterKeyHint="search" />
+        <button type="submit" className="btn btn-primary">{tx('Search')}</button>
+      </form>
+      <div className="bb-pop">
+        {POPULAR_SEARCHES.map((s) => <button key={s} type="button" onClick={() => go(s)}>{s}</button>)}
+      </div>
+    </div>
+  );
+
+  if (!p) return <section className="bb bb-sk"><div className="bb-text">{search}</div></section>;
+
   const title = getLocalizedString(p.title, lang);
   const desc = getLocalizedString(p.description, lang);
   const price = priceOf(p);
@@ -63,14 +72,13 @@ function Billboard({ slides }) {
   const inCart = cart?.isInCart?.(p.id);
   const rating = Number(p.rating) || 0;
   const reviews = Number(p.reviews_count ?? p.reviews ?? 0);
-  const next = () => setI((k) => (k + 1) % slides.length);
 
   return (
-    <section className="bb" aria-roledescription="carousel" aria-label={tx('Featured')} style={{ '--run': `${FEATURED_SECONDS}s` }}>
-      <div className="bb-media" key={`m${p.id}`}><Thumb product={p} /></div>
+    <section className="bb" aria-label={gift ? tx('Offered by Nothi') : tx('Trending this week')}>
+      <div className="bb-media"><Thumb product={p} /></div>
       <div className="bb-flute" aria-hidden="true" />
 
-      <div className="bb-text" key={`t${p.id}`}>
+      <div className="bb-text">
         <span className={`bb-tag${gift ? ' gift' : ''}`}>
           {gift ? <CapyMark /> : <i aria-hidden="true" />}
           {gift ? tx('Offered by Nothi') : tx('Trending this week')}
@@ -96,24 +104,7 @@ function Billboard({ slides }) {
             </button>
           )}
         </div>
-      </div>
-
-      <div className="bb-strip" role="tablist" aria-label={tx('Featured')}>
-        {slides.map((s, k) => (
-          <button
-            key={s.p.id}
-            type="button"
-            role="tab"
-            aria-selected={k === i}
-            className={`bb-clip${k === i ? ' on' : ''}`}
-            style={{ '--lbl': s.gift ? '#EDEDED' : `var(--lbl-${LABEL[s.p.category] || 'blue'})` }}
-            onClick={() => setI(k)}
-          >
-            <b>{getLocalizedString(s.p.title, lang)}</b>
-            <small>{s.gift ? tx('Offered by Nothi') : creatorOf(s.p)}</small>
-            <span className="bb-run" onAnimationEnd={k === i ? next : undefined} aria-hidden="true" />
-          </button>
-        ))}
+        {search}
       </div>
     </section>
   );
@@ -126,7 +117,7 @@ function UploadCard() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    if (reduced() || !('IntersectionObserver' in window)) { setPct(100); return undefined; }
+    if (reduced() || !('IntersectionObserver' in window)) { requestAnimationFrame(() => setPct(100)); return undefined; }
     let raf = 0;
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
@@ -196,6 +187,7 @@ export default function HomePage() {
   const [gift, setGift] = useState(null);
   const [creators, setCreators] = useState([]);
   const [services, setServices] = useState(null);
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
     if (isLoading) return undefined;
@@ -206,31 +198,53 @@ export default function HomePage() {
     if (GIFT_PRODUCT_ID) getProductById(GIFT_PRODUCT_ID, isMockMode).then((p) => { if (alive && p) setGift(p); }).catch(() => {});
     getTopSellers(false, isMockMode).then((l) => { if (alive) setCreators(l || []); }).catch(() => {});
     listServices().then((l) => { if (alive) setServices(l || []); }).catch(() => { if (alive) setServices([]); });
+    getMarketStats(isMockMode).then((st) => { if (alive) setStats(st); });
     return () => { alive = false; };
   }, [isMockMode, isLoading]);
 
-  const slides = data
-    ? [...(gift ? [{ p: gift, gift: true }] : []), ...data.popular.filter((p) => p.id !== gift?.id).map((p) => ({ p }))].slice(0, FEATURED_COUNT)
-    : null;
+  // the big card's search replaces the one of the top bar while it is on screen
+  useEffect(() => {
+    const el = document.querySelector('.hx-search');
+    const root = document.documentElement;
+    if (!el || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([e]) => root.classList.toggle('hero-search-on', e.isIntersecting), { rootMargin: '-70px 0px 0px 0px' });
+    io.observe(el);
+    return () => { io.disconnect(); root.classList.remove('hero-search-on'); };
+  }, [data]);
+
+  const feature = gift || data?.popular?.[0] || null;
   const shopTo = isAuthenticated ? '/dashboard/upload' : '/login';
 
   return (
     <div className="mk-page lp">
       <h1 className="sr-only">{tx('Nothi, the marketplace for video editors')}</h1>
 
-      <Billboard slides={slides} />
+      <Billboard p={feature} gift={!!gift} />
 
-      {/* categories */}
-      <nav className="lp-cats" aria-label={tx('Categories')}>
-        {CATS.map(({ id, icon: Icon }) => (
-          <Link key={id} to={`/marketplace?category=${id}`} className="lp-cat" style={{ '--lbl': `var(--lbl-${LABEL[id]})` }}>
-            <Icon size={18} strokeWidth={1.6} aria-hidden="true" />{catLabel(t, id)}
+      {/* categories: each one shows what its assets look like */}
+      <section className="lp-catsec" aria-label={tx('Categories')}>
+        <header className="lp-h">
+          <div><h2>{tx('Shop by category')}</h2></div>
+          <Link to="/marketplace" className="lp-all">{tx('See all')}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>
+        </header>
+        <div className="lp-cats">
+          {CATS.map(({ id }) => {
+            const n = stats?.byCat?.[id] || 0;
+            return (
+              <Link key={id} to={`/marketplace?category=${id}`} className="lp-cat">
+                <span className="lp-cat-cv"><Cover category={id} seed="category" /></span>
+                <b>{catLabel(t, id)}</b>
+                <small>{n ? (n === 1 ? tx('1 asset') : tx('{{n}} assets', { n })) : tx('See the category')}</small>
+              </Link>
+            );
+          })}
+          <Link to="/marketplace?tab=services" className="lp-cat">
+            <span className="lp-cat-cv"><span className="lp-cat-capy"><CapyMark /></span></span>
+            <b>{tx('Services')}</b>
+            <small>{tx('Hire a creator')}</small>
           </Link>
-        ))}
-        <Link to="/marketplace?tab=services" className="lp-cat" style={{ '--lbl': 'var(--lbl-green)' }}>
-          <NiServices size={18} strokeWidth={1.6} aria-hidden="true" />{tx('Services')}
-        </Link>
-      </nav>
+        </div>
+      </section>
 
       <div className="lp-rows">
         <ProductRail title={tx('Trending this week')} sub={tx('What editors are buying right now')} to="/marketplace?sort=popular" products={data?.popular} loading={!data} />
