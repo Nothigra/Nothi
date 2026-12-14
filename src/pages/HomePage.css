@@ -42,6 +42,7 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   min-height: clamp(520px, 70vh, 680px);
   margin-bottom: 24px;
@@ -460,7 +461,7 @@
   .bb-media { position: relative; inset: auto; grid-row: 1; aspect-ratio: 16 / 10; -webkit-mask-image: none; mask-image: none; z-index: 0; }
   .bb-media::after { background: linear-gradient(180deg, transparent 50%, #0B0B0D); }
   .bb-flute { display: none; }
-  .bb-text { grid-row: 2; padding: 4px 20px 20px; margin-top: -24px; position: relative; }
+  .bb-text { grid-row: 2; max-width: none; min-width: 0; padding: 4px 20px 20px; margin-top: -24px; position: relative; }
   .bb-text h2 { font-size: 32px; }
   .bb-text p { font-size: 15px; }
   .bb-meta { margin-bottom: 20px; }
