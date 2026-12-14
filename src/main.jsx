@@ -17,6 +17,7 @@ import './styles/ice.css';
 import './styles/fields.css';
 import './styles/motion.css';
 import './styles/frost.css';
+import './styles/smoke.css';
 import { isNativeApp, platform, startNativeApp } from './lib/native';
 import { supabase } from './lib/supabase';
 
