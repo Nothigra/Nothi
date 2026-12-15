@@ -383,7 +383,7 @@
   .pc:hover { translate: none; box-shadow: 0 0 0 1px var(--f-line2), var(--f-shadow); }
 }
 .pc-media { aspect-ratio: 16 / 9; border-radius: 12px; }
-.pc-price b { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.pc-price b { font-family: var(--font-sans); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .pc-add { border-radius: 50%; }
 [data-theme="dark"] .pc-add.on { background: var(--f-blue-s); color: var(--f-blue); }
 /* software marks: small frosted labels, no more ice or metal */
@@ -397,3 +397,65 @@
 }
 .pc-sw i::after, [data-theme="dark"] .pc-sw i::after { content: none; }
 .pc-flag.sale, [data-theme="dark"] .pc-flag.sale { color: #FFFFFF; background: var(--f-blue); }
+
+/* ---------- before / after (LUTs, presets): the before picture follows the mouse ---------- */
+.pc-cmp { position: absolute; inset: 0; z-index: 1; cursor: ew-resize; }
+.pc-cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pc-cmp-b { clip-path: inset(0 calc((1 - var(--x)) * 100%) 0 0); }
+.pc-cmp-line { position: absolute; top: 0; bottom: 0; left: calc(var(--x) * 100%); width: 2px; margin-left: -1px; background: #FFFFFF; box-shadow: 0 0 12px rgba(0, 0, 0, 0.45); }
+.pc-cmp-l, .pc-cmp-r {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  height: 22px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: rgba(10, 10, 12, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+.pc-cmp-l { right: calc((1 - var(--x)) * 100% + 8px); }
+.pc-cmp-r { left: calc(var(--x) * 100% + 8px); }
+
+/* ---------- sound preview: a round play button in the middle of the picture ---------- */
+.pc-listen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  color: #FFFFFF;
+  background: rgba(10, 10, 12, 0.5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: background-color 0.25s, scale 0.2s, border-color 0.25s;
+}
+.pc-listen svg:first-child { margin-left: 3px; }
+.pc-listen:hover { background: rgba(10, 10, 12, 0.72); border-color: rgba(255, 255, 255, 0.6); }
+.pc-listen:active { scale: 0.92; }
+.pc-listen:focus-visible { outline: 2px solid #3D8BFF; outline-offset: 3px; }
+.pc-listen.on { background: #FFFFFF; color: #0A0A0B; border-color: #FFFFFF; }
+.pc-listen-p { position: absolute; opacity: 0; transition: opacity 0.15s; }
+.pc-listen.on:hover .pc-eq { opacity: 0; }
+.pc-listen.on:hover .pc-listen-p { opacity: 1; }
+.pc-eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; transition: opacity 0.15s; }
+.pc-eq i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: pc-eq 0.9s ease-in-out infinite; }
+.pc-eq i:nth-child(2) { animation-delay: -0.3s; }
+.pc-eq i:nth-child(3) { animation-delay: -0.6s; }
+.pc-eq i:nth-child(4) { animation-delay: -0.15s; }
+@keyframes pc-eq { 0%, 100% { scale: 1 0.3; } 50% { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) { .pc-eq i { animation: none; scale: 1 0.6; } }

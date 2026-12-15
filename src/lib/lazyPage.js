@@ -16,7 +16,12 @@ export function lazyPage(load) {
     if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(String(err?.message))
       && !sessionStorage.getItem('nothi-chunk-reload')) {
       sessionStorage.setItem('nothi-chunk-reload', '1');
-      window.location.reload();
+      // During a release the browser can keep the page's HTML in place of the
+      // file (served with a one-year cache): fetch it again first, then reload.
+      const file = String(err?.message).match(/https?:\/\/\S+\.js/)?.[0];
+      const reload = () => window.location.reload();
+      if (file) fetch(file, { cache: 'reload' }).then(reload, reload);
+      else reload();
     }
     throw err;
   }));

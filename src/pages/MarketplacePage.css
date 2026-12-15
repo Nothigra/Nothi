@@ -16,10 +16,9 @@
 .xp-title { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex-wrap: wrap; }
 .xp-title h1 {
   margin: 0;
-  font-size: clamp(34px, 3.4vw, 52px);
-  font-weight: 600;
-  font-stretch: 112%;
-  letter-spacing: -0.04em;
+  font-size: clamp(36px, 4vw, 60px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: 1.05;
   overflow-wrap: anywhere;
   animation: xp-rise 0.5s var(--f-ease) backwards;
@@ -465,3 +464,43 @@ html[data-theme="light"] .xp-search:focus-within { color: #0B0B0C; }
   .xp-tools > .ctabs-w { order: 5; flex: 1 1 100%; }
   .xp-tools .ctabs { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; animation: none; }
 }
+.xp-frow .fp2-chips button.xp-fmore { border-style: dashed; color: var(--f-ink); }
+
+/* ---------- the slim bar that stays at hand once the toolbar scrolls away ---------- */
+.xp-stick {
+  position: fixed;
+  top: 84px;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  padding: 0 clamp(16px, 3vw, 40px);
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 -10px;
+  transition: opacity 0.3s ease, translate 0.4s var(--f-ease, ease);
+}
+.xp-stick.on { opacity: 1; translate: 0 0; }
+.xp-stick-in {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 1560px;
+  height: 60px;
+  padding: 0 9px 0 20px;
+  border-radius: 18px;
+  background: var(--g-glass-solid, rgba(255, 255, 255, 0.9));
+  border: 1px solid var(--g-line, rgba(0, 0, 0, 0.08));
+  border-top-color: var(--g-line-top, rgba(255, 255, 255, 0.9));
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.xp-stick:not(.on) .xp-stick-in { pointer-events: none; }
+.xp-stick-t { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xp-stick-sp { flex: 1; }
+.xp-stick .fbtn { height: 42px; }
+@media (prefers-reduced-motion: reduce) { .xp-stick { transition: none; } }

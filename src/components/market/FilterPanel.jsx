@@ -132,6 +132,10 @@ export default function FilterPanel({ value, onToggle, onSet, onClear, active = 
  */
 export function FilterBar({ value, onToggle, onSet, onClear, active = 0 }) {
   const { software, style, price, rating } = value;
+  // the most used software first; the rest one click away (a picked one always shows)
+  const [allSw, setAllSw] = useState(false);
+  const swShown = allSw ? SOFTWARE : SOFTWARE.filter((s, i) => i < 8 || software.includes(s));
+  const swMore = SOFTWARE.length - swShown.length;
   const row = (label, children) => (
     <div className="xp-frow">
       <span className="xp-fl">{label}</span>
@@ -140,9 +144,16 @@ export function FilterBar({ value, onToggle, onSet, onClear, active = 0 }) {
   );
   return (
     <div className="xp-fbar-in">
-      {row(tx('Software'), SOFTWARE.map((s) => (
-        <button key={s} type="button" aria-pressed={software.includes(s)} onClick={() => onToggle('software', software, s)}>{s}</button>
-      )))}
+      {row(tx('Software'), [
+        ...swShown.map((s) => (
+          <button key={s} type="button" aria-pressed={software.includes(s)} onClick={() => onToggle('software', software, s)}>{s}</button>
+        )),
+        (swMore > 0 || allSw) && (
+          <button key="more" type="button" className="xp-fmore" onClick={() => setAllSw((v) => !v)} aria-expanded={allSw}>
+            {allSw ? tx('Show less') : `+ ${swMore}`}
+          </button>
+        ),
+      ])}
       {row(tx('Style'), STYLES.map((s) => (
         <button key={s} type="button" aria-pressed={style.includes(s)} onClick={() => onToggle('style', style, s)}>{s}</button>
       )))}

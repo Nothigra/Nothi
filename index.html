@@ -45,6 +45,9 @@
         } else if (theme !== 'custom') {
           root.setAttribute('data-theme', theme);
         }
+        // the menu sits at the top on every page but the dashboard: say so before the
+        // first paint, so the seller panel never flashes on screen while loading
+        if (!/^\/dashboard/.test(location.pathname)) root.classList.add('nav-top');
         // RTL support
         var lang = localStorage.getItem('digilab-lang') || 'en';
         if (lang === 'ar') {

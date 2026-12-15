@@ -34,7 +34,7 @@ async function rest(env, path) {
 
 function firstImage(p) {
   const media = Array.isArray(p.media) ? p.media : [];
-  const img = media.find((m) => m && m.type !== 'video' && m.url) || null;
+  const img = media.find((m) => m && m.url && (!m.type || m.type === 'image')) || null;
   return img?.url || (Array.isArray(p.images) && p.images[0]) || null;
 }
 

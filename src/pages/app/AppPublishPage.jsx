@@ -11,7 +11,7 @@ import { CATEGORIES, SOFTWARE_LIST, STYLE_LIST, SOFTWARE_ALL, SOFTWARE_ALL_LABEL
 import { supabase, withTimeoutSafety } from '../../lib/supabase';
 import { isPro, getPlanLimits, formatFileSize } from '../../config/plans';
 import { activateProBoost, billingErrorMessage } from '../../api/billingApi';
-import MediaUploader from '../../components/upload/MediaUploader';
+import MediaUploader, { isCover } from '../../components/upload/MediaUploader';
 import ProductCard from '../../components/product/ProductCard';
 import {
   formatEur, MIN_PAID_PRICE, MIN_SALE_PRICE, toDateInputValue, todayInputValue, validatePromo,
@@ -122,7 +122,7 @@ export default function AppPublishPage() {
   const atLimit = !editing && !PRO && productCount != null && productCount >= maxProducts;
 
   // ── derived validity per step
-  const mediaReady = mediaItems.some((m) => !m.isUploading && m.url);
+  const mediaReady = mediaItems.some(isCover);
   const mediaUploading = mediaItems.some((m) => m.isUploading);
   const fileReady = !!productFile || !!editing;
   const titleOk = form.title.trim().length >= 3;
@@ -310,7 +310,7 @@ export default function AppPublishPage() {
   }
 
   const S = STEPS[step];
-  const cover = mediaItems.find((m) => !m.isUploading && m.url);
+  const cover = mediaItems.find(isCover);
 
   return (
     <div className="pub-page">

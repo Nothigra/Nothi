@@ -119,7 +119,7 @@ html[data-theme="dark"] ::selection { background: rgba(255, 255, 255, 0.85); col
 
 /* ── type: big white titles, grey secondary, mono for small technical labels ── */
 html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] h3 { color: var(--g-ink); letter-spacing: -0.035em; }
-html[data-theme="dark"] .f-mono, html[data-theme="dark"] .pc-price, html[data-theme="dark"] .tsearch-k { font-family: var(--font-mono); }
+html[data-theme="dark"] .f-mono, html[data-theme="dark"] .tsearch-k { font-family: var(--font-mono); }
 
 /* ── floating glass (it sits over other things: these blur) ── */
 html[data-theme="dark"] .glass,

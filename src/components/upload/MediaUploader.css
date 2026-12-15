@@ -232,3 +232,9 @@
 .fpick-f .btn { height: 42px; padding: 0 16px; gap: 8px; }
 @keyframes fp-fade { from { opacity: 0; } }
 @keyframes fp-in { from { opacity: 0; scale: 0.96; translate: 0 12px; } }
+.media-item-audio { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
+.media-cover-guide { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding: 12px; border-radius: 14px; border: 1px dashed var(--g-line-hover, rgba(127, 127, 127, 0.35)); }
+.media-cover-guide img { flex: none; width: 160px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 9px; }
+.media-cover-guide b { display: block; margin-bottom: 4px; font-size: 14px; }
+.media-cover-guide p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--f-ink2, #8A8A8F); }
+@media (max-width: 560px) { .media-cover-guide { flex-direction: column; align-items: flex-start; } .media-cover-guide img { width: 100%; } }

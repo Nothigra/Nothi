@@ -1,11 +1,12 @@
 /* Product page extras: what's in the ZIP, what you need, versions & updates,
    LUT before/after, sound preview with a waveform, and edits made with the pack. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FileArchive, Cpu, History, Play, Pause, Film, Plus, Tag } from 'lucide-react';
 import useS from '../../lib/useS';
 import { listVersions, listProductVideos } from '../../api/v2Api';
 import ShareEditModal from './ShareEditModal';
 import './ProductExtras.css';
+import { getAudioUrl } from '../../utils/mediaHelpers';
 
 const human = (n) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} B`);
 
@@ -87,10 +88,7 @@ export default function ProductExtras({ product }) {
   useEffect(() => { if (product?.id) listVersions(product.id).then(setVersions); }, [product?.id]);
   const files = Array.isArray(product.files_list) ? product.files_list : [];
   const req = product.requirements || {};
-  const audioSrc = useMemo(() => {
-    const m = (product.media || []).find((x) => /^audio\//.test(x?.type || '') || /\.(mp3|wav|ogg|m4a)(\?|$)/i.test(x?.url || ''));
-    return m?.url || null;
-  }, [product.media]);
+  const audioSrc = getAudioUrl(product);
   const cmp = product.compare_media;
   const hasReq = req.software || req.plugins || req.notes;
   if (!files.length && !hasReq && !versions.length && !audioSrc && !(cmp?.before && cmp?.after)) return null;

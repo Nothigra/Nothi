@@ -12,6 +12,8 @@ const FOLDER_CONFIG = {
   'product-images': { types: ['image/jpeg', 'image/png', 'image/webp'], maxSize: 15 * 1024 * 1024 },
   'avatars': { types: ['image/jpeg', 'image/png', 'image/webp'], maxSize: 15 * 1024 * 1024 },
   'product-videos': { types: ['video/mp4', 'video/webm'], maxSize: 100 * 1024 * 1024 },
+  // a short sound preview for SFX / music products (plays on the card)
+  'product-audio': { types: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp4'], maxSize: 20 * 1024 * 1024 },
   'chat-attachments': { 
     types: [
       'image/jpeg', 'image/png', 'image/webp', 'image/gif', 

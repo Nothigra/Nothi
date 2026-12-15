@@ -8,7 +8,6 @@ import { CardSkeleton } from '../components/market/ProductRail';
 import { CATS, catLabel } from '../components/market/cats';
 import FilterPanel, { FilterBar } from '../components/market/FilterPanel';
 import CatTabs from '../components/market/CatTabs';
-import KindSwitch from '../components/market/KindSwitch';
 import { PRICES, SORTS, list } from '../components/market/filters';
 import SortMenu from '../components/market/SortMenu';
 import PortalWhen from '../components/common/PortalWhen';
@@ -146,15 +145,6 @@ export default function MarketplacePage() {
     ...style.map((s) => ({ key: `st-${s}`, label: s, off: () => toggleIn('style', style, s) })),
   ];
 
-  // Assets / Services keeps the search words
-  const kindHref = (id) => {
-    const next = new URLSearchParams();
-    if (q) next.set('q', q);
-    if (id === 'services') next.set('tab', 'services');
-    const qs = next.toString();
-    return `/marketplace${qs ? `?${qs}` : ''}`;
-  };
-
   // a category tab keeps the other filters
   const hrefFor = (id) => {
     const next = new URLSearchParams(params);
@@ -185,6 +175,29 @@ export default function MarketplacePage() {
   if (seenQ !== q) { setSeenQ(q); setWords(q); } // the address changed (top search, back button)
   useHeroSearch('.xp-search', tab);
   const search = (e) => { e.preventDefault(); setParam('q', words.trim()); };
+
+  // once the toolbar scrolls away, a slim bar keeps filters and sort at hand
+  const toolsRef = useRef(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = toolsRef.current;
+    if (!el || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-84px 0px 0px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tab]);
+  const backToFilters = () => {
+    setPrefs({ filters: true });
+    const el = toolsRef.current;
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96, behavior: 'smooth' });
+  };
+  const sortMenu = (
+    <SortMenu
+      value={sort}
+      onChange={(v) => setParam('sort', v === 'popular' ? '' : v)}
+      options={SORTS.map((s) => ({ value: s.value, label: tx(s.label) }))}
+    />
+  );
 
   return (
     <div className="mk-page xp">
@@ -217,27 +230,35 @@ export default function MarketplacePage() {
 
       {tab === 'services' ? (
         <>
-          <div className="xp-tools">
-            <KindSwitch active="services" hrefFor={kindHref} />
-          </div>
           <ServicesBrowse query={q} />
         </>
       ) : (
         <>
-          <div className="xp-tools">
-            <KindSwitch active="assets" hrefFor={kindHref} />
+          <div className="xp-tools" ref={toolsRef}>
             <button type="button" className={`fbtn${fOpen && !phone ? ' on' : ''}`} onClick={toggleFilters} aria-expanded={phone ? sheet : fOpen}>
               <NiFilters size={18} aria-hidden="true" />
               <span>{tx('Filters')}</span>
               {pills.length > 0 && <b key={pills.length}>{pills.length}</b>}
             </button>
             <CatTabs active={category} hrefFor={hrefFor} />
-            <SortMenu
-              value={sort}
-              onChange={(v) => setParam('sort', v === 'popular' ? '' : v)}
-              options={SORTS.map((s) => ({ value: s.value, label: tx(s.label) }))}
-            />
+            {sortMenu}
           </div>
+
+          {!phone && (
+            <div className={`xp-stick${stuck ? ' on' : ''}`} aria-hidden={!stuck} inert={!stuck || undefined}>
+              <div className="xp-stick-in">
+                <b className="xp-stick-t">{title}</b>
+                {count != null && !loading && <span className="xp-count">{tx(count === 1 ? '1 result' : '{{n}} results', { n: count })}</span>}
+                <span className="xp-stick-sp" />
+                <button type="button" className="fbtn" onClick={backToFilters}>
+                  <NiFilters size={18} aria-hidden="true" />
+                  <span>{tx('Filters')}</span>
+                  {pills.length > 0 && <b>{pills.length}</b>}
+                </button>
+                {sortMenu}
+              </div>
+            </div>
+          )}
 
           <div className={`xp-pills${pills.length && (phone || !fOpen) ? ' on' : ''}`}>
             <div>

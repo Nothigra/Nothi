@@ -11,11 +11,11 @@ export function getThumbnailUrl(product) {
   
   // 1. Try unified media array
   if (product.media && product.media.length > 0) {
-    // Prefer the first image if available, else use video poster
+    // the first picture: an image, or a video's poster (a sound has none)
     // thumbUrl = small WebP generated at upload (fast lists); fall back to the original
-    const firstMedia = product.media[0];
-    if (firstMedia.type === 'image') return firstMedia.thumbUrl || firstMedia.url;
-    if (firstMedia.type === 'video' && (firstMedia.thumbUrl || firstMedia.posterUrl)) return firstMedia.thumbUrl || firstMedia.posterUrl;
+    const first = product.media.find((m) => m.type === 'image' || (m.type === 'video' && (m.thumbUrl || m.posterUrl)));
+    if (first?.type === 'image') return first.thumbUrl || first.url;
+    if (first) return first.thumbUrl || first.posterUrl;
   }
   
   // 2. Try legacy images array
@@ -53,4 +53,10 @@ export async function shrinkImage(file, maxSide = 512, quality = 0.85) {
   } catch {
     return file;
   }
+}
+
+/** The product's sound preview (an audio item of its media), if it has one. */
+export function getAudioUrl(product) {
+  const m = (product?.media || []).find((x) => /^audio/.test(x?.type || '') || /\.(mp3|wav|ogg|m4a)(\?|$)/i.test(x?.url || ''));
+  return m?.url || null;
 }

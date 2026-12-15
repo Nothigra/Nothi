@@ -20,7 +20,7 @@ import { getSellerStatus, checkV2Ready, addVersion } from '../../api/v2Api';
 import { supabase, withTimeoutSafety } from '../../lib/supabase';
 import { PLAN_LIMITS, isPro, getPlanLimits, formatFileSize } from '../../config/plans';
 import { activateProBoost, startBoostCheckout, billingErrorMessage } from '../../api/billingApi';
-import MediaUploader from '../../components/upload/MediaUploader';
+import MediaUploader, { isCover } from '../../components/upload/MediaUploader';
 
 import { useTranslation } from 'react-i18next';
 import { languages } from '../../config/i18n';
@@ -234,6 +234,7 @@ export default function UploadProductPage() {
     e.preventDefault();
     if (!canPublish) {
       setShowValidationErrors(true);
+      if (!hasMedia) setMediaError(tx('Add a cover picture: it is what buyers see on your card.'));
       setPublishError("Please fill in all missing areas highlighted in red, including Category, Software, and Style.");
       return;
     }
@@ -425,7 +426,7 @@ export default function UploadProductPage() {
                      formData.category &&
                      formData.software.length > 0 &&
                      formData.style.length > 0;
-  const hasMedia = mediaItems.some(i => !i.isUploading && i.url);
+  const hasMedia = mediaItems.some(isCover);
   const hasFiles = !!productFile || isEditing;
   const hasPricing = formData.price !== '';
   const canPublish = hasGeneral && hasMedia && hasFiles && hasPricing && !isSubmitting && !isFileUploading;
@@ -637,7 +638,7 @@ export default function UploadProductPage() {
           <div className="up-field">
             <div className="up-field-label">{tx('Gallery Images & Videos')}</div>
             <MediaUploader mediaItems={mediaItems} setMediaItems={setMediaItems} />
-            {mediaError && <p className="text-sm text-danger mt-sm font-medium flex items-center gap-xs"><AlertCircle size={14}/> {mediaError}</p>}
+            {mediaError && !hasMedia && <p className="text-sm text-danger mt-sm font-medium flex items-center gap-xs"><AlertCircle size={14}/> {mediaError}</p>}
           </div>
 
           {/* Product File Upload */}

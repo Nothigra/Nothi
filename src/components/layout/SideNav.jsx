@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -146,8 +146,9 @@ export default function SideNav({ top = false }) {
     gamificationState && gamificationState.unlockedBadges.length > (gamificationState.lastSeenBadgesCount || 0);
   const isPremium = profile?.plan === 'premium';
 
-  // the page column follows the width of the menu
-  useEffect(() => {
+  // the page column follows the width of the menu (set before the first paint,
+  // or the menu shows for an instant before moving into its drawer)
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.classList.add('has-sb');
     root.classList.toggle('nav-top', top);

@@ -593,4 +593,5 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 
 /* type: Satoshi throughout (loaded from Fontshare in index.html), medium weight and tight tracking for titles */
 :root { --font-display: 'Satoshi', 'ArchivoV', -apple-system, 'Segoe UI', sans-serif; }
-h1, h2, h3, .section-header h2 { font-family: var(--font-sans); font-stretch: normal; font-weight: 550; letter-spacing: -0.035em; }
+/* type scale: display clamp(36px, 4vw, 60px) / section 20-24px / body 15px / small 13px — titles bold */
+h1, h2, h3, .section-header h2 { font-family: var(--font-sans); font-stretch: normal; font-weight: 700; letter-spacing: -0.03em; }

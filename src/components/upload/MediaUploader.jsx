@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Upload, X, Video, Loader2, PlayCircle, ImagePlus, ChevronLeft, ChevronRight, AlertCircle, Film, Crop, Check } from 'lucide-react';
+import { Upload, X, Video, Loader2, PlayCircle, ImagePlus, ChevronLeft, ChevronRight, AlertCircle, Film, Crop, Check, Music } from 'lucide-react';
 import { supabase, withTimeoutSafety, isMockMode, invokeFunction } from '../../lib/supabase';
 import './MediaUploader.css';
 import { notify } from '../common/ConfirmHost';
@@ -119,6 +119,12 @@ function FramePicker({ src, onPick, onClose }) {
   );
 }
 
+const AUDIO_TYPES = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp4'];
+
+/** A product needs a picture for its card: an image, or a video with its cover. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const isCover = (m) => !m.isUploading && !!m.url && (m.type === 'image' || (m.type === 'video' && !!m.posterUrl));
+
 export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 10, maxVideos = 5 }) {
   const fileInputRef = useRef(null);
   const posterInputRef = useRef(null);
@@ -173,6 +179,9 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
     }
     if (folder === 'product-videos' && !['video/mp4', 'video/webm'].includes(safeType)) {
       safeType = 'video/mp4';
+    }
+    if (folder === 'product-audio' && !AUDIO_TYPES.includes(safeType)) {
+      safeType = 'audio/mpeg';
     }
 
     if (isMockMode) {
@@ -242,8 +251,13 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
       }
       const isVideo = file.type.startsWith('video/');
       const isImage = file.type.startsWith('image/');
-      
-      if (!isVideo && !isImage) continue;
+      const isAudio = file.type.startsWith('audio/');
+
+      if (!isVideo && !isImage && !isAudio) continue;
+      if (isAudio && file.size > 20 * 1024 * 1024) {
+        notify(`${file.name} is larger than 20MB.`);
+        continue;
+      }
 
       if (isVideo && file.size > 100 * 1024 * 1024) {
         notify(`${file.name} is larger than 100MB.`);
@@ -258,7 +272,7 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
       
       const newItem = {
         id,
-        type: isVideo ? 'video' : 'image',
+        type: isVideo ? 'video' : isAudio ? 'audio' : 'image',
         url: '',
         posterUrl: '',
         isUploading: true,
@@ -284,7 +298,7 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
             console.error("Poster extraction failed:", posterErr);
             // Non-fatal, just no poster
           }
-        } else {
+        } else if (isImage) {
           // Light copy for lists — non-fatal if it fails
           try {
             const thumb = await makeThumbnail(file);
@@ -295,7 +309,7 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
         }
 
         // Upload main file
-        const url = await uploadToR2(file, isVideo ? 'product-videos' : 'product-images', (progress) => {
+        const url = await uploadToR2(file, isVideo ? 'product-videos' : isAudio ? 'product-audio' : 'product-images', (progress) => {
           setMediaItems(prev => prev.map(item => item.id === id ? { ...item, progress } : item));
         });
 
@@ -383,7 +397,7 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
       <input 
         type="file" 
         multiple 
-        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" 
+        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg" 
         ref={fileInputRef}
         onChange={handleFileChange}
         className="hidden"
@@ -435,6 +449,8 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
                     </button>
                   )}
                 </>
+              ) : item.type === 'audio' ? (
+                <div className="media-item-fallback media-item-audio"><Music size={24} /><span>{tx('Sound preview')}</span></div>
               ) : (
                 <img src={item.previewUrl || item.url} alt={tx('Media')} />
               )}
@@ -488,10 +504,20 @@ export default function MediaUploader({ mediaItems, setMediaItems, maxImages = 1
           <div className="media-uploader-dropzone-icon">
             <Upload size={24} />
           </div>
-          <p className="media-uploader-dropzone-title">{tx('Add Images or Videos')}</p>
-          <p className="media-uploader-dropzone-sub">{tx('JPEG, PNG, MP4 up to 100MB')}</p>
+          <p className="media-uploader-dropzone-title">{tx('Add images, videos or a sound')}</p>
+          <p className="media-uploader-dropzone-sub">{tx('JPEG, PNG, MP4, MP3, WAV')}</p>
         </div>
       </div>
+
+      {!mediaItems.some(isCover) && (
+        <div className="media-cover-guide">
+          <img src="/demo/p5.webp" alt={tx('Example of a good cover')} loading="lazy" />
+          <div>
+            <b>{tx('A cover picture is required')}</b>
+            <p>{tx('It is the first thing buyers see on your card. Show the result of your pack, with its name easy to read. Landscape 16:10, 1920 × 1200 px is ideal.')}</p>
+          </div>
+        </div>
+      )}
 
       <div className="media-uploader-tips">
         <p><Crop size={14} /> {tx('Pictures are cropped to 16:10 from the centre, so your product looks the same on every card.')}{croppedSome ? ` ${tx('Done for the ones you added.')}` : ''}</p>
