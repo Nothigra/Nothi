@@ -42,9 +42,11 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   align-items: center;
+  gap: 8px;
   min-height: clamp(520px, 70vh, 680px);
+  padding-right: clamp(24px, 3vw, 48px);
   margin-bottom: 24px;
   border-radius: 24px;
   background: #0B0B0D;
@@ -68,19 +70,45 @@
   mask-composite: exclude;
 }
 
-/* the asset, on the right, fading into the dark on the left */
+/* the asset's own light, blurred behind everything: the card is lit by the product */
 .bb-media {
   position: absolute;
   z-index: -2;
-  inset: 0 0 0 30%;
-  animation: bb-in 0.7s var(--lp-ease) both;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%);
-  mask-image: linear-gradient(90deg, transparent, #000 38%);
+  inset: -10%;
+  opacity: 0.5;
+  filter: blur(70px) saturate(1.3);
+  animation: bb-in 0.9s var(--lp-ease) both;
 }
 .bb-media img, .bb-media svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bb-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 11, 13, 0.1) 40%, rgba(11, 11, 13, 0.92)); }
-@keyframes bb-in { from { opacity: 0; transform: scale(1.04); } }
-[data-theme="light"] .bb-media::after { background: linear-gradient(180deg, rgba(11, 11, 13, 0.45), rgba(11, 11, 13, 0.92)); }
+.bb-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 11, 13, 0.9) 25%, rgba(11, 11, 13, 0.35)); }
+@keyframes bb-in { from { opacity: 0; } }
+
+/* the asset itself, framed like a monitor on the right */
+.bb-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0D0D10;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 30px 70px rgba(0, 0, 0, 0.55);
+  animation: bb-shot 0.8s var(--lp-ease) 0.1s both;
+  transition: transform 0.35s var(--lp-ease), box-shadow 0.35s var(--lp-ease);
+}
+.bb-shot img, .bb-shot svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* a rim of light on its top edge */
+.bb-shot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.bb-shot:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 40px 80px rgba(0, 0, 0, 0.6); }
+@keyframes bb-shot { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+/* the card's title stays light in both themes */
+html[data-theme] .bb .bb-text h2 { color: #EDEDED; }
 
 /* fluted glass and a soft light over the text side */
 .bb-flute {
@@ -448,11 +476,11 @@
   .lp-sell { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
-  .bb { min-height: 0; border-radius: 20px; grid-template-rows: auto auto auto; }
-  .bb-media { position: relative; inset: auto; grid-row: 1; aspect-ratio: 16 / 10; -webkit-mask-image: none; mask-image: none; z-index: 0; }
-  .bb-media::after { background: linear-gradient(180deg, transparent 50%, #0B0B0D); }
+  .bb { min-height: 0; border-radius: 20px; grid-template-columns: minmax(0, 1fr); padding: 16px 0 0; gap: 0; }
+  .bb-shot { grid-row: 1; margin: 0 16px; border-radius: 12px; }
+  .bb-media::after { background: linear-gradient(180deg, rgba(11, 11, 13, 0.4), rgba(11, 11, 13, 0.92) 45%); }
   .bb-flute { display: none; }
-  .bb-text { grid-row: 2; max-width: none; min-width: 0; padding: 4px 20px 20px; margin-top: -24px; position: relative; }
+  .bb-text { grid-row: 2; max-width: none; min-width: 0; padding: 24px 20px 20px; position: relative; }
   .bb-text h2 { font-size: 32px; }
   .bb-text p { font-size: 15px; }
   .bb-meta { margin-bottom: 20px; }
@@ -477,7 +505,8 @@
   .lp-up { width: calc(100% - 32px); padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bb-media, .bb-text > *, .lp-spin, .bb-search::before { animation: none; }
+  .bb-media, .bb-shot, .bb-text > *, .lp-spin, .bb-search::before { animation: none; }
+  .bb-shot, .bb-shot:hover { transition: none; transform: none; }
   .lp-cat .cover svg { transition: none; }
   .lp-cr, .lp-cat { transition: none; }
   .lp-cat:hover { transform: none; }
@@ -486,7 +515,8 @@
 
 /* the rails' "See all" reads like the other links of the page */
 .lp .rail-all,
-html[data-theme="dark"] .lp .rail-all {
+html[data-theme="dark"] .lp .rail-all,
+html[data-theme="light"] .lp .rail-all {
   height: auto;
   padding: 0 8px 0 0;
   border: 0;
@@ -496,4 +526,15 @@ html[data-theme="dark"] .lp .rail-all {
   font-weight: 500;
   color: var(--f-ink2);
 }
-.lp .rail-all:hover, html[data-theme="dark"] .lp .rail-all:hover { color: var(--f-ink); background: none; }
+.lp .rail-all:hover, html[data-theme="dark"] .lp .rail-all:hover, html[data-theme="light"] .lp .rail-all:hover { color: var(--f-ink); background: none; }
+
+/* light theme: the category tiles are grey porcelain with black motifs */
+[data-theme="light"] .lp-cat-cv { background: #ECECEF; }
+[data-theme="light"] .lp-cat .cover { --cv-bg: #1A1A1E; --cv-ink: #1A1A1E; background: radial-gradient(90% 80% at 80% 0%, rgba(255, 255, 255, 0.85), transparent 60%), #E9E9EC !important; }
+[data-theme="light"] .lp-cat .cover[data-c] .m { fill: rgba(26, 26, 30, 0.1); }
+[data-theme="light"] .lp-cat .cover[data-c] .k, [data-theme="light"] .lp-cat .cover .b, [data-theme="light"] .lp-cat .cover .phd { fill: rgba(26, 26, 30, 0.72); }
+[data-theme="light"] .lp-cat .cover .ln, [data-theme="light"] .lp-cat .cover .ring, [data-theme="light"] .lp-cat .cover .ph { stroke: #1A1A1E; }
+[data-theme="light"] .lp-cat-capy { color: #1A1A1E; }
+[data-theme="light"] .lp-cat:hover .cover[data-c] .k, [data-theme="light"] .lp-cat:hover .cover .b, [data-theme="light"] .lp-cat:hover .cover .phd { fill: #1F6FE0; }
+[data-theme="light"] .lp-cat:hover .cover .ln, [data-theme="light"] .lp-cat:hover .cover .ring { stroke: #1F6FE0; }
+[data-theme="light"] .lp-cat:hover .lp-cat-capy { color: #1F6FE0; }

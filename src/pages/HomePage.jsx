@@ -75,7 +75,7 @@ function Billboard({ p, gift }) {
 
   return (
     <section className="bb" aria-label={gift ? tx('Offered by Nothi') : tx('Trending this week')}>
-      <div className="bb-media"><Thumb product={p} /></div>
+      <div className="bb-media" aria-hidden="true"><Thumb product={p} /></div>
       <div className="bb-flute" aria-hidden="true" />
 
       <div className="bb-text">
@@ -106,6 +106,7 @@ function Billboard({ p, gift }) {
         </div>
         {search}
       </div>
+      <Link to={`/product/${p.id}`} className="bb-shot" aria-label={title} tabIndex={-1}><Thumb product={p} /></Link>
     </section>
   );
 }
