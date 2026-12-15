@@ -60,8 +60,8 @@
         var t = e.target, src = t && (t.src || t.href) || '';
         if (!/\/assets\//.test(src)) return;
         try {
-          if (sessionStorage.getItem('nothi-chunk-reload')) return;
-          sessionStorage.setItem('nothi-chunk-reload', '1');
+          if (Date.now() - (Number(sessionStorage.getItem('nothi-chunk-reload')) || 0) < 30000) return;
+          sessionStorage.setItem('nothi-chunk-reload', String(Date.now()));
         } catch (err) { return; }
         location.reload();
       }, true);

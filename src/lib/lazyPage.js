@@ -12,16 +12,19 @@ export function lazyPage(load) {
   let promise;
   const once = () => (promise ??= load().catch((err) => {
     promise = undefined; // allow a retry (e.g. flaky network)
-    // A new deploy removed the old chunk: reload once to get the new build
-    if (/Failed to fetch dynamically imported module|Importing a module script failed/i.test(String(err?.message))
-      && !sessionStorage.getItem('nothi-chunk-reload')) {
-      sessionStorage.setItem('nothi-chunk-reload', '1');
-      // During a release the browser can keep the page's HTML in place of the
-      // file (served with a one-year cache): fetch it again first, then reload.
-      const file = String(err?.message).match(/https?:\/\/\S+\.js/)?.[0];
-      const reload = () => window.location.reload();
-      if (file) fetch(file, { cache: 'reload' }).then(reload, reload);
-      else reload();
+    // A new release: the file is gone, or (while the release spreads) the server
+    // answered with the page's HTML, which the browser then keeps for a year.
+    // Fetch every app file again, then reload — at most once every 30 s.
+    if (/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(String(err?.message))) {
+      let last = 0;
+      try { last = Number(sessionStorage.getItem('nothi-chunk-reload')) || 0; } catch { /* private mode */ }
+      if (Date.now() - last > 30000) {
+        try { sessionStorage.setItem('nothi-chunk-reload', String(Date.now())); } catch { /* private mode */ }
+        const failed = String(err?.message).match(/https?:\/\/\S+\.js/)?.[0];
+        const files = new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/assets\/.+\.(js|css)$/.test(u)));
+        if (failed) files.add(failed);
+        Promise.allSettled([...files].map((u) => fetch(u, { cache: 'reload' }))).then(() => window.location.reload());
+      }
     }
     throw err;
   }));
