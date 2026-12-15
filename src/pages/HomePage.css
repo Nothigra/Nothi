@@ -49,7 +49,7 @@
   padding-right: clamp(24px, 3vw, 48px);
   margin-bottom: 24px;
   border-radius: 24px;
-  background: #161618;
+  background: #1A1A1C;
   border: 1px solid var(--f-line2);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
@@ -202,48 +202,10 @@ html[data-theme] .bb .bb-text h2 { color: #EDEDED; }
 [data-theme="light"] .bb .btn-primary { background: #EDEDED; color: #0A0A0B; }
 [data-theme="light"] .bb .btn-secondary { background: rgba(255, 255, 255, 0.06); color: #EDEDED; border-color: rgba(255, 255, 255, 0.16); }
 
-/* the search, lit by a light that turns around its edge (white and blue) */
-@property --bb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .bb-find { margin-top: 40px; padding-top: 32px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.bb-search {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 620px;
-  height: 60px;
-  padding: 0 6px 0 22px;
-  border-radius: 999px;
-  background: rgba(10, 10, 12, 0.9);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
-  color: #8A8A8F;
-  transition: color 0.25s;
-}
-.bb-search::before {
-  content: '';
-  position: absolute;
-  border-radius: inherit;
-  pointer-events: none;
-  background: conic-gradient(from var(--bb-a), rgba(255, 255, 255, 0.1) 0deg, rgba(255, 255, 255, 0.1) 200deg, #3D8BFF 280deg, #FFFFFF 320deg, #3D8BFF 340deg, rgba(255, 255, 255, 0.1) 360deg);
-  animation: bb-spin 6s linear infinite;
-}
-/* the lit edge: a 1px ring */
-.bb-search::before {
-  inset: -1px;
-  padding: 1px;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-.bb-search:focus-within { color: #EDEDED; }
-.bb-search:focus-within::before { animation-duration: 2.5s; }
-@keyframes bb-spin { to { --bb-a: 360deg; } }
-.bb-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #EDEDED; font: inherit; font-size: 16px; }
-.bb-search input::placeholder { color: #6A6A70; }
-.bb-search input::-webkit-search-cancel-button { display: none; }
+.bb .bb-search { max-width: 620px; background: rgba(10, 10, 12, 0.9); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5); }
 .bb-search .btn { height: 48px; padding: 0 24px; border-radius: 999px; }
-[data-theme="light"] .bb-search .btn-primary { background: #EDEDED; color: #0A0A0B; }
+[data-theme="light"] .bb .bb-search .btn-primary { background: #EDEDED; color: #0A0A0B; }
 .bb-pop { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .bb-pop button {
   height: 32px;

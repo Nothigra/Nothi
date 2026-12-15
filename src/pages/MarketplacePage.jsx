@@ -2,10 +2,11 @@ import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
+import { NiSearch } from '../components/icons/NothiIcons';
 import ProductCard from '../components/product/ProductCard';
 import { CardSkeleton } from '../components/market/ProductRail';
 import { CATS, catLabel } from '../components/market/cats';
-import FilterPanel from '../components/market/FilterPanel';
+import FilterPanel, { FilterBar } from '../components/market/FilterPanel';
 import CatTabs from '../components/market/CatTabs';
 import KindSwitch from '../components/market/KindSwitch';
 import { PRICES, SORTS, list } from '../components/market/filters';
@@ -18,6 +19,7 @@ import { useScreenFocus } from '../lib/screenFocus';
 import { useUiPrefs } from '../lib/uiPrefs';
 import { queryPublicProducts } from '../api/productApi';
 import tx from '../lib/tx';
+import useHeroSearch from '../lib/useHeroSearch';
 import { NiFilters } from '../components/icons/NothiIcons';
 import emLast from '../components/market/emLast';
 import '../components/market/market.css';
@@ -27,7 +29,7 @@ const PAGE_SIZE = 24;
 
 
 /**
- * Explore: every product, with the filters always on the left.
+ * Explore: every product, a big search on top, every filter choice in rows above the results.
  * The address holds the filters, so a search can be shared or bookmarked.
  */
 export default function MarketplacePage() {
@@ -114,9 +116,9 @@ export default function MarketplacePage() {
     return () => io.disconnect();
   }, [more, loadMore]);
 
-  // ---------- filters: a panel that slides open on the left (a sheet on phones) ----------
+  // ---------- filters: rows above the results (a sheet on phones) ----------
   const [prefs, setPrefs] = useUiPrefs();
-  const fOpen = prefs.filters ?? (typeof window !== 'undefined' && window.innerWidth >= 1100);
+  const fOpen = prefs.filters ?? true;
   const [sheet, setSheet] = useState(false);
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 960);
   useEffect(() => {
@@ -177,6 +179,13 @@ export default function MarketplacePage() {
     />
   );
 
+  // the page's big search: typed words go to the address on submit
+  const [words, setWords] = useState(q);
+  const [seenQ, setSeenQ] = useState(q);
+  if (seenQ !== q) { setSeenQ(q); setWords(q); } // the address changed (top search, back button)
+  useHeroSearch('.xp-search', tab);
+  const search = (e) => { e.preventDefault(); setParam('q', words.trim()); };
+
   return (
     <div className="mk-page xp">
       <header className="xp-head">
@@ -186,6 +195,24 @@ export default function MarketplacePage() {
             <span className="xp-count" key={count}>{tx(count === 1 ? '1 result' : '{{n}} results', { n: count })}</span>
           )}
         </div>
+        <form role="search" className="bb-search xp-search" onSubmit={search}>
+          <NiSearch size={20} aria-hidden="true" />
+          <input
+            type="search"
+            value={words}
+            onChange={(e) => setWords(e.target.value)}
+            placeholder={tx('Search presets, LUTs, SFX, creators…')}
+            aria-label={tx('Search')}
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          {words && (
+            <button type="button" className="xp-search-x" onClick={() => { setWords(''); if (q) setParam('q', ''); }} aria-label={tx('Clear')}>
+              <X size={15} strokeWidth={2.2} />
+            </button>
+          )}
+          <button type="submit" className="btn btn-primary">{tx('Search')}</button>
+        </form>
       </header>
 
       {tab === 'services' ? (
@@ -212,7 +239,7 @@ export default function MarketplacePage() {
             />
           </div>
 
-          <div className={`xp-pills${pills.length ? ' on' : ''}`}>
+          <div className={`xp-pills${pills.length && (phone || !fOpen) ? ' on' : ''}`}>
             <div>
               {pills.map((p) => (
                 <button key={p.key} type="button" className="xp-pill" onClick={p.off} aria-label={tx('Remove filter {{f}}', { f: p.label })}>
@@ -223,13 +250,13 @@ export default function MarketplacePage() {
             </div>
           </div>
 
-          <div className={`xp-body${fOpen && !phone ? ' fopen' : ''}`}>
-            {!phone && (
-              <aside className="xp-side" aria-label={tx('Filters')} inert={!fOpen || undefined}>
-                <div className="xp-side-in">{panel(() => setPrefs({ filters: false }), pills.length ? tx(pills.length === 1 ? '1 filter on' : '{{n}} filters on', { n: pills.length }) : tx('Refine the results'))}</div>
-              </aside>
-            )}
+          {!phone && (
+            <div className={`xp-fbar${fOpen ? ' on' : ''}`} aria-label={tx('Filters')} role="group" inert={!fOpen || undefined}>
+              <FilterBar value={{ software, style, price, rating }} onToggle={toggleIn} onSet={setParam} onClear={clearAll} active={pills.length} />
+            </div>
+          )}
 
+          <div className="xp-body">
             <div className="xp-main">
               {loading ? (
                 <div className="pgrid">{Array.from({ length: 8 }, (_, i) => <CardSkeleton key={i} />)}</div>

@@ -125,3 +125,43 @@ export default function FilterPanel({ value, onToggle, onSet, onClear, active = 
     </div>
   );
 }
+
+/**
+ * Desktop: every filter choice on view at once, in rows above the results.
+ *   value: { software[], style[], price, rating }
+ */
+export function FilterBar({ value, onToggle, onSet, onClear, active = 0 }) {
+  const { software, style, price, rating } = value;
+  const row = (label, children) => (
+    <div className="xp-frow">
+      <span className="xp-fl">{label}</span>
+      <div className="fp2-chips">{children}</div>
+    </div>
+  );
+  return (
+    <div className="xp-fbar-in">
+      {row(tx('Software'), SOFTWARE.map((s) => (
+        <button key={s} type="button" aria-pressed={software.includes(s)} onClick={() => onToggle('software', software, s)}>{s}</button>
+      )))}
+      {row(tx('Style'), STYLES.map((s) => (
+        <button key={s} type="button" aria-pressed={style.includes(s)} onClick={() => onToggle('style', style, s)}>{s}</button>
+      )))}
+      {row(tx('Price'), PRICES.map((p) => (
+        <button key={p.id || 'any'} type="button" aria-pressed={price.id === p.id} onClick={() => onSet('price', p.id)}>{tx(p.label)}</button>
+      )))}
+      <div className="xp-frow">
+        <span className="xp-fl">{tx('Rating')}</span>
+        <div className="fp2-chips">
+          <button type="button" aria-pressed={rating === 4} onClick={() => onSet('rating', rating === 4 ? '' : '4')}>
+            <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />{tx('4 stars and up')}
+          </button>
+        </div>
+        {active > 0 && (
+          <button type="button" className="xp-freset" onClick={onClear}>
+            <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />{tx('Reset')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

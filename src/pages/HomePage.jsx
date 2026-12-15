@@ -17,6 +17,7 @@ import { getLocalizedString } from '../utils/i18nHelpers';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import { MOCK_CREATORS } from '../lib/seed';
 import { GIFT_PRODUCT_ID } from '../lib/featured';
+import useHeroSearch from '../lib/useHeroSearch';
 import tx from '../lib/tx';
 import { NiSearch } from '../components/icons/NothiIcons';
 import CapyMark from '../components/ice/CapyMark';
@@ -204,14 +205,7 @@ export default function HomePage() {
   }, [isMockMode, isLoading]);
 
   // the big card's search replaces the one of the top bar while it is on screen
-  useEffect(() => {
-    const el = document.querySelector('.hx-search');
-    const root = document.documentElement;
-    if (!el || !('IntersectionObserver' in window)) return undefined;
-    const io = new IntersectionObserver(([e]) => root.classList.toggle('hero-search-on', e.isIntersecting), { rootMargin: '-70px 0px 0px 0px' });
-    io.observe(el);
-    return () => { io.disconnect(); root.classList.remove('hero-search-on'); };
-  }, [data]);
+  useHeroSearch('.hx-search', data);
 
   const feature = gift || data?.popular?.[0] || null;
   const shopTo = isAuthenticated ? '/dashboard/upload' : '/login';

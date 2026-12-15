@@ -1,0 +1,38 @@
+/* A search field lit by a light that turns around its edge (white and blue).
+   Used by the big card of the home and by Explore. */
+@property --bb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.bb-search {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 6px 0 22px;
+  border-radius: 999px;
+  color: #8A8A8F;
+  transition: color 0.25s;
+}
+.bb-search::before {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--bb-a), rgba(255, 255, 255, 0.1) 0deg, rgba(255, 255, 255, 0.1) 200deg, #3D8BFF 280deg, #FFFFFF 320deg, #3D8BFF 340deg, rgba(255, 255, 255, 0.1) 360deg);
+  animation: bb-spin 6s linear infinite;
+}
+/* the lit edge: a 1px ring */
+.bb-search::before {
+  inset: -1px;
+  padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.bb-search:focus-within { color: #EDEDED; }
+.bb-search:focus-within::before { animation-duration: 2.5s; }
+@keyframes bb-spin { to { --bb-a: 360deg; } }
+.bb-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #EDEDED; font: inherit; font-size: 16px; }
+.bb-search input::placeholder { color: #6A6A70; }
+.bb-search input::-webkit-search-cancel-button { display: none; }
+@media (prefers-reduced-motion: reduce) { .bb-search::before { animation: none; } }

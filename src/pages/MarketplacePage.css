@@ -1,7 +1,7 @@
 /* ============================================================
    Explore (and the home page's shop part):
    a toolbar (filters button · category tabs · sort), then
-   the filter panel that slides open on the left, results on the right.
+   the filter rows above the results (a sheet on phones).
    ============================================================ */
 .xp { padding-top: clamp(24px, 3.2vw, 44px); }
 
@@ -344,43 +344,52 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
 }
 .xp-clear:hover { color: var(--f-ink); }
 
-/* ---------- body: the panel slides open, the grid makes room ---------- */
-.xp-body {
-  --fpw: 264px;
+/* ---------- the big search, under the title ---------- */
+.xp-head { flex-wrap: wrap; }
+.xp-search {
+  flex: 1 1 100%;
+  max-width: 760px;
+  margin-top: 22px;
+  height: 64px;
+  padding-left: 24px;
+  background: var(--g-bg2, #2A2A2D);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+.xp-search input { font-size: 17px; }
+.xp-search .btn { height: 52px; padding: 0 26px; border-radius: 999px; }
+.xp-search-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.xp-search-x:hover { background: rgba(127, 127, 127, 0.14); color: var(--g-ink, #EDEDED); }
+html[data-theme="light"] .xp-search { color: #6E6E75; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(10, 10, 12, 0.04), 0 16px 40px rgba(10, 10, 12, 0.08); }
+html[data-theme="light"] .xp-search::before { background: conic-gradient(from var(--bb-a), rgba(10, 10, 12, 0.1) 0deg, rgba(10, 10, 12, 0.1) 200deg, #3D8BFF 280deg, #0B0B0C 320deg, #3D8BFF 340deg, rgba(10, 10, 12, 0.1) 360deg); }
+html[data-theme="light"] .xp-search input { color: #0B0B0C; }
+html[data-theme="light"] .xp-search input::placeholder { color: #A3A3AA; }
+html[data-theme="light"] .xp-search:focus-within { color: #0B0B0C; }
+
+/* ---------- filters: every choice in rows above the results ---------- */
+.xp-fbar {
   display: grid;
-  grid-template-columns: 0px minmax(0, 1fr);
-  column-gap: 0px;
-  align-items: start;
-  transition: grid-template-columns 0.55s var(--f-ease), column-gap 0.55s var(--f-ease);
-}
-.xp-body.fopen { grid-template-columns: var(--fpw) minmax(0, 1fr); column-gap: 34px; }
-.xp-side {
-  position: sticky;
-  top: 78px;
-  min-width: 0;
-  overflow: clip;
-  overflow-clip-margin: 30px;
-}
-.xp-side-in {
-  width: var(--fpw);
-  max-height: calc(100vh - 96px);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 16px 16px 8px;
-  border-radius: var(--r3);
-  background: var(--f-glass);
-  border: 1px solid var(--f-line);
-  box-shadow: inset 0 1px 0 var(--f-edge), var(--f-shadow);
+  grid-template-rows: 0fr;
   opacity: 0;
-  translate: -24px 0;
-  transition: opacity 0.45s ease, translate 0.55s var(--f-ease);
+  transition: grid-template-rows 0.5s var(--f-ease), opacity 0.35s ease, margin 0.5s var(--f-ease);
 }
-[data-theme="light"] .xp-side-in {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.56));
-  border-color: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 0 0 1px rgba(12, 16, 22, 0.05), var(--f-shadow);
+.xp-fbar.on { grid-template-rows: 1fr; opacity: 1; margin-bottom: 28px; }
+.xp-fbar > .xp-fbar-in { min-height: 0; overflow: hidden; }
+.xp-fbar.on > .xp-fbar-in { padding: 18px 20px; }
+.xp-fbar-in {
+  display: grid;
+  gap: 12px;
+  border-radius: var(--r3);
+  background: var(--g-tile, var(--f-glass));
+  border: 1px solid var(--g-line, var(--f-line));
+  border-top-color: var(--g-line-top, var(--f-line));
 }
-.xp-body.fopen .xp-side-in { opacity: 1; translate: 0 0; transition-delay: 0.06s; }
+.xp-frow { display: flex; align-items: flex-start; gap: 16px; }
+.xp-fl { flex: none; width: 84px; padding-top: 6px; font-size: 13px; font-weight: 600; color: var(--f-ink2); }
+.xp-frow .fp2-chips { flex: 1; gap: 6px; }
+.xp-frow .fp2-chips button { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 0 12px; }
+.xp-freset { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--f-ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.xp-freset:hover { color: var(--f-ink); background: rgba(127, 127, 127, 0.12); }
+
 .xp-main { min-width: 0; container-type: inline-size; }
 .xp-more { display: flex; justify-content: center; padding: 34px 0 0; }
 
@@ -429,7 +438,8 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   .ctabs-w { order: 3; flex-basis: 100%; }
   .sortm { margin-left: auto; }
   .sortm-l { display: none; }
-  .xp-body, .xp-body.fopen { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  .xp-search { height: 56px; padding-left: 18px; margin-top: 16px; }
+  .xp-search .btn { height: 44px; padding: 0 18px; }
 }
 
 @keyframes xp-rise { from { opacity: 0; translate: 0 8px; } }
@@ -437,7 +447,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
 @keyframes xp-pop { from { opacity: 0; scale: 0.7; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .xp-body, .xp-side-in, .xp-pills, .xp-sheet, .xp-scrim, .ctabs-mk, .xp-tabs-k { transition: none; }
+  .xp-fbar, .xp-pills, .xp-sheet, .xp-scrim, .ctabs-mk, .xp-tabs-k { transition: none; }
   .sortm-p, .sortm-p button { animation: none; }
   .xp-title h1, .xp-count, .xp-pill, .fbtn b, .xp-clear { animation: none; }
 }

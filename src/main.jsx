@@ -20,6 +20,7 @@ import './styles/frost.css';
 import './styles/smoke.css';
 import './styles/porcelain.css';
 import './styles/mosaic.css';
+import './styles/ring.css';
 import { isNativeApp, platform, startNativeApp } from './lib/native';
 import { supabase } from './lib/supabase';
 
