@@ -30,26 +30,33 @@ async function refreshFiles(failed) {
 
 export function lazyPage(load) {
   let promise;
-  const once = () => (promise ??= load().catch((err) => {
+  // quiet: background preloads only retry later, they never reload the page
+  const get = () => (promise ??= load().catch((err) => {
     promise = undefined; // allow a retry (e.g. flaky network)
-    // A new release: the file is gone, or (while the release spreads) the server
-    // answered with the page's HTML, which the browser then keeps for a year.
-    // Fetch every app file again, then reload — at most once every 30 s.
-    if (/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(String(err?.message))) {
-      let last = 0;
-      try { last = Number(sessionStorage.getItem('nothi-chunk-reload')) || 0; } catch { /* private mode */ }
-      if (Date.now() - last > 30000) {
-        try { sessionStorage.setItem('nothi-chunk-reload', String(Date.now())); } catch { /* private mode */ }
-        const failed = String(err?.message).match(/https?:\/\/\S+\.js/)?.[0];
-        refreshFiles(failed).then(() => window.location.reload());
-      }
-    }
     throw err;
   }));
-  loaders.push(once);
+  // shown on screen: a stale file after a release is repaired with one reload
+  const once = () => get().catch((err) => {
+    recover(err);
+    throw err;
+  });
+  loaders.push(get);
   const Page = lazy(once);
-  Page.preload = once;
+  Page.preload = get;
   return Page;
+}
+
+// A new release: the file is gone, or (while the release spreads) the server
+// answered with the page's HTML, which the browser then keeps for a year.
+// Fetch every app file again, then reload — at most once every 30 s.
+function recover(err) {
+  if (!/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(String(err?.message))) return;
+  let last = 0;
+  try { last = Number(sessionStorage.getItem('nothi-chunk-reload')) || 0; } catch { /* private mode */ }
+  if (Date.now() - last < 30000) return;
+  try { sessionStorage.setItem('nothi-chunk-reload', String(Date.now())); } catch { /* private mode */ }
+  const failed = String(err?.message).match(/https?:\/\/\S+\.js/)?.[0];
+  refreshFiles(failed).then(() => window.location.reload());
 }
 
 export function preloadPages() {
