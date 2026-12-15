@@ -8,6 +8,26 @@ import { lazy } from 'react';
  */
 const loaders = [];
 
+// Fetch again, past the browser cache: every app file loaded so far, plus the
+// failed page and the files it imports (a stale copy can hide anywhere in that tree).
+async function refreshFiles(failed) {
+  const seen = new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/assets\/.+\.(js|css)$/.test(u)));
+  let next = failed ? [failed] : [];
+  for (let depth = 0; depth < 4 && next.length && seen.size < 200; depth++) {
+    const found = [];
+    await Promise.allSettled(next.map(async (u) => {
+      seen.add(u);
+      const code = await (await fetch(u, { cache: 'reload' })).text();
+      for (const [, f] of code.matchAll(/from\s*"\.\/([\w.-]+\.js)"/g)) {
+        const url = new URL(f, u).href;
+        if (!seen.has(url)) { seen.add(url); found.push(url); }
+      }
+    }));
+    next = found;
+  }
+  await Promise.allSettled([...seen].map((u) => fetch(u, { cache: 'reload' })));
+}
+
 export function lazyPage(load) {
   let promise;
   const once = () => (promise ??= load().catch((err) => {
@@ -21,9 +41,7 @@ export function lazyPage(load) {
       if (Date.now() - last > 30000) {
         try { sessionStorage.setItem('nothi-chunk-reload', String(Date.now())); } catch { /* private mode */ }
         const failed = String(err?.message).match(/https?:\/\/\S+\.js/)?.[0];
-        const files = new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => /\/assets\/.+\.(js|css)$/.test(u)));
-        if (failed) files.add(failed);
-        Promise.allSettled([...files].map((u) => fetch(u, { cache: 'reload' }))).then(() => window.location.reload());
+        refreshFiles(failed).then(() => window.location.reload());
       }
     }
     throw err;
