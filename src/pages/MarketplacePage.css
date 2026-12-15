@@ -352,7 +352,7 @@ html.mono .ctabs-mk { background: rgba(255, 255, 255, 0.12); border-color: rgba(
   margin-top: 22px;
   height: 64px;
   padding-left: 24px;
-  background: var(--g-bg2, #2A2A2D);
+  background: var(--g-bg2, #222225);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px rgba(0, 0, 0, 0.28);
 }
 .xp-search input { font-size: 17px; }

@@ -59,8 +59,8 @@
 
   --focus-ring: 0 0 0 3px rgba(42, 120, 184, 0.22);
 
-  --font-display: "ArchivoV", "Archivo", system-ui, sans-serif;
-  --font-sans: "ArchivoV", "Archivo", system-ui, -apple-system, sans-serif;
+  --font-display: "Satoshi", "ArchivoV", system-ui, sans-serif;
+  --font-sans: "Satoshi", "ArchivoV", system-ui, -apple-system, sans-serif;
   --font-body: var(--font-sans);
   --font-italic: "ArchivoVI", "ArchivoV", system-ui, sans-serif;
   --font-mono: "JBMonoV", ui-monospace, monospace;

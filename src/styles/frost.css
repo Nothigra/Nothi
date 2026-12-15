@@ -591,6 +591,6 @@ html.mono .tsearch-f:focus-within { background: #0A0A0A; border-color: #FFFFFF; 
 /* titles: no gradient words any more */
 .f-em { font-style: normal; background: none; -webkit-text-fill-color: currentColor; color: inherit; font-family: inherit; font-weight: inherit; font-stretch: inherit; padding: 0; }
 
-/* type: Inter throughout, medium weight and tight tracking for titles */
-:root { --font-display: 'Inter', -apple-system, 'Segoe UI', sans-serif; }
+/* type: Satoshi throughout (loaded from Fontshare in index.html), medium weight and tight tracking for titles */
+:root { --font-display: 'Satoshi', 'ArchivoV', -apple-system, 'Segoe UI', sans-serif; }
 h1, h2, h3, .section-header h2 { font-family: var(--font-sans); font-stretch: normal; font-weight: 550; letter-spacing: -0.035em; }
