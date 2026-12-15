@@ -7,13 +7,13 @@
    ============================================================ */
 [data-theme="dark"], .dark {
   /* room */
-  --g-bg: #0A0A0B;
-  --g-bg2: #151517;
+  --g-bg: #141416;
+  --g-bg2: #1E1E21;
   /* glass */
   --g-glass: rgba(255, 255, 255, 0.035);
   --g-glass-up: rgba(255, 255, 255, 0.055);
   --g-glass-hover: rgba(255, 255, 255, 0.08);
-  --g-glass-solid: rgba(18, 18, 20, 0.82);      /* menus and dialogs: legible over anything */
+  --g-glass-solid: rgba(28, 28, 31, 0.84);      /* menus and dialogs: legible over anything */
   --g-tile: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.018));
   --g-sunk: rgba(0, 0, 0, 0.38);
   /* ink */
@@ -58,8 +58,8 @@
   --f-glass2: var(--g-glass-solid);
   --f-glass-b: var(--g-line);
   --f-edge: rgba(255, 255, 255, 0.06);
-  --f-tile: #111113;
-  --f-tile2: #19191C;
+  --f-tile: #1B1B1E;
+  --f-tile2: #232327;
   --f-field: var(--g-sunk);
   --f-hover: rgba(255, 255, 255, 0.05);
   --f-blue: #EDEDED;                       /* links, ticks, underlines: white light; the blue only through --g-accent */
@@ -87,9 +87,9 @@
   --ice-P: 237, 237, 237;
   --ice-K: 10, 10, 11;
   --color-bg: var(--g-bg);
-  --color-bg-card: #111113;
-  --color-bg-secondary: #0E0E10;
-  --color-bg-tertiary: #19191C;
+  --color-bg-card: #1B1B1E;
+  --color-bg-secondary: #18181B;
+  --color-bg-tertiary: #232327;
   --color-accent: #EDEDED;
   --color-accent-hover: #FFFFFF;
   --color-accent-text: #0A0A0B;
@@ -164,7 +164,7 @@ html[data-theme="dark"] .pc {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 0 1px var(--g-line), var(--g-shadow-sm);
   transition: translate var(--g-t) var(--g-ease), box-shadow var(--g-t) var(--g-ease), background-color var(--g-t);
 }
-html[data-theme="dark"] .pc-media { border-radius: 10px; background: #0D0D0F; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
+html[data-theme="dark"] .pc-media { border-radius: 10px; background: #18181B; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
 @media (hover: hover) {
   html[data-theme="dark"] .pc:hover,
   html[data-theme="dark"] .ccard:hover,
@@ -194,7 +194,7 @@ html[data-theme="dark"] .sell6::after {
 }
 html[data-theme="dark"] .hx { box-shadow: var(--g-shadow), var(--g-halo); }
 /* the hero's slab: darker smoked glass, its shards catch a brighter rim */
-html[data-theme="dark"] .slab { --slab-hi: #1B1B1E; --slab-lo: #0C0C0E; --slab-rim: rgba(255, 255, 255, 0.2); --slab-glow: rgba(255, 255, 255, 0.07); }
+html[data-theme="dark"] .slab { --slab-hi: #252529; --slab-lo: #161619; --slab-rim: rgba(255, 255, 255, 0.2); --slab-glow: rgba(255, 255, 255, 0.07); }
 
 /* ── buttons: white pills (primary), dark glass pills (secondary), they sink a little when pressed ── */
 html[data-theme="dark"] .btn,
