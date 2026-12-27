@@ -264,6 +264,7 @@ html[data-theme] .hm-cat:hover .cover[data-c] :is(.ln, .ring) { stroke: #3D8BFF;
 @media (max-width: 1100px) {
   .hm { --hm-gap: 72px; }
   .hm-hero { gap: 40px; }
+  .hm-sw { margin: 0; padding: 0; border: 0; }
   .hm-grid, .hm-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hm-crs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-picks, .hm-rank-g { grid-template-columns: minmax(0, 1fr); }
