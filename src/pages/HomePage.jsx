@@ -1,297 +1,361 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Star, ShieldCheck, Download, BadgeCheck, Coins, ArrowUpRight, Check, Plus } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
+import { ArrowUpRight, Download, Plus, Star } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
-import { useCart } from '../context/CartContext';
 import { queryPublicProducts, getProductById, getMarketStats } from '../api/productApi';
-import ProductRail from '../components/market/ProductRail';
+import { getTopSellers } from '../api/leaderboardApi';
+import { listServices } from '../api/v2Api';
+import ProductCard from '../components/product/ProductCard';
+import { CardSkeleton } from '../components/market/ProductRail';
+import CatTabs from '../components/market/CatTabs';
 import { CATS, catLabel } from '../components/market/cats';
 import Cover from '../components/market/Cover';
 import { swMark, swList } from '../components/market/software';
+import Fabric from '../components/common/Fabric';
+import CapyMark from '../components/ice/CapyMark';
+import { NiSearch } from '../components/icons/NothiIcons';
 import { ServiceCard } from './v2/ServicesPages';
-import { listServices } from '../api/v2Api';
-import { getTopSellers } from '../api/leaderboardApi';
 import { getLocalizedString } from '../utils/i18nHelpers';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import { MOCK_CREATORS } from '../lib/seed';
 import { GIFT_PRODUCT_ID } from '../lib/featured';
 import useHeroSearch from '../lib/useHeroSearch';
 import tx from '../lib/tx';
-import { NiSearch } from '../components/icons/NothiIcons';
-import CapyMark from '../components/ice/CapyMark';
 import '../components/market/market.css';
 import './MarketplacePage.css';
 import './HomePage.css';
 
-const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const ease = (t) => 1 - (1 - t) ** 3;
 const creatorOf = (p) => p.creatorName || p.creator_username || MOCK_CREATORS.find((c) => c.id === p.creator_id)?.username || 'nothi';
+const sellerOf = (p) => p.seller_id || p.creator_id;
 const priceOf = (p) => Number(p.sale_price ?? p.salePrice ?? p.price) || 0;
+
+const POPULAR = ['Glitch transitions', 'Cinematic LUTs', 'Whoosh SFX'];
+const SOFTWARE = ['After Effects', 'Premiere Pro', 'DaVinci Resolve', 'CapCut'];
+const GRID = [0, 1, 2, 3, 4, 5, 6, 7];
+
+// the fold of light passes just behind the start of the title, and on the right of the "sell" panel
+const heroFold = (t) => [t.x + t.w * 0.06, t.y + t.h * 0.3];
+const sellFold = (t, W, H) => (W > 640 ? [W * 0.84, H * 0.26] : [W * 0.93, H * 0.2]);
 
 function Thumb({ product }) {
   const [err, setErr] = useState(false);
   const src = getThumbnailUrl(product);
   return src && !err
-    ? <img src={src} alt="" decoding="async" onError={() => setErr(true)} />
+    ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setErr(true)} />
     : <Cover category={product.category} seed={String(product.id)} />;
 }
 
-const POPULAR_SEARCHES = ['Glitch transitions', 'Cinematic LUTs', 'Whoosh SFX', 'Film grain'];
-
-/* The big card: Nothi's gift pack (or the most popular asset) in big,
-   and the search of the marketplace under it, lit by a light that turns around it. */
-function Billboard({ p, gift }) {
-  const { i18n } = useTranslation();
+function Price({ p }) {
   const { formatPrice } = useCurrency();
-  const cart = useCart();
+  const n = priceOf(p);
+  return n === 0 ? tx('Free') : formatPrice(n);
+}
+
+function Head({ title, sub, to, all = tx('See all') }) {
+  return (
+    <header className="hm-h">
+      <div>
+        <h2>{title}</h2>
+        {sub && <p>{sub}</p>}
+      </div>
+      {to && <Link to={to} className="hm-all">{all}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>}
+    </header>
+  );
+}
+
+/* A wall of the real covers, tilted and drifting: what is on Nothi, at a glance.
+   Before the catalogue arrives (or if it can't), the categories' own drawings. */
+function Wall({ products }) {
+  const tiles = products?.length ? products : CATS.map((c) => ({ id: c.id, category: c.id }));
+  return (
+    <div className="hm-wall" aria-hidden="true">
+      {[0, 1, 2].map((col) => (
+        <div key={col} className="hm-wall-c">
+          {[0, 1, 2, 3, 4].map((k) => {
+            const p = tiles[(col * 5 + k) % tiles.length];
+            return <span key={k}><Thumb product={p} /></span>;
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Hero({ products }) {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
-  const lang = i18n.language?.split('-')[0] || 'en';
   const go = (s) => navigate(s ? `/marketplace?q=${encodeURIComponent(s)}` : '/marketplace');
-
-  const search = (
-    <div className="bb-find">
-      <form className="bb-search hx-search" role="search" onSubmit={(e) => { e.preventDefault(); go(q.trim()); }}>
-        <NiSearch size={20} aria-hidden="true" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search a preset, a LUT, a sound…')} aria-label={tx('Search')} enterKeyHint="search" />
-        <button type="submit" className="btn btn-primary">{tx('Search')}</button>
-      </form>
-      <div className="bb-pop">
-        {POPULAR_SEARCHES.map((s) => <button key={s} type="button" onClick={() => go(s)}>{s}</button>)}
+  return (
+    <section className="hm-hero">
+      <Fabric className="wide" guard=".hm-hero-t" at={heroFold} force={1.35} intro />
+      <div className="hm-hero-t">
+        <h1>{tx('Find your next creative tool')}</h1>
+        <p>{tx('Presets, LUTs, transitions and sounds, made by independent editors.')}</p>
+        <form className="bb-search hx-search" role="search" onSubmit={(e) => { e.preventDefault(); go(q.trim()); }}>
+          <NiSearch size={20} aria-hidden="true" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Search a preset, a LUT, a sound…')} aria-label={tx('Search')} enterKeyHint="search" />
+          <button type="submit" className="btn btn-primary">{tx('Search')}</button>
+        </form>
+        <div className="hm-line">
+          {POPULAR.map((s) => <button key={s} type="button" onClick={() => go(s)}>{s}</button>)}
+          <span className="hm-sw">
+            {SOFTWARE.map((s) => <Link key={s} to={`/marketplace?software=${encodeURIComponent(s)}`} title={s} aria-label={s}>{swMark(s)}</Link>)}
+          </span>
+        </div>
       </div>
-    </div>
+      <Link to="/marketplace" className="hm-tour">
+        <Wall products={products} />
+        <span className="hm-tour-k"><i aria-hidden="true" />{tx('See the whole marketplace')}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></span>
+      </Link>
+    </section>
   );
+}
 
-  if (!p) return <section className="bb bb-sk"><div className="bb-text">{search}</div></section>;
+function CreatorCard({ c, product }) {
+  const { t } = useTranslation();
+  return (
+    <Link to={`/creator/${c.username}`} className="hm-cr">
+      <span className="hm-cr-m">{product ? <Thumb product={product} /> : <Cover category="packs" seed={c.username} />}</span>
+      <span className="hm-cr-b">
+        <span className="hm-av">{c.avatar_url ? <img src={c.avatar_url} alt="" /> : (c.username || '?').charAt(0).toUpperCase()}</span>
+        <b>{c.username}</b>
+        <small>{c.cats.length ? c.cats.map((id) => catLabel(t, id)).join(', ') : tx('Creator')}</small>
+      </span>
+      <span className="hm-cr-f">{tx('View shop')}<ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" /></span>
+    </Link>
+  );
+}
 
-  const title = getLocalizedString(p.title, lang);
-  const desc = getLocalizedString(p.description, lang);
-  const price = priceOf(p);
-  const free = price === 0;
-  const inCart = cart?.isInCart?.(p.id);
+function Lead({ p, gift }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.split('-')[0] || 'en';
   const rating = Number(p.rating) || 0;
   const reviews = Number(p.reviews_count ?? p.reviews ?? 0);
-
   return (
-    <section className="bb" aria-label={gift ? tx('Offered by Nothi') : tx('Trending this week')}>
-      <div className="bb-media" aria-hidden="true"><Thumb product={p} /></div>
-      <div className="bb-flute" aria-hidden="true" />
-
-      <div className="bb-text">
-        <span className={`bb-tag${gift ? ' gift' : ''}`}>
-          {gift ? <CapyMark /> : <i aria-hidden="true" />}
-          {gift ? tx('Offered by Nothi') : tx('Trending this week')}
-        </span>
-        <h2>{title}</h2>
-        {desc && <p>{desc}</p>}
-        <div className="bb-meta">
-          <Link to={`/creator/${creatorOf(p)}`} className="bb-by">
-            <span className="bb-av">{creatorOf(p).charAt(0).toUpperCase()}</span>{creatorOf(p)}
-          </Link>
+    <Link to={`/product/${p.id}`} className="hm-lead">
+      <span className="hm-lead-m"><Thumb product={p} /></span>
+      <span className="hm-lead-t">
+        {gift
+          ? <span className="hm-gift"><CapyMark />{tx('Offered by Nothi')}</span>
+          : <small>{catLabel(t, p.category)} · {tx('by {{name}}', { name: creatorOf(p) })}</small>}
+        <h3>{getLocalizedString(p.title, lang)}</h3>
+        <span className="hm-lead-d">{getLocalizedString(p.description, lang)}</span>
+        <span className="hm-lead-f">
+          <b><Price p={p} /></b>
+          {rating > 0 && <span><Star size={13} strokeWidth={1.75} aria-hidden="true" />{rating.toFixed(1)} · {tx('{{n}} reviews', { n: reviews })}</span>}
           {swList(p).slice(0, 3).map((s) => <kbd key={s} title={s}>{swMark(s)}</kbd>)}
-          {rating > 0 && <span className="bb-rate"><Star size={13} strokeWidth={1.75} aria-hidden="true" />{rating.toFixed(1)}<small>({reviews})</small></span>}
-        </div>
-        <div className="bb-cta">
-          <Link to={`/product/${p.id}`} className="btn btn-primary">
-            {free ? <><Download size={17} strokeWidth={1.75} aria-hidden="true" />{tx('Download for free')}</> : tx('See the product')}
-          </Link>
-          {!free && cart?.addItem && (
-            <button type="button" className="btn btn-secondary" onClick={() => !inCart && cart.addItem(p)} aria-pressed={inCart}>
-              {inCart ? <Check size={17} strokeWidth={1.75} aria-hidden="true" /> : <Plus size={17} strokeWidth={1.75} aria-hidden="true" />}
-              {inCart ? tx('In your cart') : tx('Add to cart')}
-              <span className="bb-price">{formatPrice(price)}</span>
-            </button>
-          )}
-        </div>
-        {search}
-      </div>
-      <Link to={`/product/${p.id}`} className="bb-shot" aria-label={title} tabIndex={-1}><Thumb product={p} /></Link>
-    </section>
+        </span>
+      </span>
+    </Link>
   );
 }
 
-/* The "sell" visual: a pack uploading to Nothi. The bar fills once when it comes into view. */
-function UploadCard() {
-  const ref = useRef(null);
-  const [pct, setPct] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    if (reduced() || !('IntersectionObserver' in window)) { requestAnimationFrame(() => setPct(100)); return undefined; }
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const step = (now) => {
-        const k = Math.min(1, (now - t0) / 2600);
-        setPct(Math.round(ease(k) * 100));
-        if (k < 1) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
-    }, { threshold: 0.5 });
-    io.observe(el);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, []);
-  const done = pct >= 100;
+/* The ranking: number one in big, the next four as a list. */
+function Ranking({ lists }) {
+  const { t, i18n } = useTranslation();
+  const [tab, setTab] = useState('best');
+  const lang = i18n.language?.split('-')[0] || 'en';
+  const tabs = [['best', tx('Best sellers'), 'sort=popular'], ['rated', tx('Top rated'), 'rating=4'], ['free', tx('Free'), 'price=free']].filter(([k]) => lists[k]?.length);
+  const list = (lists[tab] || []).slice(0, 5);
+  if (!list.length) return null;
+  const [first, ...rest] = list;
+  const name = (p) => getLocalizedString(p.title, lang);
   return (
-    <div className="lp-up-stage" aria-hidden="true">
-      <div className="lp-up" ref={ref}>
-        <div className="lp-up-file">
-          <span className="lp-up-ico"><CapyMark /></span>
-          <div>
-            <b>Glitch Transitions Vol. 2</b>
-            <small>184.6 MB · .zip · .aep</small>
-          </div>
-        </div>
-        <div className={`lp-up-bar${done ? ' done' : ''}`}>
-          <div className="lp-up-row">
-            <span className="lp-up-state">
-              {done ? <Check size={15} strokeWidth={2} /> : <i className="lp-spin" />}
-              {done ? tx('Published on Nothi') : tx('Uploading…')}
-            </span>
-            <span className="lp-up-pct">{pct}%</span>
-          </div>
-          <div className="lp-up-track"><div className="lp-up-fill" style={{ transform: `scaleX(${pct / 100})` }} /></div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* a row that scrolls sideways, for things that are not product cards */
-function Row({ title, sub, to, all = tx('See all'), className = '', children }) {
-  return (
-    <section className={`lp-row ${className}`}>
-      <header className="lp-h">
+    <section className="hm-rank" aria-labelledby="hm-rank-t">
+      <header className="hm-h">
         <div>
-          <h2>{title}</h2>
-          {sub && <p>{sub}</p>}
+          <h2 id="hm-rank-t">{tx('The ranking')}</h2>
+          <p>{tx('The assets editors go for the most')}</p>
         </div>
-        {to && <Link to={to} className="lp-all">{all}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>}
+        {tabs.length > 1 && (
+          <div className="hm-seg" role="group" aria-label={tx('The ranking')}>
+            {tabs.map(([k, label]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}
+          </div>
+        )}
       </header>
-      <div className="lp-track">{children}</div>
+      <div className="hm-rank-g" key={tab}>
+        <Link to={`/product/${first.id}`} className="hm-first">
+          <span className="hm-first-m"><Thumb product={first} /><i>1</i></span>
+          <span className="hm-first-t">
+            <b>{name(first)}</b>
+            <small>{tx('by {{name}}', { name: creatorOf(first) })} · {catLabel(t, first.category)}</small>
+            <span className="hm-first-f">
+              <strong><Price p={first} /></strong>
+              <span className="btn btn-primary">{priceOf(first) === 0 && <Download size={16} strokeWidth={1.75} aria-hidden="true" />}{priceOf(first) === 0 ? tx('Get it free') : tx('See the product')}</span>
+            </span>
+          </span>
+        </Link>
+        <ol className="hm-list" start={2}>
+          {rest.map((p, k) => (
+            <li key={p.id}>
+              <Link to={`/product/${p.id}`}>
+                <i>{k + 2}</i>
+                <span className="hm-list-m"><Thumb product={p} /></span>
+                <span className="hm-list-t"><b>{name(p)}</b><small>{tx('by {{name}}', { name: creatorOf(p) })} · {catLabel(t, p.category)}</small></span>
+                <strong><Price p={p} /></strong>
+              </Link>
+            </li>
+          ))}
+          <li className="hm-list-all"><Link to={`/marketplace?${tabs.find(([k]) => k === tab)[2]}`}>{tx('See all')}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link></li>
+        </ol>
+      </div>
     </section>
   );
 }
+
+const faq = () => [
+  [tx('What is Nothi?'), tx('A marketplace for video editors. Creators sell the presets, LUTs, transitions, sounds and project files they made, and you use them in your own videos.')],
+  [tx('Which software are the assets for?'), tx('After Effects, Premiere Pro, DaVinci Resolve, CapCut, Final Cut Pro and more. Every product page lists the software it works with, and you can filter by yours.')],
+  [tx('How do I get my files after buying?'), tx('The download is ready right after the payment, and it stays in your library: you can download it again whenever you want.')],
+  [tx('Can I use them for my clients?'), tx('Yes. One licence is included in the price and covers all your videos, client work included. You just can’t resell or share the files.')],
+  [tx('Can I sell my own assets?'), tx('Yes. Open a shop, upload your pack with a preview and a price, and keep 95% of every sale, paid out with Stripe.')],
+];
 
 /**
- * Home: straight into the marketplace. A billboard with Nothi's gift and this
- * week's trending assets, the categories, then rows to browse (trending, newest,
- * free, creators, services), how buying works and selling on Nothi.
+ * Home: a search on the Nothi cloth, the trending assets by category, the creators,
+ * the categories, the newest assets, the ranking, services, questions and selling.
  */
 export default function HomePage() {
   const { t } = useTranslation();
   const { isAuthenticated, isMockMode, isLoading } = useAuth();
   const [data, setData] = useState(null);
   const [gift, setGift] = useState(null);
-  const [creators, setCreators] = useState([]);
-  const [services, setServices] = useState(null);
+  const [sellers, setSellers] = useState([]);
+  const [services, setServices] = useState([]);
   const [stats, setStats] = useState(null);
+  const [cat, setCat] = useState('');
+  const [byCat, setByCat] = useState({});
 
   useEffect(() => {
     if (isLoading) return undefined;
     let alive = true;
     const get = (opts) => queryPublicProducts(opts, isMockMode).then((r) => r.items || []);
-    Promise.all([get({ sort: 'popular', limit: 12 }), get({ sort: 'newest', limit: 12 }), get({ free: true, sort: 'popular', limit: 12 })])
-      .then(([popular, fresh, free]) => { if (alive) setData({ popular, fresh, free }); });
+    Promise.all([get({ sort: 'popular', limit: 24 }), get({ sort: 'newest', limit: 12 }), get({ free: true, sort: 'popular', limit: 5 })])
+      .then(([popular, fresh, free]) => { if (alive) setData({ popular, fresh, free }); })
+      .catch(() => { if (alive) setData({ popular: [], fresh: [], free: [], down: true }); });
     if (GIFT_PRODUCT_ID) getProductById(GIFT_PRODUCT_ID, isMockMode).then((p) => { if (alive && p) setGift(p); }).catch(() => {});
-    getTopSellers(false, isMockMode).then((l) => { if (alive) setCreators(l || []); }).catch(() => {});
-    listServices().then((l) => { if (alive) setServices(l || []); }).catch(() => { if (alive) setServices([]); });
+    getTopSellers(false, isMockMode).then((l) => { if (alive) setSellers(l || []); }).catch(() => {});
+    listServices().then((l) => { if (alive) setServices(l || []); }).catch(() => {});
     getMarketStats(isMockMode).then((st) => { if (alive) setStats(st); });
     return () => { alive = false; };
   }, [isMockMode, isLoading]);
 
-  // the big card's search replaces the one of the top bar while it is on screen
+  // one category at a time, kept once loaded
+  useEffect(() => {
+    if (!cat || byCat[cat]) return undefined;
+    let alive = true;
+    queryPublicProducts({ category: cat, sort: 'popular', limit: 8 }, isMockMode)
+      .then((r) => { if (alive) setByCat((m) => ({ ...m, [cat]: r.items || [] })); })
+      .catch(() => { if (alive) setData((d) => d && { ...d, down: true }); });
+    return () => { alive = false; };
+  }, [cat, byCat, isMockMode]);
+
+  // the big search replaces the one of the top bar while it is on screen
   useHeroSearch('.hx-search', data);
 
-  const feature = gift || data?.popular?.[0] || null;
-  const shopTo = isAuthenticated ? '/dashboard/upload' : '/login';
+  // the shops with the most sales; while nobody has sold yet, the ones behind the popular assets
+  const creators = useMemo(() => {
+    const all = data ? [...data.popular, ...data.fresh] : [];
+    const seen = new Set();
+    const from = sellers.length ? sellers : all.map((p) => ({ id: sellerOf(p), username: creatorOf(p), avatar_url: p.creator_avatar }));
+    return from
+      .filter((c) => c.username && !seen.has(c.username) && seen.add(c.username))
+      .slice(0, 4)
+      .map((c) => {
+        const own = all.filter((p) => sellerOf(p) === c.id || creatorOf(p) === c.username);
+        return { c: { ...c, cats: [...new Set(own.map((p) => p.category))].slice(0, 3) }, product: own[0] };
+      });
+  }, [data, sellers]);
+
+  const trending = cat ? byCat[cat] : data?.popular.slice(0, 8);
+  const lead = gift || data?.fresh[0];
+  const rated = useMemo(() => (data?.popular || []).filter((p) => Number(p.rating) > 0).sort((a, b) => b.rating - a.rating || (b.reviews_count ?? 0) - (a.reviews_count ?? 0)), [data]);
+  const picks = (data?.fresh || []).filter((p) => p.id !== lead?.id).slice(0, 4);
 
   return (
-    <div className="mk-page lp">
-      <h1 className="sr-only">{tx('Nothi, the marketplace for video editors')}</h1>
+    <div className="mk-page hm">
+      <Hero products={data?.popular} />
 
-      <Billboard p={feature} gift={!!gift} />
+      <div className="hm-tabs"><CatTabs active={cat} onSelect={setCat} /></div>
 
-      {/* categories: each one shows what its assets look like */}
-      <section className="lp-catsec" aria-label={tx('Categories')}>
-        <header className="lp-h">
-          <div><h2>{tx('Shop by category')}</h2></div>
-          <Link to="/marketplace" className="lp-all">{tx('See all')}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>
-        </header>
-        <div className="lp-cats">
+      <section className="hm-sec hm-first-sec">
+        <Head
+          title={cat ? tx('Trending in {{name}}', { name: catLabel(t, cat) }) : tx('Trending this week')}
+          sub={tx('What editors are buying right now')}
+          to={cat ? `/marketplace?category=${cat}` : '/marketplace?sort=popular'}
+        />
+        {data?.down ? <p className="hm-none">{tx('The catalogue can’t load right now. Try again in a moment.')}</p> : trending?.length === 0
+          ? <p className="hm-none">{tx('Nothing here yet.')} <Link to={isAuthenticated ? '/dashboard/upload' : '/login'}>{tx('Be the first to publish')}</Link></p>
+          : <div className="hm-grid" key={cat || 'all'}>{trending ? trending.map((p) => <ProductCard key={p.id} product={p} />) : GRID.map((k) => <CardSkeleton key={k} />)}</div>}
+      </section>
+
+      {creators.length > 0 && (
+        <section className="hm-sec">
+          <Head title={tx('Top creators')} sub={tx('The shops editors buy from the most')} to="/best-sellers" />
+          <div className="hm-crs">{creators.map(({ c, product }) => <CreatorCard key={c.username} c={c} product={product} />)}</div>
+        </section>
+      )}
+
+      <section className="hm-sec">
+        <Head title={tx('Shop by category')} to="/marketplace" />
+        <div className="hm-cats">
           {CATS.map(({ id }) => {
             const n = stats?.byCat?.[id] || 0;
             return (
-              <Link key={id} to={`/marketplace?category=${id}`} className="lp-cat">
-                <span className="lp-cat-cv"><Cover category={id} seed="category" /></span>
+              <Link key={id} to={`/marketplace?category=${id}`} className="hm-cat">
+                <Cover category={id} seed="category" />
                 <b>{catLabel(t, id)}</b>
-                <small>{n ? (n === 1 ? tx('1 asset') : tx('{{n}} assets', { n })) : tx('See the category')}</small>
+                {n > 0 && <small>{n === 1 ? tx('1 asset') : tx('{{n}} assets', { n })}</small>}
               </Link>
             );
           })}
-          <Link to="/marketplace?tab=services" className="lp-cat">
-            <span className="lp-cat-cv"><span className="lp-cat-capy"><CapyMark /></span></span>
+          <Link to="/marketplace?tab=services" className="hm-cat">
+            <span className="hm-cat-capy"><CapyMark /></span>
             <b>{tx('Services')}</b>
             <small>{tx('Hire a creator')}</small>
           </Link>
         </div>
       </section>
 
-      <div className="lp-rows">
-        <ProductRail title={tx('Trending this week')} sub={tx('What editors are buying right now')} to="/marketplace?sort=popular" products={data?.popular} loading={!data} />
-        <ProductRail title={tx('Newest')} sub={tx('Just published by the creators')} to="/marketplace?sort=newest" products={data?.fresh} loading={!data} />
-        {data?.free?.length > 0 && (
-          <ProductRail title={tx('Free to download')} sub={tx('Try a creator before you buy from them')} to="/marketplace?price=free" products={data.free} />
-        )}
+      {lead && (
+        <section className="hm-sec">
+          <Head title={tx('Newest')} sub={tx('Just published by the creators')} to="/marketplace?sort=newest" />
+          <div className="hm-picks">
+            <Lead p={lead} gift={!!gift} />
+            <div className="hm-picks-g">{picks.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+          </div>
+        </section>
+      )}
 
-        {creators.length > 0 && (
-          <Row title={tx('Top creators')} sub={tx('The shops editors buy from the most')} to="/best-sellers" className="lp-crs">
-            {creators.slice(0, 10).map((c, k) => (
-              <Link key={c.id || c.username} to={`/creator/${c.username}`} className={`lp-cr${k === 0 ? ' lp-cr-top' : ''}`}>
-                <span className="lp-cr-n">{String(c.rank || k + 1).padStart(2, '0')}</span>
-                <span className="lp-av">{c.avatar_url ? <img src={c.avatar_url} alt="" /> : (c.username || '?').charAt(0).toUpperCase()}</span>
-                <b>{c.username}</b>
-                <small>{c.products_count > 0 ? tx('{{n}} products', { n: c.products_count }) : ' '}</small>
-              </Link>
-            ))}
-          </Row>
-        )}
+      {data && <Ranking lists={{ best: data.popular, rated, free: data.free }} />}
 
-        {services?.length !== 0 && (
-          <Row title={tx('Hire a creator')} sub={tx('Editing, motion, colour or sound, done for you. You pay once the job is delivered')} to="/marketplace?tab=services" all={tx('See all services')} className="lp-svc">
-            {services ? services.slice(0, 10).map((svc) => <ServiceCard key={svc.id} svc={svc} />) : [0, 1, 2, 3].map((k) => <div key={k} className="svc-card skeleton" style={{ height: 240 }} />)}
-          </Row>
-        )}
-      </div>
+      {services.length > 0 && (
+        <section className="hm-sec">
+          <Head title={tx('Hire a creator')} sub={tx('Editing, motion, colour or sound, done for you. You pay once the job is delivered')} to="/marketplace?tab=services" all={tx('See all services')} />
+          <div className="hm-grid hm-svc">{services.slice(0, 4).map((svc) => <ServiceCard key={svc.id} svc={svc} />)}</div>
+        </section>
+      )}
 
-      {/* how buying works */}
-      <section className="lp-facts" aria-label={tx('Buying on Nothi')}>
-        <div><Download size={18} strokeWidth={1.5} aria-hidden="true" /><b>{tx('Instant download')}</b><small>{tx('Then anytime from your library')}</small></div>
-        <div><BadgeCheck size={18} strokeWidth={1.5} aria-hidden="true" /><b>{tx('One licence included')}</b><small>{tx('Use it in all your videos, client work included')}</small></div>
-        <div><ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" /><b>{tx('Secure payment')}</b><small>{tx('Paid with Stripe')}</small></div>
-        <div><Coins size={18} strokeWidth={1.5} aria-hidden="true" /><b>{tx('95% to the creator')}</b><small>{tx('Of every sale, paid out with Stripe')}</small></div>
+      <section className="hm-sec hm-faq">
+        <Head title={tx('Questions')} />
+        {faq().map(([q, a]) => (
+          <details key={q} name="hm-faq">
+            <summary>{q}<Plus size={18} strokeWidth={1.5} aria-hidden="true" /></summary>
+            <p>{a}</p>
+          </details>
+        ))}
+        <Link to="/contact" className="hm-all">{tx('Ask another question')}<ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" /></Link>
       </section>
 
-      {/* sell on Nothi */}
-      <section className="lp-sell">
-        <div className="lp-sell-text">
-          <h2>{tx('Sell your presets on Nothi')}</h2>
+      <section className="hm-sell">
+        <Fabric guard=".hm-sell-t" at={sellFold} flip full dim={0.35} force={1.2} />
+        <div className="hm-sell-t">
+          <h2>{tx('Sell your work on Nothi')}</h2>
           <p>{tx('Open a shop in a few minutes. You keep 95% of every sale, paid out with Stripe.')}</p>
-          <ol className="lp-steps">
-            <li><b>{tx('Open your shop')}</b><small>{tx('A name, a picture, your socials')}</small></li>
-            <li><b>{tx('Upload your pack')}</b><small>{tx('Files, a preview and a price')}</small></li>
-            <li><b>{tx('Get paid with Stripe')}</b><small>{tx('7 days after each sale')}</small></li>
-          </ol>
-          <div className="lp-cta">
-            <Link to={shopTo} className="btn btn-primary">{tx('Open my shop')}</Link>
-            <Link to="/marketplace" className="btn btn-secondary">{tx('See the whole marketplace')}</Link>
-          </div>
+          <Link to={isAuthenticated ? '/dashboard/upload' : '/login'} className="btn btn-primary">{tx('Open my shop')}</Link>
         </div>
-        <UploadCard />
       </section>
     </div>
   );

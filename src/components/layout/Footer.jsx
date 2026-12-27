@@ -85,6 +85,7 @@ export default function Footer() {
           <p>&copy; {new Date().getFullYear()} Nothi. {t('footer.rights')}</p>
         </div>
         </div>
+        <div className="footer-mark" aria-hidden="true">Nothi</div>
       </div>
     </footer>
   );

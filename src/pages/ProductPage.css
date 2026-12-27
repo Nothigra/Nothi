@@ -612,7 +612,8 @@
 
 /* room for the fixed header (shorter on phones) */
 .product-page { padding-top: 120px; }
-.product-page.pp { padding-top: 0; }
+.product-page.pp { position: relative; isolation: isolate; padding-top: 0; }
+.pp > .fabric.wide { bottom: auto; height: 720px; }
 .product-page.is-app-page { padding-top: 8px; }
 @media (max-width: 768px) {
   /* the layout already starts below the phone header */

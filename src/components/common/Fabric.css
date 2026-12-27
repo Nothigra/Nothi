@@ -1,0 +1,6 @@
+.fabric { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; contain: strict; }
+.fabric canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease-out; }
+.fabric canvas.on { opacity: 1; }
+/* across the whole window, behind the top bar: the parent sits in a centred column */
+.fabric.wide { inset: auto; top: var(--fabric-top, -120px); bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; }
+@media (prefers-reduced-motion: reduce) { .fabric canvas { transition: none; } }

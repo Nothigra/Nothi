@@ -1,0 +1,21 @@
+/* ============================================================
+   WEAVE — the cloth of the site, laid flat behind every page: a fine grid
+   of threads that tilts away towards the top. The folds of light on it are drawn by components/common/Fabric.
+   ============================================================ */
+[data-theme="dark"] { --weave: rgba(196, 206, 218, 0.085); }
+[data-theme="light"] { --weave: rgba(30, 38, 52, 0.10); }
+/* z-index 0, not -1: the body's own background would hide it; the page's
+   positioned layers (top bar, main, panels) still paint over it */
+html .app-col::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  inset: -30% -25% 0;
+  transform-origin: 50% 100%;
+  transform: perspective(1100px) rotateX(24deg);
+  background: radial-gradient(circle, var(--weave) 0 0.95px, transparent 1.45px) 0 0 / 5px 5px;
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.75) 38%, #000 70%);
+  mask-image: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.75) 38%, #000 70%);
+}
+html.is-app .app-col::before { display: none; }

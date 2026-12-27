@@ -34,7 +34,11 @@ import { notify } from '../components/common/ConfirmHost';
 import tx from '../lib/tx';
 import { getThumbnailUrl } from '../utils/mediaHelpers';
 import BackBar from '../components/nav/BackBar';
+import Fabric from '../components/common/Fabric';
 import { swMark } from '../components/market/software';
+
+// the cloth behind the page takes the colour of the product; its fold passes on the left
+const foldAt = (t, W) => [W * 0.07, 200];
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -390,6 +394,7 @@ export default function ProductPage() {
 
   return (
     <div className={`product-page pp ${isNativeApp ? 'is-app-page' : ''}`}>
+      {!isNativeApp && <Fabric className="wide" src={getThumbnailUrl(product)} at={foldAt} dim={0.55} force={1.15} />}
       <div className="mk-page">
         <BackBar crumbs={[
           { label: tx('Explore'), to: '/marketplace' },

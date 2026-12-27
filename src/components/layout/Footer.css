@@ -152,6 +152,6 @@
 .social-links a { background: var(--color-bg-secondary); border-color: var(--nl-glass-line); transition: background-color .25s ease, color .25s ease, transform .35s var(--nl-ease); }
 .social-links a:hover { transform: translateY(-2px); }
 .footer-bottom { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; }
-.footer-mark { font-family: var(--font-display); font-weight: 800; font-stretch: 125%; letter-spacing: -0.05em; line-height: .8; font-size: clamp(90px, 22vw, 360px); color: var(--color-text-primary); opacity: .07; text-align: center; margin: clamp(16px, 3vw, 40px) 0 -0.12em; user-select: none; white-space: nowrap; }
+.footer-mark { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.05em; line-height: .8; font-size: clamp(110px, 30vw, 460px); color: var(--color-text-primary); opacity: .055; text-align: center; margin: clamp(24px, 4vw, 56px) 0 0; user-select: none; white-space: nowrap; transform-origin: 50% 100%; transform: perspective(560px) rotateX(52deg); height: .42em; display: flex; align-items: flex-end; justify-content: center; }
 @media (max-width: 768px) { .footer { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } .footer-panel { border-radius: 22px; } }
 html.is-app .footer-mark { display: none; }
