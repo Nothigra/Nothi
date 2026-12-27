@@ -22,8 +22,9 @@ export default function CatTabs({ active = '', hrefFor, onSelect, showMarker = t
     // keep the current tab in view on narrow screens
     const r = row.current;
     if (r.scrollWidth > r.clientWidth) r.scrollTo({ left: el.offsetLeft - 24, behavior: 'smooth' });
+    // the tabs too: their width changes when the web font arrives
     const ro = new ResizeObserver(place);
-    ro.observe(r);
+    for (const n of [r, ...r.children]) ro.observe(n);
     return () => ro.disconnect();
   }, [active, showMarker]);
 
