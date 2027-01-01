@@ -9,6 +9,7 @@ import { useT } from '../lib/i18n';
 import { callFn } from '../lib/supa';
 import { fetchPurchases, useQuery } from '../lib/data';
 import { openUrl, tap } from '../lib/native';
+import { TopLeft, TopRight } from '../components/TopBar';
 import { Empty, Row, Screen, Sheet, Tile } from '../components/ui';
 
 function DownloadBtn({ id, purchaseId }) {
@@ -50,7 +51,7 @@ export default function Library() {
   const q = useQuery(`purchases:${me}`, () => fetchPurchases(me), { enabled: !!me });
 
   return (
-    <Screen title={t('lib.title')} onRefresh={me ? q.reload : undefined}>
+    <Screen title={t('lib.title')} left={<TopLeft />} right={<TopRight />} onRefresh={me ? q.reload : undefined}>
       <div className="seg big">
         <button type="button" className={tab === 'bought' ? 'on' : ''} onClick={() => { tap(); setTab('bought'); }}>{t('lib.bought')}{me && q.data?.length ? <i>{q.data.length}</i> : null}</button>
         <button type="button" className={tab === 'saved' ? 'on' : ''} onClick={() => { tap(); setTab('saved'); }}>{t('lib.saved')}{favs.length ? <i>{favs.length}</i> : null}</button>

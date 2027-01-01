@@ -8,6 +8,7 @@ const web = process.env.TARGET === 'web';
 
 export default defineConfig({
   plugins: [react()],
+  resolve: { dedupe: ['react', 'react-dom', 'react-router'] }, // the pieces shared with ../src must use this package's React
   envDir: '..', // the public Supabase keys live in ../.env.production
   base: web ? '/m/' : './',
   define: { __WEB__: JSON.stringify(web) },

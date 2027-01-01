@@ -36,10 +36,10 @@ export default function Creator() {
     <Screen back title={c?.username || ''} onRefresh={q.reload} className="creator-screen"
       right={c && <button type="button" className="icon-btn" aria-label="share" onClick={() => share({ title: c.username, url: `${WEBSITE}/creator/${c.username}` }).then((r) => r === 'copied' && say(t('p.copied')))}><Share2 size={19} /></button>}>
       <div className="cr-head">
-        <div className="cr-cover" aria-hidden="true">{products[0] && <Cloth src={thumbOf(products[0])} x={0.5} y={0.3} dim={1} force={1.3} />}</div>
+        <div className="cr-cloth" aria-hidden="true">{products[0] && <Cloth src={thumbOf(products[0])} x={0.07} y={0.3} dim={0.55} force={1.15} />}</div>
         {c ? (
           <>
-            <span className="cr-avatar"><Avatar src={c.avatar_url} name={c.username} size={92} /></span>
+            <span className="cr-avatar"><Avatar src={c.avatar_url} name={c.username} size={132} /></span>
             <h1 className="cr-name">{c.username}{c.is_pro && <BadgeCheck size={20} />}</h1>
             {c.level ? <span className="cr-level">{t('me.level', { n: c.level })}</span> : null}
             {c.bio && <p className="cr-bio">{c.bio}</p>}
@@ -60,7 +60,7 @@ export default function Creator() {
       </div>
 
       {q.loading && !q.data ? <TileSkeletons n={4} />
-        : products.length ? <div className="grid">{products.map((p) => <Tile key={p.id} p={p} />)}</div>
+        : products.length ? <><h2 className="cr-h">{t('ex.all')}</h2><div className="grid">{products.map((p) => <Tile key={p.id} p={p} />)}</div></>
           : c && <Empty title={t('c.none')} />}
     </Screen>
   );

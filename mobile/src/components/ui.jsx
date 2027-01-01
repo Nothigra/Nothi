@@ -1,10 +1,10 @@
 import { createPortal } from 'react-dom';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ChevronLeft, Heart, Star, BadgeCheck, ArrowRight } from 'lucide-react';
+import { ChevronLeft, Heart, ArrowRight, Check, Play, Plus, SquareSplitHorizontal } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
-import { money, onSale, priceOf, swMark, text, thumbOf } from '../lib/data';
+import { money, onSale, previewOf, priceOf, swMark, text, thumbOf } from '../lib/data';
 import { tap } from '../lib/native';
 import { goBack } from '../lib/back';
 
@@ -89,6 +89,9 @@ export function Marks({ p, n = 4 }) {
 export function Tile({ p }) {
   const nav = useNavigate();
   const { t, lang } = useT();
+  const { user, inCart, toggleCart, say } = useApp();
+  const added = inCart(p.id);
+  const kind = previewOf(p).kind;
   const [peek, setPeek] = useState(false);
   const timer = useRef(null);
   const long = useRef(false);
@@ -101,17 +104,20 @@ export function Tile({ p }) {
       onContextMenu={(e) => { e.preventDefault(); stop(); long.current = true; setPeek(true); }}>
       <div className="tile-media">
         <Img src={thumbOf(p)} />
+        {onSale(p) && <span className="tile-off">−{Math.round((1 - priceOf(p) / p.price) * 100)}%</span>}
         <FavButton p={p} />
+        <Marks p={p} n={3} />
+        {kind !== 'cover' && <i className="tile-kind" aria-hidden="true">{kind === 'compare' ? <SquareSplitHorizontal size={12} /> : <Play size={10} fill="currentColor" strokeWidth={0} />}</i>}
       </div>
       <div className="tile-body">
         <h3 className="clamp2">{text(p.title, lang)}</h3>
-        <div className="tile-meta">
-          <Price p={p} />
-          {Number(p.rating) > 0 && <span className="rate"><Star size={12} fill="currentColor" />{Number(p.rating).toFixed(1)}</span>}
-        </div>
-        <div className="tile-by">
-          <span className="by"><span className="clamp1">{p.creator_username || 'nothi'}</span>{p.creator_is_pro && <BadgeCheck size={12} />}</span>
-          <Marks p={p} n={2} />
+        <div className="tile-row">
+          <span className="tile-by clamp1">{p.creator_username || 'nothi'}</span>
+          <b>{priceOf(p) ? money(priceOf(p), lang) : t('p.free')}</b>
+          {priceOf(p) > 0 && p.seller_id !== user?.id && (
+            <button type="button" className={`tile-add ${added ? 'on' : ''}`} aria-pressed={added} aria-label={added ? t('cart.remove') : t('cart.add')}
+              onClick={(e) => { e.stopPropagation(); tap('Medium'); say(toggleCart(p) ? t('cart.added') : t('cart.removed')); }}>{added ? <Check size={15} strokeWidth={2.4} /> : <Plus size={16} strokeWidth={2.2} />}</button>
+          )}
         </div>
       </div>
     </article>
@@ -121,7 +127,7 @@ export function Tile({ p }) {
       <div className="peek">
         <Img src={thumbOf(p)} className="peek-img" eager />
         <div className="peek-row"><h3>{text(p.title, lang)}</h3><FavButton p={p} className="inline" /></div>
-        <div className="peek-row"><Price p={p} big />{p.creator_username && <span className="by">@{p.creator_username}</span>}</div>
+        <div className="peek-row"><Price p={p} big />{p.creator_username && <span className="by">{p.creator_username}</span>}</div>
         {(p.software || []).length > 0 && <div className="peek-sw">{p.software.slice(0, 4).map((s) => <span key={s}>{s}</span>)}</div>}
       </div>
     </Sheet>
@@ -142,28 +148,6 @@ export function Row({ p, right, onClick, sub }) {
         {!right && <Price p={p} />}
       </div>
       {right}
-    </div>
-  );
-}
-
-export function Chips({ items, value, onChange }) {
-  return (
-    <div className="chips hscroll">
-      {items.map((it) => (
-        <button key={it.id} type="button" className={`chip ${value === it.id ? 'on' : ''}`}
-          onClick={() => { tap(); onChange(it.id); }}>
-          {it.icon}{it.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function SectionHead({ title, sub, action, onAction }) {
-  return (
-    <div className="sec-head">
-      <h2>{title}{sub && <span> {sub}</span>}</h2>
-      {action && <button type="button" className="link" onClick={onAction}>{action}</button>}
     </div>
   );
 }
@@ -244,7 +228,7 @@ export function Screen({ title, left, right, back = false, onRefresh, children, 
             <span className="ptr-ice" />
           </div>
         )}
-        {!back && !left && title && <h1 className="big-title">{title}</h1>}
+        {!back && title && <h1 className="big-title">{title}</h1>}
         {children}
         <div className="tab-space" />
       </div>

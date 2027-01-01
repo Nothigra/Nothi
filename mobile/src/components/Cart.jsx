@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n';
 import { fetchPurchases, money, priceOf, useQuery } from '../lib/data';
 import { checkout, phoneCountry, withdrawalDays } from '../lib/v2';
 import { openUrl, tap } from '../lib/native';
+import { NiCart } from '../../../src/components/icons/NothiIcons';
 import { Empty, Price, Row, Sheet } from './ui';
 
 /** The withdrawal choice, the same words everywhere money is paid. */
@@ -24,7 +25,7 @@ export function CartButton() {
   const { t } = useT();
   return (
     <button type="button" className="icon-btn cart-btn" aria-label={`${t('cart.title')} (${cart.length})`} onClick={() => { tap(); setCartOpen(true); }}>
-      <ShoppingBag size={21} />{cart.length > 0 && <i className="badge" key={cart.length}>{cart.length}</i>}
+      <NiCart size={21} />{cart.length > 0 && <i className="badge" key={cart.length}>{cart.length}</i>}
     </button>
   );
 }

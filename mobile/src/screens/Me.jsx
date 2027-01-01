@@ -8,7 +8,7 @@ import { fetchMessages, fetchPurchases, toConversations, useQuery } from '../lib
 import { openUrl, tap } from '../lib/native';
 import { ArrowRight, TrendingUp, Briefcase, Lightbulb, Bell } from 'lucide-react';
 import { Avatar, CapyMark, Screen } from '../components/ui';
-import { CartButton } from '../components/Cart';
+import { TopLeft, TopRight } from '../components/TopBar';
 import Cloth from '../components/Cloth';
 import { SetupSheet } from './Feed';
 
@@ -43,7 +43,7 @@ export default function Me() {
   };
 
   return (
-    <Screen title={t('me.title')} right={<CartButton />}>
+    <Screen title={t('me.title')} left={<TopLeft />} right={<TopRight />}>
       {me ? (
         <div className="me-card">
           <Cloth x={0.85} y={0.3} dim={0.8} />
