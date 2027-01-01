@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Routes, Route, useLocation, useNavigate, matchPath } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Routes, Route, useLocation, useNavigate, useNavigationType, matchPath } from 'react-router';
 import { App as CapApp } from '@capacitor/app';
-import { House, Compass, Library as LibIcon, MessageCircle, UserRound } from 'lucide-react';
+import { House, Compass, Library as LibIcon, GalleryVerticalEnd, UserRound } from 'lucide-react';
 import { useApp } from './lib/app';
 import { useT } from './lib/i18n';
 import { getPref } from './lib/prefs';
 import { isNative, tap } from './lib/native';
 import { supabase } from './lib/supa';
-import { fetchMessages, prime, toConversations, useQuery } from './lib/data';
+import { fetchMessages, prime } from './lib/data';
 import { EagerImages, Toast } from './components/ui';
+import { CartSheet } from './components/Cart';
+import { edgeSwipe, goBack, trail } from './lib/back';
 import Home from './screens/Home';
 import Explore from './screens/Explore';
+import Feed from './screens/Feed';
 import Library from './screens/Library';
 import Inbox from './screens/Inbox';
 import Me from './screens/Me';
@@ -25,36 +28,16 @@ import { MyAssets, AssetEdit, MyServices, ServiceEdit, Promo, Payouts, ShopEdit,
 const TABS = [
   { path: '/', icon: House, label: 'tab.home', el: <Home /> },
   { path: '/explore', icon: Compass, label: 'tab.explore', el: <Explore /> },
+  { path: '/feed', icon: GalleryVerticalEnd, label: 'tab.feed', el: <Feed /> },
   { path: '/library', icon: LibIcon, label: 'tab.library', el: <Library /> },
-  { path: '/inbox', icon: MessageCircle, label: 'tab.inbox', el: <Inbox /> },
   { path: '/me', icon: UserRound, label: 'tab.me', el: <Me /> },
 ];
 const isTab = (p) => TABS.some((t) => t.path === p);
 
-/** The website's smoke, behind the whole app. Goes still by itself on a slow phone. */
-function IceSmoke() {
-  const { fx } = useApp();
-  const ref = useRef(null);
-  const [slow, setSlow] = useState(false);
-  const still = !fx || slow;
-  useEffect(() => {
-    let scene = null; let obs = null; let cancelled = false;
-    import('./lib/iceScene').then(({ startIce }) => {
-      if (cancelled || !ref.current) return;
-      try { scene = startIce({ smoke: ref.current, still, auto: !still, onSlow: () => setSlow(true) }); } catch { return; }
-      obs = new MutationObserver(() => scene.setTheme());
-      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-    });
-    return () => { cancelled = true; if (obs) obs.disconnect(); if (scene) scene.stop(); };
-  }, [still]);
-  return <canvas key={still ? 'still' : 'live'} ref={ref} className="ice-smoke" aria-hidden="true" />;
-}
-
-/** Unread messages + live updates while the app is open. */
-function useInbox() {
+/** Messages stay up to date while the app is open (the badge is on Home). */
+function useLiveMessages() {
   const { user } = useApp();
   const me = user?.id;
-  const q = useQuery(`msgs:${me}`, () => fetchMessages(me), { enabled: !!me });
   useEffect(() => {
     if (!me) return undefined;
     const ch = supabase.channel(`app-msgs-${me}`)
@@ -63,13 +46,11 @@ function useInbox() {
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [me]);
-  return useMemo(() => (q.data && me ? toConversations(q.data, me).reduce((n, c) => n + c.unread, 0) : 0), [q.data, me]);
 }
 
 function TabBar({ active, hidden }) {
   const nav = useNavigate();
   const { t } = useT();
-  const unread = useInbox();
   return (
     <nav className={`tabbar ${hidden ? 'is-hidden' : ''}`} aria-label="tabs">
       {TABS.map(({ path, icon: Icon, label }) => {
@@ -83,7 +64,6 @@ function TabBar({ active, hidden }) {
             }}>
             <span className="tab-ic">
               <Icon size={23} strokeWidth={on ? 2.4 : 1.9} />
-              {path === '/inbox' && unread > 0 && <i className="badge">{unread > 9 ? '9+' : unread}</i>}
             </span>
             <span className="tab-l">{t(label)}</span>
           </button>
@@ -98,6 +78,9 @@ export default function App() {
   const nav = useNavigate();
   const { backStack } = useApp();
   const path = loc.pathname;
+  const how = useNavigationType();
+  const stackEl = useRef(null);
+  useLiveMessages();
   const [onboarded, setOnboarded] = useState(() => getPref('onboarded', false));
   const [settled, setSettled] = useState(null); // the slide-in of a pushed screen has finished
   const [lastTab, setLastTab] = useState(isTab(path) ? path : '/');
@@ -123,6 +106,16 @@ export default function App() {
     return () => window.removeEventListener('nothi:open', h);
   }, [nav]);
 
+  // where we come from, so "back" knows whether a tab is waiting underneath
+  useLayoutEffect(() => {
+    if (trail.at(-1) === path) return;
+    if (how === 'POP' && trail.at(-2) === path) trail.pop();
+    else if (how === 'REPLACE') trail[Math.max(0, trail.length - 1)] = path;
+    else trail.push(path);
+  }, [path, how]);
+  // swipe from the left edge to go back
+  useEffect(() => (stackEl.current ? edgeSwipe(stackEl.current, () => goBack(nav)) : undefined), [path, nav]);
+
   useEffect(() => {
     if (isTab(path)) {
       setLastTab(path);
@@ -136,16 +129,16 @@ export default function App() {
     const h = CapApp.addListener('backButton', () => {
       const bs = backStack.current;
       if (bs.length) { bs[bs.length - 1](); return; }
-      if (!isTab(path)) nav(-1);
+      if (!isTab(path)) goBack(nav);
       else if (path !== '/') nav('/');
       else CapApp.exitApp();
     });
     return () => { h.then((x) => x.remove()); };
   }, [path, nav, backStack]);
 
-  if (!onboarded) return <div className="app"><IceSmoke /><Onboarding onDone={() => setOnboarded(true)} /></div>;
+  if (!onboarded) return <div className="app"><Onboarding onDone={() => setOnboarded(true)} /></div>;
 
-  if (needAsk && !path.startsWith('/auth')) return <div className="app"><IceSmoke /><NotifAsk onDone={doneAsk} /></div>;
+  if (needAsk && !path.startsWith('/auth')) return <div className="app"><NotifAsk onDone={doneAsk} /></div>;
 
   const stacked = !isTab(path);
   const activeTab = stacked ? lastTab : path;
@@ -153,17 +146,17 @@ export default function App() {
 
   return (
     <div className={`app ${stacked && settled === path ? 'covered' : ''}`}>
-      <IceSmoke />
       <div className="tabs-layer" aria-hidden={stacked}>
         {TABS.map((tb) => visited.has(tb.path) && (
           <section key={tb.path} data-tab={tb.path} className="tab-page" hidden={tb.path !== activeTab}>{tb.el}</section>
         ))}
       </div>
       {stacked && (
-        <div className={`stack ${full ? 'from-bottom' : ''} ${settled === path ? 'settled' : ''}`} key={path}
+        <div ref={stackEl} className={`stack ${full ? 'from-bottom' : ''} ${how === 'POP' ? 'is-back' : ''} ${settled === path ? 'settled' : ''}`} key={path}
           onAnimationEnd={(e) => { if (e.target === e.currentTarget) setSettled(path); }}>
           <EagerImages.Provider value>
           <Routes location={loc}>
+            <Route path="/inbox" element={<Inbox />} />
             <Route path="/p/:id" element={<Product />} />
             <Route path="/u/:id" element={<Creator />} />
             <Route path="/chat/:partner/:product" element={<Chat />} />
@@ -187,6 +180,7 @@ export default function App() {
         </div>
       )}
       <TabBar active={activeTab} hidden={stacked} />
+      <CartSheet />
       <Toast />
     </div>
   );

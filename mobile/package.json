@@ -1,12 +1,14 @@
 {
   "name": "nothi-mobile",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:web": "vite build --mode web",
+    "build:web": "TARGET=web vite build",
+    "build:demo": "VITE_DEMO=1 TARGET=web vite build",
+    "test": "node --test src/lib/feed.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -23,8 +25,7 @@
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^7.18.7",
-    "three": "^0.149.0"
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@capacitor/android": "^7.6.11",

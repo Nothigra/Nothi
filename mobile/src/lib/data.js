@@ -58,24 +58,33 @@ export function priceOf(p) {
 export function onSale(p) {
   return p?.sale_price != null && Number(p.sale_price) < Number(p.price) && (!p.sale_ends_at || new Date(p.sale_ends_at) > new Date());
 }
-export function money(n) {
-  return new Intl.NumberFormat('en-US', { // same as the website: $12
-    style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2,
-  }).format(Number(n) || 0);
+export function money(n, lang = 'en') { // euros, like the website
+  return new Intl.NumberFormat(lang === 'fr' ? 'fr-BE' : 'en-IE', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
 }
 export function thumbOf(p) {
   const m = p?.media?.[0];
   if (m) return m.thumbUrl || (m.type === 'image' ? m.url : m.posterUrl) || '';
   return p?.images?.[0] || '';
 }
+const isSound = (m) => /^audio/.test(m?.type || '') || /\.(mp3|wav|ogg|m4a)(\?|$)/i.test(m?.url || '');
 export function mediaOf(p) {
   if (p?.media?.length) {
-    return [...p.media].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    return p.media.filter((m) => !isSound(m)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       .map((m) => ({ type: m.type, src: m.type === 'video' ? m.url : m.url, poster: m.posterUrl || m.thumbUrl }));
   }
   const imgs = (p?.images || []).map((src) => ({ type: 'image', src }));
   if (!imgs.length && p?.video_url) return [{ type: 'video', src: p.video_url }];
   return imgs;
+}
+/** How a product can be tried: before / after, a sound, a clip, or just its cover. */
+export function previewOf(p) {
+  const c = p?.compare_media;
+  if (c?.before && c?.after) return { kind: 'compare', before: c.before, after: c.after };
+  const snd = (p?.media || []).find(isSound);
+  if (snd) return { kind: 'sound', src: snd.url };
+  const vid = (p?.media || []).find((m) => m.type === 'video' && m.url)?.url || p?.video_url;
+  if (vid) return { kind: 'video', src: vid };
+  return { kind: 'cover' };
 }
 export function isNew(p) {
   return p?.created_at && Date.now() - new Date(p.created_at) < 14 * 864e5;
@@ -94,7 +103,9 @@ export function ago(d, lang) {
 const LIST_COLS = 'id,title,price,sale_price,sale_ends_at,category,software,media,images,video_url,rating,reviews_count,sales_count,seller_id,creator_username,creator_avatar,creator_is_pro,created_at,popular_score,is_boosted';
 
 export async function fetchProducts() {
-  const { data, error } = await supabase.from('public_products').select(LIST_COLS).order('created_at', { ascending: false }).limit(300);
+  const list = (cols) => supabase.from('public_products').select(cols).order('created_at', { ascending: false }).limit(300);
+  let { data, error } = await list(`${LIST_COLS},description,format,file_size,compare_media`);
+  if (error) ({ data, error } = await list(LIST_COLS)); // a database without the v2 columns yet
   if (error) throw error;
   return data || [];
 }
@@ -207,7 +218,11 @@ export async function markRead(me, partnerId, productId) {
   await q;
 }
 
-export const CATEGORIES = ['packs', 'effects', 'transitions', 'luts', 'sfx', 'overlays', 'templates', 'projects', 'scripts'];
+export const CATEGORIES = ['packs', 'effects', 'transitions', 'luts', 'sfx', 'overlays', 'templates', 'projects', 'scripts', 'plugins', 'extensions'];
+const MARKS = { 'After Effects': 'Ae', 'Premiere Pro': 'Pr', 'DaVinci Resolve': 'Dv', 'Final Cut Pro': 'Fc', CapCut: 'Cc', 'Alight Motion': 'Am', Photoshop: 'Ps', Lightroom: 'Lr', Blender: 'Bl', 'Cinema 4D': 'C4', 'Vegas Pro': 'Vg', Filmora: 'Fi' };
+export const swMark = (name) => MARKS[name] || String(name).split(/\s+/).map((w) => w[0]).join('').slice(0, 2);
+/** 'All' (sounds, overlays…) works with every software. */
+export const worksWith = (p, list) => !list.length || (p.software || []).some((s) => s === 'All' || list.includes(s));
 export const SOFTWARE = ['After Effects', 'CapCut', 'Premiere Pro', 'DaVinci Resolve', 'Alight Motion', 'Blender', 'Cinema 4D', 'Final Cut Pro', 'Filmora', 'iMovie', 'Blurrr', 'Vegas Pro'];
 
 /** Put fresh data in the cache and update every screen showing it. */

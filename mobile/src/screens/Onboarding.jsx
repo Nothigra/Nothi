@@ -1,37 +1,39 @@
 import { useRef, useState } from 'react';
-import { Wand2, Shuffle, Palette, AudioLines, Download, Check, MessageCircle, ArrowRight } from 'lucide-react';
+import { Download, Check, ArrowRight } from 'lucide-react';
 import { useT } from '../lib/i18n';
 import { setPref } from '../lib/prefs';
 import { tap } from '../lib/native';
-import { Accent, CapyMark } from '../components/ui';
+import { useApp } from '../lib/app';
+import { SOFTWARE } from '../lib/data';
+import { CapyMark } from '../components/ui';
+import { Compare } from '../components/Preview';
+import Cloth from '../components/Cloth';
+import before from '../../../public/demo/p8-before.webp?url';
+import after from '../../../public/demo/p8-after.webp?url';
+import c3 from '../../../public/demo/p3.webp?url';
+import c5 from '../../../public/demo/p5.webp?url';
+import c9 from '../../../public/demo/p9.webp?url';
 
-function Art1() {
-  return (
-    <div className="ob-art a1">
-      <div className="ob-orb"><CapyMark size={96} stroke={2.2} /></div>
-      <span className="ob-float f1"><Wand2 size={20} /></span>
-      <span className="ob-float f2"><Shuffle size={20} /></span>
-      <span className="ob-float f3"><Palette size={20} /></span>
-      <span className="ob-float f4"><AudioLines size={20} /></span>
-    </div>
-  );
+function Art1({ on }) {
+  return <div className="ob-try"><Compare before={before} after={after} active={on} /></div>;
 }
 function Art2() {
-  const soft = ['After Effects', 'CapCut', 'Premiere Pro', 'DaVinci', 'Alight Motion', 'Blender'];
+  const { setup, setSetup } = useApp();
   return (
-    <div className="ob-art a2">
-      {soft.map((s, i) => <span key={s} className={`ob-chip ${i === 1 ? 'on' : ''}`} style={{ '--i': i }}>{i === 1 && <Check size={14} />}{s}</span>)}
+    <div className="ob-soft">
+      {SOFTWARE.slice(0, 9).map((s) => {
+        const on = setup.includes(s);
+        return <button key={s} type="button" aria-pressed={on} className={`chip ${on ? 'on' : ''}`} onClick={() => { tap(); setSetup(on ? setup.filter((x) => x !== s) : [...setup, s]); }}>{on && <Check size={15} />}{s}</button>;
+      })}
     </div>
   );
 }
+const SHELF = [[c3, 'VFX Essentials'], [c9, 'Motion Graphics'], [c5, 'YouTube Toolkit']];
 function Art3() {
   return (
-    <div className="ob-art a3">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="ob-row" style={{ '--i': i }}>
-          <span className="ob-thumb" /><span className="ob-lines"><i /><i /></span>
-          <span className="ob-dl">{i === 2 ? <MessageCircle size={16} /> : <Download size={16} />}</span>
-        </div>
+    <div className="ob-shelf" aria-hidden="true">
+      {SHELF.map(([src, name], i) => (
+        <div key={name} className="ob-row" style={{ '--i': i }}><img src={src} alt="" /><b>{name}</b><span className="ob-dl"><Download size={17} /></span></div>
       ))}
     </div>
   );
@@ -47,8 +49,9 @@ export default function Onboarding({ onDone }) {
 
   return (
     <div className="onboarding">
+      <Cloth x={0.5} y={0.2} dim={0.9} />
       <div className="ob-top">
-        <span className="brand-row"><CapyMark size={22} stroke={3.2} /> nothi</span>
+        <span className="brand"><CapyMark size={27} stroke={3.1} /><b>Nothi</b></span>
         <div className="seg mini">
           {['fr', 'en'].map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}
         </div>
@@ -56,8 +59,8 @@ export default function Onboarding({ onDone }) {
       <div className="ob-track hscroll snap" ref={track} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {slides.map(([Art, tt, ss], k) => (
           <section key={tt} className={`ob-slide ${k === i ? 'on' : ''}`}>
-            <Art />
-            <h1><Accent text={t(tt)} /></h1>
+            <Art on={k === i} />
+            <h1>{t(tt)}</h1>
             <p>{t(ss)}</p>
           </section>
         ))}
@@ -66,7 +69,7 @@ export default function Onboarding({ onDone }) {
         <div className="ob-dots">{slides.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
         <div className="ob-btns">
           {i < 2 && <button type="button" className="btn ghost" onClick={finish}>{t('ob.skip')}</button>}
-          <button type="button" className="btn primary grow" onClick={() => (i < 2 ? go(i + 1) : finish())}>{i < 2 ? t('ob.next') : t('ob.start')}<span className="sq"><ArrowRight size={17} /></span></button>
+          <button type="button" className="btn primary grow" onClick={() => (i < 2 ? go(i + 1) : finish())}>{i < 2 ? t('ob.next') : t('ob.start')}<ArrowRight size={17} /></button>
         </div>
       </div>
     </div>

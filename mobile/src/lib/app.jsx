@@ -10,6 +10,9 @@ export const useApp = () => useContext(Ctx);
 
 export const OAUTH_RETURN = 'app.nothi.mobile://auth';
 
+/** What a favourite or a cart line keeps of a product. */
+const slim = (p) => ({ id: p.id, title: p.title, price: p.price, sale_price: p.sale_price, sale_ends_at: p.sale_ends_at, media: p.media?.slice(0, 1), images: p.images?.slice(0, 1), category: p.category, software: p.software, creator_username: p.creator_username, seller_id: p.seller_id });
+
 function systemTheme() {
   return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
@@ -51,8 +54,8 @@ export function AppProvider({ children }) {
   }, []);
 
   /* ── look ── */
-  // light by default, like the website
-  const [themePref, setThemePref] = useState(() => getPref('theme', 'light'));
+  // dark by default, like the website (black & white, an older choice, is the dark theme now)
+  const [themePref, setThemePref] = useState(() => { const v = getPref('look', 'dark'); return v === 'mono' ? 'dark' : v; });
   const [sysTheme, setSysTheme] = useState(systemTheme);
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: light)');
@@ -63,15 +66,24 @@ export function AppProvider({ children }) {
   const theme = themePref === 'system' ? sysTheme : themePref;
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle('mono', theme === 'mono');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', { dark: '#030709', mono: '#000000', light: '#D6E2EB' }[theme]);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', { dark: '#18181A', light: '#F2F2F3' }[theme]);
     paintStatusBar(theme);
   }, [theme]);
-  const chooseTheme = (v) => { setPref('theme', v); setThemePref(v); };
+  const chooseTheme = (v) => { setPref('look', v); setThemePref(v); };
 
-  /* animated smoke behind the app (same as the website) */
-  const [fx, setFxState] = useState(() => getPref('fx', true));
-  const setFx = (v) => { setPref('fx', v); setFxState(v); };
+  /* ── my software: what the feed shows first (empty = everything) ── */
+  const [setup, setSetupState] = useState(() => getPref('setup', []));
+  const setSetup = useCallback((v) => { setPref('setup', v); setSetupState(v); }, []);
+
+  /* ── cart (on the phone; prices are read again by the server at checkout) ── */
+  const [cart, setCart] = useState(() => getPref('cart', []));
+  const [cartOpen, setCartOpen] = useState(false);
+  const saveCart = useCallback((next) => { setPref('cart', next); setCart(next); }, []);
+  const toggleCart = useCallback((p) => {
+    const has = cart.some((x) => x.id === p.id);
+    saveCart(has ? cart.filter((x) => x.id !== p.id) : [...cart, slim(p)]);
+    return !has;
+  }, [cart, saveCart]);
 
   /* ── favourites (on the phone, and copied into the account when signed in) ── */
   const [favs, setFavs] = useState(() => getPref('favs', []));
@@ -79,7 +91,7 @@ export function AppProvider({ children }) {
     setFavs((cur) => {
       const has = cur.some((x) => x.id === p.id);
       const next = has ? cur.filter((x) => x.id !== p.id)
-        : [{ id: p.id, title: p.title, price: p.price, sale_price: p.sale_price, media: p.media?.slice(0, 1), images: p.images?.slice(0, 1), category: p.category, creator_username: p.creator_username, seller_id: p.seller_id }, ...cur];
+        : [slim(p), ...cur];
       setPref('favs', next);
       if (user && profile) {
         const cols = Array.isArray(profile.wishlist_collections) && profile.wishlist_collections.length
@@ -121,10 +133,11 @@ export function AppProvider({ children }) {
   const value = useMemo(() => ({
     ready, session, user, profile, loadProfile,
     signOut: () => supabase.auth.signOut(),
-    theme, themePref, chooseTheme, fx, setFx,
+    theme, themePref, chooseTheme, setup, setSetup,
+    cart, toggleCart, saveCart, inCart: (id) => cart.some((x) => x.id === id), cartOpen, setCartOpen,
     favs, toggleFav, isFav: (id) => favs.some((x) => x.id === id),
     toast, say, onBack, backStack,
-  }), [ready, session, user, profile, loadProfile, theme, themePref, fx, favs, toggleFav, toast, say, onBack]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [ready, session, user, profile, loadProfile, theme, themePref, setup, setSetup, cart, toggleCart, saveCart, cartOpen, favs, toggleFav, toast, say, onBack]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -2,13 +2,13 @@
   "appId": "app.nothi.mobile",
   "appName": "Nothi",
   "webDir": "dist",
-  "backgroundColor": "#030709",
-  "android": { "backgroundColor": "#030709" },
+  "backgroundColor": "#18181A",
+  "android": { "backgroundColor": "#18181A" },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 900,
       "launchAutoHide": true,
-      "backgroundColor": "#030709",
+      "backgroundColor": "#18181A",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE"
     }

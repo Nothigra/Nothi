@@ -5,6 +5,7 @@ import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { supabase } from '../lib/supa';
 import { fetchMessages, fetchProduct, markRead, peek, prime, sendMessage, text, thumbOf, useQuery } from '../lib/data';
+import { goBack } from '../lib/back';
 import { tap } from '../lib/native';
 import { Avatar, Img, Price } from '../components/ui';
 
@@ -72,7 +73,7 @@ export default function Chat() {
   return (
     <div className="screen chat">
       <header className="bar is-scrolled chat-bar">
-        <div className="bar-side"><button type="button" className="icon-btn" aria-label={t('common.back')} onClick={() => { tap(); nav(-1); }}><ChevronLeft size={24} /></button></div>
+        <div className="bar-side"><button type="button" className="icon-btn" aria-label={t('common.back')} onClick={() => { tap(); goBack(nav); }}><ChevronLeft size={24} /></button></div>
         <button type="button" className="chat-who" onClick={() => nav(`/u/${partner}`)}>
           <Avatar src={who?.avatar_url} name={who?.username} size={34} />
           <b className="clamp1">{who?.username || '…'}</b>

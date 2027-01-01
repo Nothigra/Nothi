@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Download, Heart, Loader2, Library as LibIcon, Monitor, Share2, Copy } from 'lucide-react';
 import { WEBSITE } from '../lib/supa';
 import { share } from '../lib/native';
@@ -42,6 +42,8 @@ export default function Library() {
   const { user, favs } = useApp();
   const me = user?.id;
   const [tab, setTab] = useState('bought');
+  const loc = useLocation();
+  useEffect(() => { if (loc.pathname === '/library' && loc.search.includes('tab=saved')) setTab('saved'); }, [loc.pathname, loc.search]);
   const [pc, setPc] = useState(false);
   const { say } = useApp();
   const link = `${WEBSITE}/dashboard/purchases`;

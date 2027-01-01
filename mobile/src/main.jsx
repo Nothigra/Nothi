@@ -6,6 +6,7 @@ import { I18nProvider } from './lib/i18n';
 import App from './App';
 import WebFrame from './WebFrame';
 import './styles/app.css';
+import './styles/v7.css';
 
 /* global __WEB__ */
 const inFrame = window.self !== window.top;

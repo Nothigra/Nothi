@@ -4,8 +4,8 @@ import { demoClient } from '../demo/client';
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-/** No keys (e.g. `npm run dev`, or a copy of the project without them) → demo mode with example data. */
-export const DEMO = !url || !key;
+/** No keys (e.g. `npm run dev`), or a build made with VITE_DEMO=1 → demo mode with example data. */
+export const DEMO = !url || !key || import.meta.env.VITE_DEMO === '1';
 
 export const supabase = DEMO ? demoClient : createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },

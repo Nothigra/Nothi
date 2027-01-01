@@ -5,18 +5,23 @@ import { ChevronLeft, Share2, Star, Download, MessageCircle, BadgeCheck, Shoppin
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { callFn, WEBSITE } from '../lib/supa';
-import { checkout, phoneCountry, withdrawalDays, waiveAndDownload } from '../lib/v2';
-import { ago, claimFree, fetchProduct, fetchProducts, fetchPurchases, fetchReviews, invalidate, isFollowing, mediaOf, onSale, priceOf, setFollow, text, useQuery } from '../lib/data';
+import { checkout, waiveAndDownload } from '../lib/v2';
+import { goBack } from '../lib/back';
+import { ago, claimFree, fetchProduct, fetchProducts, fetchPurchases, fetchReviews, invalidate, isFollowing, mediaOf, onSale, previewOf, priceOf, setFollow, text, thumbOf, useQuery } from '../lib/data';
 import { isNative, openUrl, share, tap } from '../lib/native';
 import { Avatar, Empty, FavButton, Img, Price, Sheet, Tile } from '../components/ui';
+import { CartButton, Waive } from '../components/Cart';
+import { Try } from '../components/Preview';
+import Cloth from '../components/Cloth';
 import { CAT_ICONS } from './Home';
 
-function Gallery({ media, title }) {
+function Gallery({ p, media, title }) {
   const [i, setI] = useState(0);
   const onScroll = (e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth));
   if (!media.length) return <div className="gal"><Img src="" /></div>;
   return (
-    <div className="gal">
+    <div className="gal shots">
+      <Cloth src={thumbOf(p)} x={0.5} y={0.2} dim={1} force={1.25} />
       <div className="gal-track hscroll snap" onScroll={onScroll}>
         {media.map((m, k) => (
           <div className="gal-slide" key={k}>
@@ -37,7 +42,7 @@ export default function Product() {
   const { id } = useParams();
   const nav = useNavigate();
   const { t, lang } = useT();
-  const { user, say } = useApp();
+  const { user, say, inCart, toggleCart, cartOpen } = useApp();
   const me = user?.id;
   const pq = useQuery(`product:${id}`, () => fetchProduct(id));
   const rq = useQuery(`reviews:${id}`, () => fetchReviews(id));
@@ -86,8 +91,8 @@ export default function Product() {
   if (!p) {
     return (
       <div className="screen product">
-        <header className="bar is-scrolled"><div className="bar-side"><button type="button" className="icon-btn" onClick={() => nav(-1)}><ChevronLeft size={24} /></button></div></header>
-        <Empty title={t('p.notFound')} action={t('common.back')} onAction={() => nav(-1)} />
+        <header className="bar is-scrolled"><div className="bar-side"><button type="button" className="icon-btn" onClick={() => goBack(nav)}><ChevronLeft size={24} /></button></div></header>
+        <Empty title={t('p.notFound')} action={t('common.back')} onAction={() => goBack(nav)} />
       </div>
     );
   }
@@ -140,21 +145,22 @@ export default function Product() {
   };
 
   const ctaLabel = owned ? t('p.download') : price === 0 ? t('p.get') : t('p.buy');
-  const CtaIcon = busy ? Loader2 : owned ? Download : price === 0 ? Check : ShoppingBag;
+  const CtaIcon = busy ? Loader2 : owned ? Download : null;
 
   return (
     <div className="screen product">
       <header className={`bar float ${solid ? 'is-scrolled' : ''}`}>
-        <div className="bar-side"><button type="button" className="icon-btn glass" aria-label={t('common.back')} onClick={() => { tap(); nav(-1); }}><ChevronLeft size={24} /></button></div>
+        <div className="bar-side"><button type="button" className="icon-btn glass" aria-label={t('common.back')} onClick={() => { tap(); goBack(nav); }}><ChevronLeft size={24} /></button></div>
         <div className={`bar-title ${solid ? 'show' : ''}`}>{title}</div>
         <div className="bar-side right">
           <button type="button" className="icon-btn glass" aria-label="share" onClick={doShare}><Share2 size={19} /></button>
           <FavButton p={p} className="icon-btn glass" />
+          <CartButton />
         </div>
       </header>
 
       <div className="scroll" ref={scroller} onScroll={(e) => setSolid(e.currentTarget.scrollTop > e.currentTarget.clientWidth * 0.85)}>
-        <Gallery media={media} title={title} />
+        {previewOf(p).kind === 'cover' ? <Gallery p={p} media={media} title={title} /> : <div className="gal try"><Try p={p} active={!solid && !payOpen && !cartOpen} auto={false} /></div>}
 
         <div className="p-body">
           <div className="p-tags">
@@ -174,8 +180,12 @@ export default function Product() {
             <div className="p-creator">
               <button type="button" className="p-creator-main" onClick={() => { tap(); nav(`/u/${p.seller_id}`); }}>
                 <Avatar src={p.creator_avatar} name={p.creator_username} size={44} />
-                <span><b>@{p.creator_username}{p.creator_is_pro && <BadgeCheck size={14} />}</b><small>{p.creator_level ? t('me.level', { n: p.creator_level }) : t('home.creators')}</small></span>
+                <span><b>{p.creator_username}{p.creator_is_pro && <BadgeCheck size={14} />}</b><small>{p.creator_level ? t('me.level', { n: p.creator_level }) : t('home.creators')}</small></span>
               </button>
+              {!mine && (
+                <button type="button" className="icon-btn soft" aria-label={t('p.message')}
+                  onClick={() => { tap(); if (!me) return needLogin(); nav(`/chat/${p.seller_id}/${p.id}`); }}><MessageCircle size={19} /></button>
+              )}
               {!mine && <button type="button" className={`btn sm ${follow ? 'ghost' : 'soft'}`} onClick={toggleFollow}>{follow ? t('p.following') : t('p.follow')}</button>}
             </div>
           )}
@@ -198,7 +208,7 @@ export default function Product() {
           </section>
 
           <section className="p-sec">
-            <h2>{t('p.reviews')} {rq.data?.length ? <span className="muted">· {rq.data.length}</span> : null}</h2>
+            <h2>{t('p.reviews')} {rq.data?.length ? <span className="muted">{rq.data.length}</span> : null}</h2>
             {rq.data?.length ? (
               <div className="reviews hscroll">
                 {rq.data.map((r) => (
@@ -228,11 +238,8 @@ export default function Product() {
           setBusy(true);
           try { say(t('p.paying')); const { url } = await checkout([p.id], waive); setPayOpen(false); await openUrl(url); setTimeout(() => say(t('p.payBack')), 1500); }
           catch (e) { say(e.message === 'demo' ? t('common.demo') : t('p.err')); } finally { setBusy(false); }
-        }}>{t('w.pay')} · <Price p={p} /></button>}>
-        <label className={`waive ${waive ? 'on' : ''}`}>
-          <input type="checkbox" checked={waive} onChange={(e) => setWaive(e.target.checked)} />
-          <span><b>{t('w.box')}</b><small>{waive ? t('w.on') : t('w.off', { d: withdrawalDays(phoneCountry()) })}</small></span>
-        </label>
+        }}>{t('w.pay')} <Price p={p} /></button>}>
+        <Waive value={waive} onChange={setWaive} />
       </Sheet>
       <Sheet open={!!pending} onClose={() => setPending(null)} title={t('p.download')}
         footer={<button type="button" className="btn primary block" onClick={async () => {
@@ -247,14 +254,14 @@ export default function Product() {
             ? <><small>{t('p.owned')}</small><b className="owned-l"><Check size={16} /> {t('lib.bought')}</b></>
             : <><small>{onSale(p) ? `−${Math.round((1 - price / p.price) * 100)}%` : t(`cat.${p.category}`)}</small><Price p={p} big /></>}
         </div>
-        {!mine && p.seller_id && (
-          <button type="button" className="icon-btn soft lg" aria-label={t('p.message')}
-            onClick={() => { tap(); if (!me) return needLogin(); nav(`/chat/${p.seller_id}/${p.id}`); }}>
-            <MessageCircle size={21} />
+        {!owned && price > 0 && (
+          <button type="button" className={`icon-btn soft lg ${inCart(p.id) ? 'on' : ''}`} aria-pressed={inCart(p.id)} aria-label={inCart(p.id) ? t('cart.remove') : t('cart.add')}
+            onClick={() => { tap('Medium'); say(toggleCart(p) ? t('cart.added') : t('cart.removed')); }}>
+            {inCart(p.id) ? <Check size={21} /> : <ShoppingBag size={20} />}
           </button>
         )}
         <button type="button" className="btn primary cta" disabled={busy} onClick={act}>
-          {ctaLabel}<span className="sq"><CtaIcon size={18} className={busy ? 'spin' : ''} /></span>
+          {CtaIcon && <CtaIcon size={18} className={busy ? 'spin' : ''} />}{ctaLabel}
         </button>
       </div>
     </div>

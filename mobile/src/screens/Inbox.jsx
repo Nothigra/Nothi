@@ -16,7 +16,7 @@ export default function Inbox() {
   const convs = useMemo(() => (q.data && me ? toConversations(q.data, me) : []), [q.data, me]);
 
   return (
-    <Screen title={t('in.title')} onRefresh={me ? q.reload : undefined}>
+    <Screen back title={t('in.title')} onRefresh={me ? q.reload : undefined}>
       {!me ? (
         <Empty icon={<MessageCircle size={34} />} title={t('me.guest')} sub={t('in.emptySub')} action={t('auth.login')} onAction={() => nav('/auth')} />
       ) : q.loading && !q.data ? (

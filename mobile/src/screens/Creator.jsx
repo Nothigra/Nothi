@@ -3,8 +3,9 @@ import { useNavigate, useParams } from 'react-router';
 import { BadgeCheck, MessageCircle, Share2 } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
+import Cloth from '../components/Cloth';
 import { WEBSITE } from '../lib/supa';
-import { fetchCreator, isFollowing, setFollow, useQuery } from '../lib/data';
+import { fetchCreator, isFollowing, setFollow, useQuery, thumbOf } from '../lib/data';
 import { share, tap } from '../lib/native';
 import { Avatar, Empty, Screen, Tile, TileSkeletons } from '../components/ui';
 
@@ -32,10 +33,10 @@ export default function Creator() {
   };
 
   return (
-    <Screen back title={c?.username ? `@${c.username}` : ''} onRefresh={q.reload} className="creator-screen"
+    <Screen back title={c?.username || ''} onRefresh={q.reload} className="creator-screen"
       right={c && <button type="button" className="icon-btn" aria-label="share" onClick={() => share({ title: c.username, url: `${WEBSITE}/creator/${c.username}` }).then((r) => r === 'copied' && say(t('p.copied')))}><Share2 size={19} /></button>}>
       <div className="cr-head">
-        <div className="cr-cover" aria-hidden="true" />
+        <div className="cr-cover" aria-hidden="true">{products[0] && <Cloth src={thumbOf(products[0])} x={0.5} y={0.3} dim={1} force={1.3} />}</div>
         {c ? (
           <>
             <span className="cr-avatar"><Avatar src={c.avatar_url} name={c.username} size={92} /></span>

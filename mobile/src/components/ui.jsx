@@ -4,15 +4,9 @@ import { useNavigate } from 'react-router';
 import { ChevronLeft, Heart, Star, BadgeCheck, ArrowRight } from 'lucide-react';
 import { useApp } from '../lib/app';
 import { useT } from '../lib/i18n';
-import { money, onSale, priceOf, text, thumbOf, isNew } from '../lib/data';
+import { money, onSale, priceOf, swMark, text, thumbOf } from '../lib/data';
 import { tap } from '../lib/native';
-
-/** A title whose last word is in the website's italic gradient. */
-export function Accent({ text: s }) {
-  const i = s.trim().lastIndexOf(' ');
-  if (i < 0) return <em className="ice-it">{s}</em>;
-  return <>{s.slice(0, i)} <em className="ice-it">{s.slice(i + 1)}</em></>;
-}
+import { goBack } from '../lib/back';
 
 export function CapyMark({ size = 28, stroke = 3, className = '' }) {
   return (
@@ -77,11 +71,18 @@ export function FavButton({ p, className = '' }) {
   const { t } = useT();
   const on = isFav(p.id);
   return (
-    <button type="button" className={`fav ${on ? 'on' : ''} ${className}`} aria-label="favori" aria-pressed={on}
+    <button type="button" className={`fav ${on ? 'on' : ''} ${className}`} aria-label={on ? t('p.unsaved') : t('fd.save')} aria-pressed={on}
       onClick={(e) => { e.stopPropagation(); tap(on ? 'Light' : 'Medium'); const added = toggleFav(p); say(added ? t('p.saved') : t('p.unsaved')); }}>
       <Heart size={18} strokeWidth={2.2} fill={on ? 'currentColor' : 'none'} />
     </button>
   );
+}
+
+/** The software it works with, as small marks (Ae, Pr, Dv…). */
+export function Marks({ p, n = 4 }) {
+  const list = (p.software || []).filter((s) => s !== 'All');
+  if (!list.length) return null;
+  return <span className="sw">{list.slice(0, n).map((s) => <i key={s} title={s}>{swMark(s)}</i>)}{list.length > n && <i>+{list.length - n}</i>}</span>;
 }
 
 /** Two-column grid tile. */
@@ -101,7 +102,6 @@ export function Tile({ p }) {
       <div className="tile-media">
         <Img src={thumbOf(p)} />
         <FavButton p={p} />
-        {onSale(p) ? <span className="flag sale">{t('p.sale')}</span> : isNew(p) ? <span className="flag">{t('p.new')}</span> : null}
       </div>
       <div className="tile-body">
         <h3 className="clamp2">{text(p.title, lang)}</h3>
@@ -109,12 +109,15 @@ export function Tile({ p }) {
           <Price p={p} />
           {Number(p.rating) > 0 && <span className="rate"><Star size={12} fill="currentColor" />{Number(p.rating).toFixed(1)}</span>}
         </div>
-        {p.creator_username && <span className="by">@{p.creator_username}{p.creator_is_pro && <BadgeCheck size={12} />}</span>}
+        <div className="tile-by">
+          <span className="by"><span className="clamp1">{p.creator_username || 'nothi'}</span>{p.creator_is_pro && <BadgeCheck size={12} />}</span>
+          <Marks p={p} n={2} />
+        </div>
       </div>
     </article>
     {/* long press: a quick look, without leaving the list (no vibration) */}
     <Sheet open={peek} onClose={() => setPeek(false)}
-      footer={<button type="button" className="btn primary block" onClick={() => { setPeek(false); nav(`/p/${p.id}`); }}>{t('pv.open')}<span className="sq"><ArrowRight size={17} /></span></button>}>
+      footer={<button type="button" className="btn primary block" onClick={() => { setPeek(false); nav(`/p/${p.id}`); }}>{t('pv.open')}<ArrowRight size={17} /></button>}>
       <div className="peek">
         <Img src={thumbOf(p)} className="peek-img" eager />
         <div className="peek-row"><h3>{text(p.title, lang)}</h3><FavButton p={p} className="inline" /></div>
@@ -135,7 +138,7 @@ export function Row({ p, right, onClick, sub }) {
       <Img src={thumbOf(p)} className="row-img" />
       <div className="row-body">
         <b className="clamp1">{text(p.title, lang)}</b>
-        <small className="clamp1">{sub ?? (p.creator_username ? `@${p.creator_username}` : '')}</small>
+        <small className="clamp1">{sub ?? p.creator_username}</small>
         {!right && <Price p={p} />}
       </div>
       {right}
@@ -156,10 +159,10 @@ export function Chips({ items, value, onChange }) {
   );
 }
 
-export function SectionHead({ title, action, onAction }) {
+export function SectionHead({ title, sub, action, onAction }) {
   return (
     <div className="sec-head">
-      <h2>{title}</h2>
+      <h2>{title}{sub && <span> {sub}</span>}</h2>
       {action && <button type="button" className="link" onClick={onAction}>{action}</button>}
     </div>
   );
@@ -181,7 +184,7 @@ export function Empty({ icon, title, sub, action, onAction }) {
       <div className="empty-ic">{icon || <CapyMark size={44} stroke={2.4} />}</div>
       <h3>{title}</h3>
       {sub && <p>{sub}</p>}
-      {action && <button type="button" className="btn primary" onClick={onAction}>{action}<span className="sq"><ArrowRight size={17} /></span></button>}
+      {action && <button type="button" className="btn primary" onClick={onAction}>{action}<ArrowRight size={17} /></button>}
     </div>
   );
 }
@@ -190,7 +193,7 @@ export function Empty({ icon, title, sub, action, onAction }) {
  * A scrolling screen: big title that shrinks into the top bar when you scroll,
  * and pull-down-to-refresh.
  */
-export function Screen({ title, right, back = false, onRefresh, children, className = '', bare = false, scrollRef }) {
+export function Screen({ title, left, right, back = false, onRefresh, children, className = '', bare = false, scrollRef }) {
   const nav = useNavigate();
   const own = useRef(null);
   const ref = scrollRef || own;
@@ -222,12 +225,13 @@ export function Screen({ title, right, back = false, onRefresh, children, classN
       <header className={`bar ${scrolled || bare ? 'is-scrolled' : ''}`}>
         <div className="bar-side">
           {back && (
-            <button type="button" className="icon-btn" aria-label="back" onClick={() => { tap(); nav(-1); }}>
+            <button type="button" className="icon-btn" aria-label="back" onClick={() => { tap(); goBack(nav); }}>
               <ChevronLeft size={24} />
             </button>
           )}
+          {left}
         </div>
-        <div className={`bar-title ${scrolled || back ? 'show' : ''}`}>{title}</div>
+        <div className={`bar-title ${(scrolled && !left) || back ? 'show' : ''}`}>{title}</div>
         <div className="bar-side right">{right}</div>
       </header>
       <div className="scroll" ref={ref} onScroll={onScroll} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
@@ -240,7 +244,7 @@ export function Screen({ title, right, back = false, onRefresh, children, classN
             <span className="ptr-ice" />
           </div>
         )}
-        {!back && title && <h1 className="big-title">{title}</h1>}
+        {!back && !left && title && <h1 className="big-title">{title}</h1>}
         {children}
         <div className="tab-space" />
       </div>

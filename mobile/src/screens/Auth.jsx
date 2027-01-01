@@ -5,7 +5,8 @@ import { useApp, OAUTH_RETURN } from '../lib/app';
 import { useT } from '../lib/i18n';
 import { supabase } from '../lib/supa';
 import { isNative, openUrl, tap } from '../lib/native';
-import { Accent, CapyMark } from '../components/ui';
+import { goBack } from '../lib/back';
+import { CapyMark } from '../components/ui';
 
 function GoogleG() {
   return (
@@ -29,7 +30,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  useEffect(() => { if (user) nav(-1); }, [user, nav]);
+  useEffect(() => { if (user) goBack(nav); }, [user, nav]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -68,11 +69,11 @@ export default function Auth() {
 
   return (
     <div className="screen auth">
-      <button type="button" className="icon-btn auth-x" aria-label={t('auth.later')} onClick={() => nav(-1)}><X size={22} /></button>
+      <button type="button" className="icon-btn auth-x" aria-label={t('auth.later')} onClick={() => goBack(nav)}><X size={22} /></button>
       <div className="scroll">
         <div className="auth-in">
           <div className="auth-mark"><CapyMark size={54} stroke={2.6} /></div>
-          <h1><Accent text={up ? t('auth.titleUp') : t('auth.title')} /></h1>
+          <h1>{up ? t('auth.titleUp') : t('auth.title')}</h1>
           <p className="muted">{t('auth.sub')}</p>
 
           <button type="button" className="btn google" onClick={google}><GoogleG />{t('auth.google')}</button>

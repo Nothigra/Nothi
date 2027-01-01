@@ -14,17 +14,12 @@ export default function WebFrame() {
   const src = `${location.pathname}${location.search ? location.search + '&' : '?'}frame=1${location.hash}`;
   return (
     <div className="wf">
-      <div className="wf-glow" aria-hidden="true" />
       <aside className="wf-note">
-        <div className="wf-brand"><CapyMark size={34} stroke={3} /> <b>nothi</b></div>
+        <div className="wf-brand"><CapyMark size={34} stroke={3} /> <b>Nothi</b></div>
         <h1>{fr ? 'L\'appli Nothi' : 'The Nothi app'}</h1>
         <p>{fr
-          ? 'Voici l\'appli telle qu\'elle sera sur le téléphone. Tout marche : tu peux te connecter, chercher, ouvrir un asset, écrire à un créateur.'
-          : 'This is the app as it runs on a phone. Everything works: sign in, search, open an asset, message a creator.'}</p>
-        <ul>
-          <li>{fr ? 'Clique et fais glisser comme avec un doigt' : 'Click and drag like a finger'}</li>
-          <li>{fr ? 'Sur ton téléphone, ouvre ce même lien' : 'On your phone, open this same link'}</li>
-        </ul>
+          ? 'Fais glisser comme avec un doigt. Pour la tester en vrai, ouvre ce lien sur ton téléphone.'
+          : 'Drag like you would with a finger. To try it for real, open this link on your phone.'}</p>
       </aside>
       <div className="wf-phone">
         <div className="wf-screen">

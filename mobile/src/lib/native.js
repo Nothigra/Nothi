@@ -12,7 +12,7 @@ export function tap(kind = 'Light') {
 }
 
 export async function openUrl(url) {
-  if (isNative) return Browser.open({ url, toolbarColor: '#030709' });
+  if (isNative) return Browser.open({ url, toolbarColor: '#18181A' });
   const w = window.open(url, '_blank', 'noopener');
   if (!w) window.top.location.href = url;
 }
@@ -30,5 +30,5 @@ export function paintStatusBar(theme) {
   if (!isNative) return;
   const light = theme === 'light';
   StatusBar.setStyle({ style: light ? Style.Light : Style.Dark }).catch(() => {});
-  StatusBar.setBackgroundColor({ color: { dark: '#030709', mono: '#000000', light: '#D6E2EB' }[theme] || '#D6E2EB' }).catch(() => {});
+  StatusBar.setBackgroundColor({ color: light ? '#F2F2F3' : '#18181A' }).catch(() => {});
 }
